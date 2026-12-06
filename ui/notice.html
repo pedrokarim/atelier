@@ -87,7 +87,13 @@ function countdownText(seconds) {
   return hours ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${minutes}:${pad(rest)}`;
 }
 
+/* La notification affichée, en JSON : un rendu identique est évité. */
+let shown = "";
+
 function render(notice) {
+  const serialized = JSON.stringify(notice);
+  if (serialized === shown) return;
+  shown = serialized;
   clearTimers();
   root.className = `notice ${notice.tone}`;
   const toneIcon = notice.glyph || (notice.tone === "critical" ? "hourglass" : notice.tone === "warning" ? "alert" : "info");
@@ -165,6 +171,11 @@ document.fonts.ready.then(fit);
 
 A.on("notice", render);
 render(A.boot.notice);
+/* Une notification arrivée pendant le chargement de la page ne lui est pas
+   parvenue : l'hôte dit laquelle est réellement en tête. */
+A.request("core", "notice.current").then((notice) => {
+  if (notice) render(notice);
+}).catch(() => {});
 </script>
 </body>
 </html>

@@ -382,26 +382,19 @@ impl App {
                 Err(error) => log_line!("notification non affichée : {error:#}"),
             }
         }
-
-        let sound = match current.tone {
-            "critical" => MB_ICONHAND,
-            "warning" => MB_ICONEXCLAMATION,
-            _ => MB_ICONASTERISK,
-        };
-        unsafe {
-            let _ = MessageBeep(sound);
-        }
     }
 
+    /// Retire une notification, puis remet la fenêtre d'accord avec la file.
+    /// La fenêtre peut afficher une autre notification que celle que l'hôte
+    /// croit en tête (une notification envoyée pendant le chargement de la
+    /// page s'y perd) : elle est donc redessinée à chaque retrait, et pas
+    /// seulement quand la notification retirée était en tête.
     fn remove_notice(&mut self, id: &str) {
-        let was_current = self.notices.first().is_some_and(|notice| notice.id == id);
         self.notices.retain(|notice| notice.id != id);
-        if was_current {
-            if self.notices.is_empty() {
-                self.notice = None;
-            } else {
-                self.show_notice();
-            }
+        if self.notices.is_empty() {
+            self.notice = None;
+        } else {
+            self.show_notice();
         }
     }
 
@@ -526,6 +519,16 @@ impl App {
                     self.notices.insert(0, item);
                 }
                 self.show_notice();
+                // Le son accompagne une notification qui arrive, pas celle
+                // qui reparaît quand la précédente est fermée.
+                let sound = match notice.tone {
+                    "critical" => MB_ICONHAND,
+                    "warning" => MB_ICONEXCLAMATION,
+                    _ => MB_ICONASTERISK,
+                };
+                unsafe {
+                    let _ = MessageBeep(sound);
+                }
             }
             HostEvent::DismissNotice(id) => self.remove_notice(&id),
             HostEvent::Open(page) => self.open_main(Some(page)),
@@ -740,8 +743,8 @@ impl App {
                 Ok(Value::Null)
             }
 
-            // Notification d'essai, pour l'audit de mise en page : textes et
-            // compte à rebours fournis par l'appelant.
+            // Notification d'essai, pour l'audit de mise en page : identifiant,
+            // textes et compte à rebours fournis par l'appelant.
             "notice.preview" => {
                 let text = |name: &str, fallback: &str| {
                     params
@@ -751,7 +754,7 @@ impl App {
                         .to_string()
                 };
                 let notice = Notice {
-                    id: "preview".to_string(),
+                    id: text("id", "preview"),
                     module: "core".to_string(),
                     title: text("title", "Notification d'essai"),
                     body: text("body", "Aperçu de la mise en page des notifications."),
@@ -785,6 +788,15 @@ impl App {
                 }
                 Ok(Value::Null)
             }
+
+            // La notification en tête de file : la page la demande une fois
+            // chargée, car ce qu'on lui envoie avant est perdu.
+            "notice.current" => Ok(self
+                .notices
+                .first()
+                .map(serde_json::to_value)
+                .transpose()?
+                .unwrap_or(Value::Null)),
 
             "notice.dismiss" => {
                 let id = string("id")?;

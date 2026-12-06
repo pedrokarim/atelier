@@ -6,6 +6,16 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Corrigé
+
+- Une notification pouvait rester affichée sans que « Fermer » ni ses boutons
+  n'agissent. Deux notifications arrivées coup sur coup (au démarrage, les
+  deux raccourcis de la synthèse vocale refusés par Windows) laissaient la
+  fenêtre sur la première pendant qu'Atelier croyait afficher la seconde. La
+  fenêtre demande maintenant à Atelier, une fois chargée, quelle notification
+  afficher, et se redessine à chaque fermeture. Le son ne retentit plus qu'à
+  l'arrivée d'une notification, plus à la réapparition de la suivante.
+
 ## [0.3.2] - 2026-11-01
 
 ### Ajouté
