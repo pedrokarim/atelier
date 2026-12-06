@@ -6,8 +6,8 @@
 
 <p align="center">
   Une petite application de bureau pour Windows, organisée autour des widgets.<br />
-  Trois modules : le temps d'écran, avec des budgets qui préviennent ou ferment l'application,
-  ce qui encombre le système, avec de quoi y remédier, et un raccourci qui fait lire le
+  Quatre modules : le temps d'écran, avec des budgets qui préviennent ou ferment l'application,
+  ce qui encombre le système, ce qui remplit le disque, et un raccourci qui fait lire le
   presse-papiers à voix haute.
 </p>
 
@@ -39,6 +39,7 @@ de l'accueil, ou s'épingle sur le bureau comme une petite fenêtre flottante.
 - [Utilisation](#utilisation)
 - [Le module Temps d'écran](#le-module-temps-décran)
 - [Le module Système](#le-module-système)
+- [Le module Stockage](#le-module-stockage)
 - [Le module Synthèse vocale](#le-module-synthèse-vocale)
 - [Ajouter un module](#ajouter-un-module)
 - [Développement](#développement)
@@ -191,6 +192,8 @@ remplacer `atelier.exe` par celui de la nouvelle archive.
     days\AAAA-MM-JJ.json         une journée d'utilisation
   modules\system\
     config.json                  notifications, applications ignorées
+  modules\storage\
+    config.json                  dossiers de projets, projets ignorés
   modules\speech\
     config.json                  raccourci, ouverture dans Edge, réglages de lecture
 ```
@@ -279,6 +282,53 @@ handles ou accapare la mémoire sans aucune fenêtre ouverte.
 Widgets : *Mémoire*, *Ce qui encombre* (arrêt sur place, en deux clics),
 *Les plus gourmandes*. Si le module Temps d'écran est présent, ses noms et
 icônes d'applications sont repris.
+
+## Le module Stockage
+
+Ce qui remplit le disque, et ce qui peut partir. Une taille y est toujours la
+place occupée sur le disque : un disque virtuel de 512 Go qui n'en occupe que 3
+compte pour 3 Go. Les jonctions et liens symboliques ne sont pas suivis.
+
+La page Espace disque montre la place libre de chaque disque, puis ce qui se
+vide sans rien perdre, mesuré au premier affichage :
+
+| Groupe | Emplacements | Ce que coûte de le vider |
+| --- | --- | --- |
+| Shaders des jeux | caches NVIDIA, AMD, Intel et DirectX | un jeu recompile ses shaders au lancement suivant |
+| Paquets des outils de développement | npm, bun, Yarn, pip, Cargo, Gradle, Go, NuGet | la prochaine installation retélécharge ce qui manque |
+| Windows et applications | fichiers temporaires de plus de 7 jours, copies de plantage, rapports d'erreurs, restes d'installation, installateurs de mises à jour, corbeille | rien |
+
+Un fichier ouvert par un programme reste en place, et la page dit combien il
+en reste. Elle liste aussi les gros fichiers qu'on ne soupçonne pas, avec la
+façon d'en rendre la place : disques virtuels de WSL et de Docker, émulateurs
+Android, Google Play Jeux, fichier d'hibernation, fichier d'échange. Ceux-là
+ne se suppriment pas d'ici.
+
+La page Projets cherche les dossiers de build sous les dossiers de projets
+choisis (le Bureau, les Documents et `~\source` au premier lancement), sur 8
+niveaux :
+
+| Dossier | Proposé seulement si, à côté |
+| --- | --- |
+| `node_modules`, `.next`, `.nuxt`, `.svelte-kit`, `.turbo`, `.parcel-cache`, `.angular` | `package.json` |
+| `target` | `Cargo.toml` ou `pom.xml` |
+| `.gradle`, `build` | `build.gradle` ou `settings.gradle` (`.kts` compris) |
+
+Chaque projet indique sa dernière modification ; *Sélectionner les inactifs*
+coche ceux qui n'ont pas bougé depuis un mois. Avant de supprimer, Atelier
+vérifie que le dossier est toujours justifié par son fichier voisin et
+demande à Git si l'un de ses fichiers est suivi : dans ce cas, il reste en
+place. Un projet en cours se retire de l'analyse par *Ne plus proposer ce
+projet*. Les `node_modules` de pnpm et de bun partagent leurs fichiers avec le
+cache du gestionnaire de paquets : les supprimer libère moins que leur taille
+tant que ce cache existe.
+
+La page Dossiers lourds mesure un disque ou un dossier en entier, sur
+plusieurs fils, puis se parcourt de dossier en dossier : sous-dossiers, plus
+gros fichiers, et le reste regroupé. Elle ne supprime rien ; chaque ligne
+ouvre son emplacement dans l'Explorateur.
+
+Widgets : *Espace disque*, *À vider*.
 
 ## Le module Synthèse vocale
 
@@ -448,6 +498,7 @@ dans `atelier.log`. Pour essayer sans toucher à ses vraies données, créer
 | `src/modules/mod.rs` | Contrat d'un module, registre |
 | `src/modules/screen_time/` | Module Temps d'écran : suivi, budgets, rapports |
 | `src/modules/system/` | Module Système : relevés, analyse de l'encombrement, actions |
+| `src/modules/storage/` | Module Stockage : mesure de la place occupée, emplacements à vider, dossiers de build, disques virtuels |
 | `src/modules/speech/` | Module Synthèse vocale : raccourcis globaux, presse-papiers, traduction, ouverture dans Edge, reprise de tts-hotkey |
 | `ui/core.css`, `ui/core.js` | Styles, composants et noyau communs |
 | `ui/shell.html` | Fenêtre principale |
@@ -470,7 +521,7 @@ le port de débogage de WebView2, et mesure chaque écran dans la page
 | Écrans | chaque page, les boîtes de dialogue, le laboratoire des widgets (route `lab` : chaque widget dans chacune de ses tailles), les widgets du bureau, la notification |
 | Thèmes | sombre et clair |
 | Largeurs de fenêtre | 1920, 1440, 1280, 1024 et 860 pixels (le minimum de la fenêtre) |
-| Données | vides, normales, extrêmes (noms très longs, 45 applications, budgets dépassés). Le module Système lit un relevé fictif (`modules/system/demo.json`) : aucune de ses actions ne vise un vrai processus pendant l'audit |
+| Données | vides, normales, extrêmes (noms très longs, 45 applications, budgets dépassés). Les modules Système et Stockage lisent un relevé fictif (`modules/<module>/demo.json`) : aucune action ne vise un vrai processus ni ne supprime un fichier pendant l'audit |
 
 | Ce qui est signalé | |
 | --- | --- |

@@ -6,6 +6,30 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Module Stockage : ce qui remplit le disque, et ce qui peut partir. Les
+  tailles sont la place occupée sur le disque (fichiers clairsemés et compressés
+  compris), sans suivre les jonctions.
+  - Page Espace disque : place libre de chaque disque, emplacements qui se
+    vident sans perte (caches de shaders et de paquets, fichiers temporaires
+    de plus de 7 jours, copies de plantage, corbeille…), et gros fichiers à
+    connaître (disques virtuels de WSL et de Docker, émulateurs Android,
+    fichier d'hibernation).
+  - Page Projets : dossiers de build (`node_modules`, `.next`, `target`…)
+    sous les dossiers de projets, proposés seulement si le fichier de leur
+    projet est à côté. Git est consulté avant chaque suppression : un dossier
+    qui contient un fichier suivi reste en place.
+  - Page Dossiers lourds : un disque ou un dossier mesuré sur plusieurs fils,
+    puis parcouru de dossier en dossier.
+  - Widgets Espace disque et À vider.
+
+### Modifié
+
+- Le format des tailles, `pageHead` et `fitRows` sont écrits une fois dans
+  `ui/core.js` ; les modules Temps d'écran, Système et Synthèse vocale en
+  avaient chacun leur copie.
+
 ### Corrigé
 
 - Une notification pouvait rester affichée sans que « Fermer » ni ses boutons

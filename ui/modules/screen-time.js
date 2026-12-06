@@ -6,6 +6,7 @@
 const MODULE = "screen-time";
 const T = Atelier;
 const NB = T.NBSP;
+const { pageHead, fitRows } = T;
 
 /* --- Catalogue des applications (noms et icônes) ------------------------ */
 
@@ -42,46 +43,6 @@ function appIcon(key, size = "") {
 function nameSpan(key, extra = "") {
   const name = T.escape(appName(key));
   return `<span class="name${extra ? ` ${extra}` : ""}" title="${name}">${name}</span>`;
-}
-
-/*
-  Remplit un widget avec autant de lignes que sa hauteur en accueille, puis
-  « et N autres » (sauf `more: false`). Le nombre de lignes n'est jamais fixé à l'avance : il est
-  mesuré, pour qu'aucune ligne ne soit coupée par le bord du widget.
-*/
-function fitRows(el, rows, renderRow, options = {}) {
-  const gap = options.gap === undefined ? "" : ` style="gap:${options.gap}px"`;
-  el.innerHTML = `<div class="w-list"${gap}></div><div class="w-foot"></div>`;
-  const list = el.firstElementChild;
-  const foot = el.lastElementChild;
-  const overflowing = () => el.scrollHeight > el.clientHeight + 0.5;
-  // Sans `more`, pas de mention « et N autres » : un classement s'arrête
-  // simplement à ce qui tient.
-  const more = options.more !== false;
-  const setFoot = (shown) => {
-    const rest = more ? rows.length - shown : 0;
-    foot.hidden = rest <= 0;
-    foot.textContent = rest > 0 ? `et ${rest}${NB}autre${rest > 1 ? "s" : ""}` : "";
-  };
-
-  let shown = 0;
-  for (const row of rows) {
-    list.insertAdjacentHTML("beforeend", renderRow(row));
-    setFoot(shown + 1);
-    if (overflowing()) {
-      list.lastElementChild.remove();
-      break;
-    }
-    shown += 1;
-  }
-  setFoot(shown);
-  // La mention « et N autres » peut elle-même manquer de place.
-  while (shown > 0 && overflowing()) {
-    list.lastElementChild.remove();
-    shown -= 1;
-    setFoot(shown);
-  }
-  return shown;
 }
 
 /* --- Graphiques ---------------------------------------------------------- */
@@ -326,17 +287,6 @@ function nowSeconds() {
 function sinceText(milliseconds) {
   if (!milliseconds) return "";
   return T.duration((Date.now() - milliseconds) / 1000);
-}
-
-function pageHead(title, lede, actions = "") {
-  return `
-    <div class="page-head">
-      <div class="titles">
-        <h1 class="page-title">${title}</h1>
-        ${lede ? `<p class="page-lede">${lede}</p>` : ""}
-      </div>
-      <div class="page-actions">${actions}</div>
-    </div>`;
 }
 
 /* --- Page : la journée --------------------------------------------------- */

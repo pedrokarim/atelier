@@ -33,6 +33,7 @@ import subprocess
 import sys
 import time
 from datetime import datetime
+from urllib.parse import quote
 from pathlib import Path
 
 from playwright.sync_api import Page, sync_playwright
@@ -62,10 +63,16 @@ def routes(scenario: str) -> list[str]:
         "system/overview",
         "system/processes",
         "system/processes?focus=c%3A%5Caudit%5Cnavigateur.exe",
+        "storage/overview",
+        "storage/projects",
+        "storage/explore",
         "speech/read",
         "speech/settings",
         "settings",
     ]
+    folder = scenarios.deep_folder(scenario)
+    if folder:
+        pages.append("storage/explore?path=" + quote(folder, safe=""))
     key = scenarios.first_app_key(scenario)
     if key:
         pages.insert(7, "screen-time/app?" + "key=" + key.replace("\\", "%5C").replace(":", "%3A").replace(" ", "%20"))
@@ -78,6 +85,10 @@ DIALOGS = [
     ("screen-time/budgets", "#add", "nouveau budget"),
     ("system/overview", "[data-stop]", "arrêt d'un processus"),
     ("system/processes", "[data-group-menu]", "menu d'une application"),
+    ("storage/overview", "[data-clear]", "vider un emplacement"),
+    ("storage/projects", "#add-root", "ajout d'un dossier de projets"),
+    ("storage/projects", "[data-menu]", "menu d'un projet"),
+    ("storage/explore", "#other", "analyse d'un autre dossier"),
     ("speech/settings", "#chooseApp", "applications installées dans Edge"),
 ]
 

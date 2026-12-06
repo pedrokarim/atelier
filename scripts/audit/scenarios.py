@@ -12,7 +12,8 @@ une application réellement lancée, donc aucune n'est fermée pendant l'audit.
 
 Le module Système lit, à la place des vrais processus, le relevé fictif
 `modules/system/demo.json` : ses pages sont mesurées sur des données
-déterministes, et aucune de ses actions ne vise un processus réel.
+déterministes, et aucune de ses actions ne vise un processus réel. De même,
+le module Stockage lit `modules/storage/demo.json` et ne supprime rien.
 """
 
 from __future__ import annotations
@@ -195,13 +196,157 @@ def _system(scenario: str) -> dict:
     return {"memory": memory, "processes": processes}
 
 
+SPOT_GROUPS = {
+    "nvidia-shaders": "shaders", "directx-shaders": "shaders", "npm": "packages", "bun": "packages",
+    "cargo": "packages", "gradle": "packages", "pip": "packages", "temp": "windows",
+    "crash-dumps": "windows", "error-reports": "windows", "squirrel": "windows", "updaters": "windows",
+    "recycle-bin": "windows",
+}
+
+
+def _spot(spot: str, size: float, files: int, paths: list[str]) -> dict:
+    return {"id": spot, "group": SPOT_GROUPS[spot], "bytes": int(size), "files": files, "paths": paths,
+            "minAgeDays": 7 if spot == "temp" else None}
+
+
+def _entry(kind: str, name: str, size: float, count: int, parent: str) -> dict:
+    path = parent.rstrip("\\") + "\\" + name if kind != "rest" else parent
+    return {"name": name if kind != "rest" else "", "path": path, "kind": kind, "bytes": int(size), "count": count}
+
+
+def _folder(path: str, parent: str | None, entries: list[dict]) -> dict:
+    return {"path": path, "parent": parent, "bytes": sum(entry["bytes"] for entry in entries),
+            "files": sum(entry["count"] for entry in entries), "entries": entries}
+
+
+def _storage(scenario: str) -> dict:
+    """Relevé fictif du module Stockage : aucun fichier réel n'est touché."""
+    now = int(datetime.now().timestamp() * 1000)
+    day = 86_400_000
+    local = "C:\\Users\\audit\\AppData\\Local"
+    if scenario == "vide":
+        return {"volumes": [{"root": "C:\\", "label": "", "total": 476 * GIB, "free": 310 * GIB,
+                             "system": True, "removable": False}]}
+
+    if scenario == "demo":
+        volumes = [
+            {"root": "C:\\", "label": "", "total": 931 * GIB, "free": int(17.6 * GIB), "system": True, "removable": False},
+            {"root": "D:\\", "label": "Jeux", "total": 954 * GIB, "free": 200 * GIB, "system": False, "removable": False},
+        ]
+        spots = [
+            _spot("nvidia-shaders", 24.4 * GIB, 355, [local + "\\NVIDIA\\DXCache", local + "\\NVIDIA\\GLCache"]),
+            _spot("directx-shaders", 5.6 * GIB, 214, [local + "\\D3DSCache"]),
+            _spot("bun", 11.7 * GIB, 412_000, ["C:\\Users\\audit\\.bun\\install\\cache"]),
+            _spot("npm", 3.7 * GIB, 96_000, [local + "\\npm-cache\\_cacache"]),
+            _spot("cargo", 1.3 * GIB, 41_000, ["C:\\Users\\audit\\.cargo\\registry\\cache"]),
+            _spot("temp", 6.8 * GIB, 23_000, [local + "\\Temp"]),
+            _spot("crash-dumps", 290 * MIB, 6, [local + "\\CrashDumps"]),
+            _spot("squirrel", 2.1 * GIB, 40, [local + "\\SquirrelTemp"]),
+            _spot("updaters", 1.4 * GIB, 9, [local + "\\notion-updater"]),
+            _spot("error-reports", 0, 0, [local + "\\Microsoft\\Windows\\WER"]),
+            _spot("recycle-bin", 370 * MIB, 51, []),
+        ]
+        images = [
+            {"kind": "wsl", "name": "Ubuntu-24.04", "path": local + "\\wsl\\{2321329a}\\ext4.vhdx",
+             "bytes": int(15.6 * GIB), "apparent": int(15.6 * GIB), "modified": now - 2 * day},
+            {"kind": "hibernation", "name": "hiberfil.sys", "path": "C:\\hiberfil.sys",
+             "bytes": int(12.7 * GIB), "apparent": int(12.7 * GIB), "modified": now - day},
+            {"kind": "android", "name": "Pixel 9", "path": "C:\\Users\\audit\\.android\\avd\\Pixel_9.avd",
+             "bytes": int(6.1 * GIB), "apparent": int(6.1 * GIB), "modified": now - 400 * day},
+            {"kind": "play-games", "name": "Google Play Jeux", "path": local + "\\Google\\Play Games",
+             "bytes": int(2.6 * GIB), "apparent": 514 * GIB, "modified": now - 30 * day},
+            {"kind": "pagefile", "name": "pagefile.sys", "path": "C:\\pagefile.sys",
+             "bytes": int(23.4 * GIB), "apparent": int(23.4 * GIB), "modified": now},
+        ]
+        images.sort(key=lambda image: -image["bytes"])
+        root = "C:\\Users\\audit\\Projets"
+        projects = []
+        for index, (name, artifacts, idle_days) in enumerate([
+            ("boutique", [(".next", 8.4 * GIB), ("node_modules", 1.4 * GIB)], 3),
+            ("demo-salon", [(".next", 8.1 * GIB)], 120),
+            ("atelier", [("target", 6.9 * GIB)], 0),
+            ("patcher", [("target", 4.9 * GIB)], 45),
+            ("site-perso", [("node_modules", 0.9 * GIB)], 400),
+            ("bot\\discord", [("node_modules", 0.4 * GIB), (".turbo", 0.1 * GIB)], 12),
+        ]):
+            path = root + "\\" + name
+            projects.append({
+                "path": path, "name": name.split("\\")[-1], "root": root,
+                "artifacts": [{"path": path + "\\" + kind, "kind": kind, "bytes": int(size), "files": 1000 + index}
+                              for kind, size in artifacts],
+                "bytes": int(sum(size for _, size in artifacts)), "active": now - idle_days * day,
+            })
+        folders = [
+            _folder("C:\\", None, [
+                _entry("dir", "Users", 452 * GIB, 2_100_000, "C:\\"),
+                _entry("dir", "Program Files", 295 * GIB, 410_000, "C:\\"),
+                _entry("dir", "Windows", 46 * GIB, 380_000, "C:\\"),
+                _entry("file", "pagefile.sys", 23.4 * GIB, 1, "C:\\"),
+                _entry("file", "hiberfil.sys", 12.7 * GIB, 1, "C:\\"),
+                _entry("rest", "", 1.2 * GIB, 14, "C:\\"),
+            ]),
+            _folder("C:\\Users", "C:\\", [
+                _entry("dir", "audit", 451 * GIB, 2_090_000, "C:\\Users"),
+                _entry("dir", "Public", 0.3 * GIB, 900, "C:\\Users"),
+            ]),
+        ]
+        return {"volumes": volumes, "spots": spots, "images": images, "projects": projects,
+                "roots": [root, "C:\\Users\\audit\\Documents"], "excluded": [root + "\\moteur-de-jeu"],
+                "folders": folders}
+
+    # Extrême : noms démesurés, disques presque pleins, beaucoup de projets.
+    volumes = [{"root": f"{letter}:\\", "label": LONG_NAMES[index % len(LONG_NAMES)] if index % 2 else "",
+                "total": (index + 1) * 2048 * GIB, "free": int((index + 1) * 2048 * GIB * (0.02 + index * 0.05)),
+                "system": index == 0, "removable": index == 5}
+               for index, letter in enumerate("CDEFGH")]
+    spots = [_spot(spot, (index + 1) * 987 * GIB, 9_876_543, [local + "\\" + LONG_NAMES[0] + "\\" + spot] * 3)
+             for index, spot in enumerate(SPOT_GROUPS)]
+    images = [{"kind": kind, "name": LONG_NAMES[index % len(LONG_NAMES)],
+               "path": local + "\\" + "\\".join(LONG_NAMES) + f"\\{kind}.vhdx",
+               "bytes": (index + 1) * 512 * GIB, "apparent": (index + 1) * 4096 * GIB, "modified": now - index * day}
+              for index, kind in enumerate(["wsl", "docker", "android", "play-games", "claude-vm",
+                                            "hibernation", "pagefile", "swapfile"])]
+    root = "D:\\" + "\\".join(LONG_NAMES[:2])
+    projects = []
+    for index in range(45):
+        name = f"{LONG_NAMES[index % len(LONG_NAMES)]} {index:02d}"
+        path = root + "\\" + name
+        kinds = ["node_modules", ".next", ".turbo", ".svelte-kit", ".parcel-cache", "target", ".gradle", "build"]
+        artifacts = [{"path": path + "\\" + kind, "kind": kind, "bytes": (index + 1 + offset) * 37 * GIB,
+                      "files": 999_999} for offset, kind in enumerate(kinds[: 1 + index % len(kinds)])]
+        projects.append({"path": path, "name": name, "root": root, "artifacts": artifacts,
+                         "bytes": sum(artifact["bytes"] for artifact in artifacts),
+                         "active": now - (index * 47) * day})
+    deep = "C:\\" + "\\".join(LONG_NAMES)
+    entries = [_entry("dir" if index % 3 else "file", f"{LONG_NAMES[index % len(LONG_NAMES)]} {index:02d}",
+                      (60 - index) * 97 * GIB, 9_999_999, deep) for index in range(40)]
+    entries.append(_entry("rest", "", 12 * GIB, 123_456, deep))
+    folders = [
+        _folder("C:\\", None, [_entry("dir", "\\".join(LONG_NAMES), 9_000 * GIB, 99_999_999, "C:\\")]),
+        _folder(deep, "C:\\", entries),
+    ]
+    return {"volumes": volumes, "spots": spots, "images": images, "projects": projects,
+            "roots": [root] + ["E:\\" + name for name in LONG_NAMES],
+            "excluded": [root + "\\" + name for name in LONG_NAMES], "folders": folders}
+
+
+def deep_folder(scenario: str) -> str | None:
+    """Un dossier de l'analyse fictive, au-delà de la racine."""
+    if scenario == "demo":
+        return "C:\\Users"
+    if scenario == "extreme":
+        return "C:\\" + "\\".join(LONG_NAMES)
+    return None
+
+
 def _layout(scenario: str) -> dict:
     """Quelques widgets épinglés sur le bureau, pour auditer leur fenêtre."""
     pinned = [("screen-time.today", "m"), ("screen-time.now", "s"), ("screen-time.budgets", "l"),
-              ("system.memory", "m"), ("system.clutter", "m")]
+              ("system.memory", "m"), ("system.clutter", "m"), ("storage.volumes", "m")]
     if scenario == "extreme":
         pinned += [("screen-time.running", "l"), ("screen-time.top", "m"), ("screen-time.week", "w"),
-                   ("system.memory", "s"), ("system.clutter", "l"), ("system.top", "l")]
+                   ("system.memory", "s"), ("system.clutter", "l"), ("system.top", "l"),
+                   ("storage.volumes", "s"), ("storage.reclaim", "l")]
     desktop = [
         {"id": f"audit-{index}", "widget": widget, "size": size, "settings": None,
          "x": 40 + index * 30, "y": 40 + index * 30, "topmost": False}
@@ -218,6 +363,9 @@ def prepare(scenario: str, data_dir: Path) -> None:
     system = data_dir / "modules" / "system"
     system.mkdir(parents=True, exist_ok=True)
     (system / "demo.json").write_text(json.dumps(_system(scenario)), encoding="utf-8")
+    storage = data_dir / "modules" / "storage"
+    storage.mkdir(parents=True, exist_ok=True)
+    (storage / "demo.json").write_text(json.dumps(_storage(scenario)), encoding="utf-8")
 
     if scenario == "vide":
         return

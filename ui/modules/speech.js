@@ -7,6 +7,7 @@
 const MODULE = "speech";
 const T = Atelier;
 const NB = T.NBSP;
+const { pageHead } = T;
 
 /* --- Styles propres au module ------------------------------------------ */
 
@@ -83,17 +84,6 @@ const SOURCES = {
   page: "depuis Atelier",
   text: "texte saisi",
 };
-
-function pageHead(title, lede, actions = "") {
-  return `
-    <div class="page-head">
-      <div class="titles">
-        <h1 class="page-title">${title}</h1>
-        ${lede ? `<p class="page-lede">${lede}</p>` : ""}
-      </div>
-      <div class="page-actions">${actions}</div>
-    </div>`;
-}
 
 function keysHtml(spec, big = false) {
   if (!spec) return `<span class="sp-keys none">Aucun raccourci</span>`;

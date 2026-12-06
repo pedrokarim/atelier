@@ -164,6 +164,59 @@ const Atelier = (() => {
     return { change, text: `${change > 0 ? "+" : change < 0 ? "−" : ""}${Math.abs(change)}${NBSP}%` };
   }
 
+  /* --- Tailles, pourcentages, messages ----------------------------------- */
+
+  const decimalFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
+  const integerFormat = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
+
+  function scaledBytes(value) {
+    const units = ["octets", "Ko", "Mo", "Go", "To"];
+    let amount = Math.max(0, value || 0);
+    let unit = 0;
+    while (amount >= 1024 && unit < units.length - 1) {
+      amount /= 1024;
+      unit += 1;
+    }
+    const digits = unit >= 3 && amount < 100 ? 1 : 0;
+    return { text: amount.toFixed(digits).replace(".", ","), unit: units[unit] };
+  }
+
+  /* « 7,3 Go », « 512 Mo ». */
+  function bytes(value) {
+    const { text, unit } = scaledBytes(value);
+    return `${text}${NBSP}${unit}`;
+  }
+
+  /* Même chose, unité en retrait : pour les grands chiffres. */
+  function bytesHtml(value) {
+    const { text, unit } = scaledBytes(value);
+    return `${text}<span class="unit">${unit}</span>`;
+  }
+
+  /* « 4,2 % », « 37 % ». */
+  function percent(value) {
+    return `${value >= 10 ? integerFormat.format(value) : decimalFormat.format(value)}${NBSP}%`;
+  }
+
+  /* Message d'erreur de l'hôte, en phrase : majuscule initiale, point final. */
+  function sentence(text) {
+    const value = String(text || "").trim();
+    if (!value) return "";
+    return capitalize(value) + (/[.!?]$/.test(value) ? "" : ".");
+  }
+
+  /* En-tête d'une page : titre, chapeau, actions à droite. */
+  function pageHead(title, lede, actions = "") {
+    return `
+    <div class="page-head">
+      <div class="titles">
+        <h1 class="page-title">${title}</h1>
+        ${lede ? `<p class="page-lede">${lede}</p>` : ""}
+      </div>
+      <div class="page-actions">${actions}</div>
+    </div>`;
+  }
+
   /* --- Icônes ------------------------------------------------------------ */
 
   const ICON_PATHS = {
@@ -215,6 +268,8 @@ const Atelier = (() => {
     refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
     languages: '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
     clipboard: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
+    hardDrive: '<line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/>',
+    package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
   };
 
   function icon(name, size = 16, extra = "") {
@@ -436,6 +491,46 @@ const Atelier = (() => {
     node.querySelector(".toast-body").textContent = text;
     host.appendChild(node);
     setTimeout(() => node.remove(), kind === "error" ? 8000 : 4500);
+  }
+
+  /*
+    Remplit un widget avec autant de lignes que sa hauteur en accueille, puis
+    « et N autres » (sauf `more: false`, pour un classement qui s'arrête à ce
+    qui tient). Le nombre de lignes est mesuré, jamais fixé à l'avance.
+    Options : `gap` (px), `more`, `listClass`. Renvoie les lignes affichées.
+  */
+  function fitRows(el, rows, renderRow, options = {}) {
+    const gap = options.gap === undefined ? "" : ` style="gap:${options.gap}px"`;
+    const listClass = options.listClass ? ` ${options.listClass}` : "";
+    el.innerHTML = `<div class="w-list${listClass}"${gap}></div><div class="w-foot"></div>`;
+    const list = el.firstElementChild;
+    const foot = el.lastElementChild;
+    const overflowing = () => el.scrollHeight > el.clientHeight + 0.5;
+    const more = options.more !== false;
+    const setFoot = (shown) => {
+      const rest = more ? rows.length - shown : 0;
+      foot.hidden = rest <= 0;
+      foot.textContent = rest > 0 ? `et ${rest}${NBSP}autre${rest > 1 ? "s" : ""}` : "";
+    };
+
+    let shown = 0;
+    for (const row of rows) {
+      list.insertAdjacentHTML("beforeend", renderRow(row));
+      setFoot(shown + 1);
+      if (overflowing()) {
+        list.lastElementChild.remove();
+        break;
+      }
+      shown += 1;
+    }
+    setFoot(shown);
+    // La mention « et N autres » peut elle-même manquer de place.
+    while (shown > 0 && overflowing()) {
+      list.lastElementChild.remove();
+      shown -= 1;
+      setFoot(shown);
+    }
+    return rows.slice(0, shown);
   }
 
   /* --- Montage d'un widget ----------------------------------------------- */
@@ -695,6 +790,11 @@ const Atelier = (() => {
     dateLabel,
     capitalize,
     delta,
+    bytes,
+    bytesHtml,
+    percent,
+    sentence,
+    pageHead,
     icon,
     sep,
     none,
@@ -709,6 +809,7 @@ const Atelier = (() => {
     confirm,
     toast,
     mountWidget,
+    fitRows,
     audit,
     routeString,
     setTheme,

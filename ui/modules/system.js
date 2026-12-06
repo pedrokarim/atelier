@@ -7,6 +7,7 @@
 const MODULE = "system";
 const T = Atelier;
 const NB = T.NBSP;
+const { bytes, bytesHtml, percent, sentence, pageHead, fitRows } = T;
 
 /* --- Styles propres au module ------------------------------------------ */
 
@@ -109,30 +110,6 @@ document.head.appendChild(style);
 const decimal = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 1 });
 const integer = new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 0 });
 
-function scaled(value) {
-  const units = ["octets", "Ko", "Mo", "Go", "To"];
-  let amount = Math.max(0, value || 0);
-  let unit = 0;
-  while (amount >= 1024 && unit < units.length - 1) {
-    amount /= 1024;
-    unit += 1;
-  }
-  const digits = unit >= 3 && amount < 100 ? 1 : 0;
-  return { text: amount.toFixed(digits).replace(".", ","), unit: units[unit] };
-}
-
-/* « 7,3 Go », « 512 Mo ». */
-function bytes(value) {
-  const { text, unit } = scaled(value);
-  return `${text}${NB}${unit}`;
-}
-
-/* Même chose, unité en retrait : pour les grands chiffres. */
-function bytesHtml(value) {
-  const { text, unit } = scaled(value);
-  return `${text}<span class="unit">${unit}</span>`;
-}
-
 /* « 7,3 millions », « 52 000 ». */
 function count(value) {
   if (value >= 1e6) {
@@ -147,19 +124,8 @@ function countOf(value, noun) {
   return `${count(value)}${value >= 1e6 ? " de" : ""} ${noun}`;
 }
 
-function percent(value) {
-  return `${value >= 10 ? integer.format(value) : decimal.format(value)}${NB}%`;
-}
-
 function since(milliseconds) {
   return milliseconds ? T.duration((Date.now() - milliseconds) / 1000) : "";
-}
-
-/* Message d'erreur de l'hôte, en phrase. */
-function sentence(text) {
-  const value = String(text || "").trim();
-  if (!value) return "";
-  return T.capitalize(value) + (/[.!?]$/.test(value) ? "" : ".");
 }
 
 function toneClass(tone) {
@@ -386,17 +352,6 @@ async function reveal(request, item) {
   } catch (error) {
     T.toast(sentence(error.message), "error");
   }
-}
-
-function pageHead(title, lede, actions = "") {
-  return `
-    <div class="page-head">
-      <div class="titles">
-        <h1 class="page-title">${title}</h1>
-        ${lede ? `<p class="page-lede">${lede}</p>` : ""}
-      </div>
-      <div class="page-actions">${actions}</div>
-    </div>`;
 }
 
 function demoNote(demo) {
@@ -784,42 +739,6 @@ T.module({
 
 /* --- Widgets ----------------------------------------------------------- */
 
-/*
-  Remplit un widget avec autant de lignes que sa hauteur en accueille, puis
-  « et N autres » (sauf `more: false`). Le nombre de lignes est mesuré,
-  jamais fixé à l'avance.
-*/
-function fitRows(el, rows, renderRow, options = {}) {
-  el.innerHTML = `<div class="w-list sys-w-list"${options.gap ? ` style="gap:${options.gap}px"` : ""}></div><div class="w-foot"></div>`;
-  const list = el.firstElementChild;
-  const foot = el.lastElementChild;
-  const overflowing = () => el.scrollHeight > el.clientHeight + 0.5;
-  const more = options.more !== false;
-  const setFoot = (shown) => {
-    const rest = more ? rows.length - shown : 0;
-    foot.hidden = rest <= 0;
-    foot.textContent = rest > 0 ? `et ${rest}${NB}autre${rest > 1 ? "s" : ""}` : "";
-  };
-
-  let shown = 0;
-  for (const row of rows) {
-    list.insertAdjacentHTML("beforeend", renderRow(row));
-    setFoot(shown + 1);
-    if (overflowing()) {
-      list.lastElementChild.remove();
-      break;
-    }
-    shown += 1;
-  }
-  setFoot(shown);
-  while (shown > 0 && overflowing()) {
-    list.lastElementChild.remove();
-    shown -= 1;
-    setFoot(shown);
-  }
-  return rows.slice(0, shown);
-}
-
 T.widget({
   id: "system.memory",
   module: MODULE,
@@ -905,7 +824,7 @@ T.widget({
       return `<div class="w-row" data-id="${T.escape(suspect.id)}">${appIcon(suspect)}
         <div class="sys-w-text">${nameSpan(suspect, "block")}<div class="sys-w-reason ${toneClass(reason.tone)}" title="${T.escape(info.title)}">${T.escape(info.short)}</div></div>
         ${action || "<span></span>"}</div>`;
-    }, { gap: 9 });
+    }, { gap: 9, listClass: "sys-w-list" });
 
     el.querySelectorAll(".w-row[data-id]").forEach((row) => {
       row.addEventListener("click", () => ctx.open("system/overview"));
@@ -952,7 +871,7 @@ T.widget({
       <div class="w-row" title="${T.escape(group.path || group.name)}">${appIcon(group)}${nameSpan(group)}<span class="value">${bytes(group.privateBytes)}</span>
       <span></span><div class="bar" style="width:${(group.privateBytes / max) * 100}%"></div></div>`,
     // Un classement s'arrête à ce qui tient, sans « et N autres ».
-    { gap: ctx.size === "l" ? 11 : 8, more: false });
+    { gap: ctx.size === "l" ? 11 : 8, more: false, listClass: "sys-w-list" });
     el.querySelectorAll(".w-row").forEach((row) => row.addEventListener("click", () => ctx.open("system/processes")));
   },
 });
