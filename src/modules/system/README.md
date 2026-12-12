@@ -1,0 +1,46 @@
+# Le module Système
+
+[Retour au README](../../../README.md)
+
+Ce qui encombre l'ordinateur, et de quoi y remédier. Atelier fait un relevé
+de la mémoire et de chaque processus, sans droits d'administrateur, et
+signale ce qui a l'air anormal :
+
+| Signalé | Quand |
+| --- | --- |
+| **Handles accumulés** | un processus garde plus de 50 000 handles ouverts (critique au-delà de 500 000) ; un programme ordinaire en a quelques milliers. Chacun occupe de la mémoire du noyau, qu'aucun gestionnaire de tâches n'impute au processus |
+| **Mémoire accaparée** | une application, tous processus confondus, occupe plus de 12 % de la mémoire (et au moins 2 Go) |
+| **Processeur sollicité** | un processus sans fenêtre utilise plus de 20 % de la machine pendant plus de 30 secondes |
+| **Resté seul** | une commande en ligne de commande, sans fenêtre, dont le terminal ou le script s'est fermé il y a plus de 10 minutes |
+
+<p align="center">
+  <img src="../../../docs/images/systeme.png" alt="Page Encombrement : la mémoire et les processus à traiter" width="860" />
+</p>
+
+Pour l'ordinateur entier, la page **Encombrement** répartit la mémoire
+(applications, noyau, partagé, disponible) et alerte quand le noyau gonfle,
+quand la mémoire disponible vient à manquer ou quand la mémoire engagée
+approche de sa limite. La page **Processus** liste chaque application avec
+la somme de ses processus, triable et dépliable.
+
+Actions :
+
+- **Demander la fermeture** : un message de fermeture aux fenêtres de
+  l'application, qui peut proposer d'enregistrer ;
+- **Arrêter** : l'arrêt immédiat du processus, ou de tous ceux d'une
+  application, après confirmation. Le processus visé est identifié par son
+  numéro **et** son heure de lancement : un successeur qui aurait hérité du
+  numéro n'est jamais arrêté à sa place ;
+- **Ne plus signaler** : une application gourmande par nature, un jeu par
+  exemple, n'apparaît plus dans *À traiter* ;
+- **Ouvrir l'emplacement** de l'exécutable.
+
+Les processus de Windows (services, `svchost.exe`, `csrss.exe`…) et ceux
+d'Atelier lui-même sont **protégés** : aucune action ne les vise. Une
+surveillance de fond refait le relevé toutes les 10 secondes et, sauf si on
+la coupe, prévient par une notification quand un processus accumule les
+handles ou accapare la mémoire sans aucune fenêtre ouverte.
+
+Widgets : *Mémoire*, *Ce qui encombre* (arrêt sur place, en deux clics),
+*Les plus gourmandes*. Si le module Temps d'écran est présent, ses noms et
+icônes d'applications sont repris.

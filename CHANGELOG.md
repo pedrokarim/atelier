@@ -11,6 +11,10 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 - Les captures du README sont refaites sur une vitrine (applications connues,
   durées inventées) par `scripts/audit/screenshots.py`. Les modules Système,
   Performances et Stockage y ont chacun la leur.
+- Le README tient sur un écran : chaque module a sa page dans son dossier
+  (`src/modules/<module>/README.md`), l'usage est dans `docs/usage.md`,
+  l'audit dans `scripts/audit/README.md` et l'organisation du code dans
+  `CONTRIBUTING.md`.
 
 ## [0.4.0] - 2026-12-12
 

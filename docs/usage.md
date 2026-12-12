@@ -1,0 +1,107 @@
+# Utiliser Atelier
+
+[Retour au README](../README.md)
+
+## Premier lancement
+
+Au premier lancement, la fenêtre s'ouvre sur l'accueil, garni des widgets par
+défaut. Ensuite, Atelier reste dans la zone de notification :
+
+- **clic gauche** sur l'icône : ouvrir Atelier ;
+- **clic droit** : afficher ou masquer les widgets du bureau, démarrage avec
+  Windows, quitter.
+
+Relancer `atelier.exe` alors qu'il tourne déjà ouvre simplement sa fenêtre.
+
+> Windows SmartScreen peut avertir au premier lancement : l'exécutable n'est
+> pas signé, et l'avertissement indique « Éditeur inconnu ».
+> *Informations complémentaires*, puis *Exécuter quand même*. Les propriétés
+> du fichier et les Paramètres de Windows nomment l'éditeur : Ascencia.
+
+L'option « Lancer Atelier à l'ouverture de session » est cochée par défaut
+dans l'installateur : le temps d'écran n'est compté que pendant qu'Atelier
+tourne.
+
+## Les widgets
+
+Les widgets existent en quatre tailles. Ils se réorganisent par
+glisser-déposer, et chacun peut s'épingler sur le bureau, où il se déplace en
+le saisissant par son titre. Les notifications apparaissent dans le coin de
+l'écran, sans prendre le focus.
+
+<p align="center">
+  <img src="images/bureau.png" alt="Widgets épinglés sur le bureau et notification de budget" width="860" />
+</p>
+
+| Action | Où |
+| --- | --- |
+| Ajouter un widget | Accueil, bouton **Ajouter un widget** |
+| Changer sa taille | Menu du widget (bouton à trois points) |
+| Réorganiser la grille | Accueil, bouton **Organiser**, puis glisser-déposer |
+| Épingler sur le bureau | Menu du widget, **Épingler sur le bureau** |
+| Déplacer un widget du bureau | Le saisir par son titre |
+| Le garder au-dessus des fenêtres | Clic droit sur le widget, **Toujours au premier plan** |
+| Masquer tous les widgets du bureau | Clic droit sur l'icône de notification |
+
+Une case de la grille mesure 172 pixels ; les tailles couvrent une case, deux
+cases côte à côte, un carré de quatre cases, ou une bande de quatre cases. Un
+widget a les mêmes dimensions sur l'accueil et sur le bureau.
+
+## Ce qui sort de l'ordinateur
+
+Aucune mesure, aucun historique n'est envoyé. Trois choses seulement sortent :
+
+- la vérification des mises à jour, une lecture de la page des versions sur GitHub, qui se coupe dans les Réglages ;
+- à la demande, le texte confié à la synthèse vocale, et sa traduction ;
+- le ping du module Performances, quand on lui donne un serveur à viser (par défaut, il vise la box et reste sur le réseau local).
+
+## Mises à jour
+
+Atelier consulte la page des versions sur GitHub une minute après son
+lancement, puis toutes les 12 heures. Quand une version plus récente existe,
+une notification propose de l'installer :
+
+1. l'installateur de la nouvelle version est téléchargé, puis comparé à son
+   empreinte publiée (`SHA256SUMS.txt`) : au moindre écart, rien n'est lancé ;
+2. il s'exécute sans fenêtre, Atelier se ferme le temps de la copie ;
+3. l'installateur relance Atelier, qui confirme la nouvelle version.
+
+Les données ne sont pas touchées. Dans **Réglages**, la carte *Mises à jour*
+montre la version en cours, vérifie à la demande et coupe la vérification
+automatique. Une copie portable est seulement prévenue : il suffit de
+remplacer `atelier.exe` par celui de la nouvelle archive.
+
+## Ligne de commande
+
+| Option | Effet |
+| --- | --- |
+| *(aucune)* | Mode résident, ou ouverture de la fenêtre si Atelier tourne déjà |
+| `--show` | Ouvre la fenêtre principale dès le démarrage |
+| `--open <page>` | Ouvre une page : `home`, `settings`, `screen-time/budgets`… |
+| `--install` / `--uninstall` | Installation locale et raccourci du menu Démarrer |
+| `--data-dir` | Affiche le dossier des données |
+
+## Données
+
+```
+%APPDATA%\atelier\
+  layout.json                    widgets de l'accueil et du bureau
+  update.json                    vérification des mises à jour
+  atelier.log                    journal
+  webview\                       profil du moteur de rendu
+  modules\screen-time\
+    config.json                  réglages et budgets
+    apps.json                    applications connues (nom, chemin, icône)
+    days\AAAA-MM-JJ.json         une journée d'utilisation
+  modules\system\
+    config.json                  notifications, applications ignorées
+  modules\performance\
+    config.json                  notifications, serveur visé par le ping
+  modules\storage\
+    config.json                  dossiers de projets, projets ignorés
+  modules\speech\
+    config.json                  raccourci, ouverture dans Edge, réglages de lecture
+```
+
+**Mode portable** : si un dossier `data` existe à côté de l'exécutable, tout y
+est rangé à la place. L'archive portable est livrée avec ce dossier.

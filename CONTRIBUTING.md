@@ -12,8 +12,34 @@ homogènes.
 cargo run -- --open home
 ```
 
+En profil `debug`, le binaire garde une console et les outils de développement de la vue web (F12). En `release`, il est fenêtré et journalise dans `atelier.log`.
 Pour essayer sans toucher à ses vraies données, créer `target\debug\data\` :
 le binaire de développement passe alors en mode portable.
+
+## Organisation du code
+
+| Fichier | Rôle |
+| --- | --- |
+| `src/main.rs` | Options de ligne de commande, instance unique |
+| `src/app.rs` | Boucle de messages, zone de notification, fenêtres, aiguillage des requêtes |
+| `src/webview.rs` | Fenêtres Win32 hébergeant une vue web, avec ou sans cadre |
+| `src/update.rs`, `src/http.rs` | Mises à jour : dernière version sur GitHub, téléchargement vérifié, installation |
+| `src/ipc.rs` | Requêtes des pages, répondeurs, événements des modules, notifications |
+| `src/layout.rs` | Disposition des widgets (accueil et bureau) |
+| `src/ui.rs` | Assemblage des pages embarquées, police |
+| `src/modules/mod.rs` | Contrat d'un module, registre |
+| `src/modules/screen_time/` | Module Temps d'écran : suivi, budgets, rapports |
+| `src/modules/system/` | Module Système : relevés, analyse de l'encombrement, actions |
+| `src/modules/performance/` | Module Performances : compteurs de Windows, NVML, écrans, alimentation, ping, analyse de ce qui freine |
+| `src/modules/storage/` | Module Stockage : mesure de la place occupée, emplacements à vider, dossiers de build, disques virtuels |
+| `src/modules/speech/` | Module Synthèse vocale : raccourcis globaux, presse-papiers, traduction, ouverture dans Edge, reprise de tts-hotkey |
+| `ui/core.css`, `ui/core.js` | Styles, composants et noyau communs |
+| `ui/shell.html` | Fenêtre principale |
+| `ui/widget.html`, `ui/notice.html` | Widget du bureau, notification |
+| `ui/modules/*.js` | Moitié page de chaque module |
+| `installer/atelier.iss` | Installateur Inno Setup |
+| `scripts/logo/` | Construit le logo et les icônes ; guide d'usage dans `assets/logo/README.md` |
+| `scripts/audit/` | Audit de mise en page et captures du README ([guide](scripts/audit/README.md)) |
 
 ## Avant d'ouvrir une pull request
 
@@ -27,7 +53,7 @@ cargo test
 
 Toute modification de l'interface passe aussi l'**audit de mise en page**
 sur le module touché, qui doit finir sans aucun défaut (voir le
-[README](README.md#audit-de-mise-en-page)) :
+[guide de l'audit](scripts/audit/README.md)) :
 
 ```sh
 cargo build --release
@@ -49,12 +75,12 @@ changement n'a rien déplacé ailleurs.
 
 | Quoi | Langue |
 | --- | --- |
-| Identifiants : variables, fonctions, types, fichiers, clés | anglais, sans exception |
+| Identifiants : variables, fonctions, types, fichiers, clés | anglais, sans exception |
 | Commentaires, documentation, textes de l'interface | français |
 | Messages de commit et descriptions de pull request | français |
 
 Dans les textes français : espace insécable avant `: ; ! ?` et `%`,
-guillemets « … », apostrophe typographique dans l'interface.
+guillemets « … », apostrophe typographique dans l'interface.
 
 Dans l'interface, aucun emoji ni caractère Unicode employé comme pictogramme
 (flèches, points, coches) : les icônes viennent de la bibliothèque Lucide,
@@ -62,10 +88,19 @@ déclarée dans `ui/core.js`.
 
 ## Ajouter un module ou un widget
 
-Le contrat est décrit dans le [README](README.md#ajouter-un-module) ; le code
+Le contrat est décrit dans [Les modules](src/modules/README.md#ajouter-un-module) ; le code
 de référence est `src/modules/mod.rs` côté Rust et l'en-tête de `ui/core.js`
 côté page. Un module ne modifie pas le cœur : s'il en a besoin, c'est que le
 contrat doit évoluer, et cela mérite une discussion dans une issue d'abord.
+
+## Intégration continue
+
+- **CI** (`.github/workflows/ci.yml`) : à chaque push et pull request,
+  formatage, Clippy, tests, puis construction de l'installateur,
+  téléchargeable dans les artefacts du workflow.
+- **Release** (`.github/workflows/release.yml`) : pousser une étiquette
+  `vX.Y.Z` construit l'installateur, l'archive portable et leurs empreintes,
+  et publie la release avec les notes de [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Publier une version
 
