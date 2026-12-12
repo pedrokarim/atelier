@@ -1,6 +1,6 @@
 # Le module Performances
 
-[Retour au README](../../../README.md)
+[Retour au README](../../../README.md) · [English](README.en.md)
 
 <p align="center">
   <img src="../../../docs/images/performances.png" alt="Page En direct : ce qui freine, puis les courbes de la carte graphique" width="860" />

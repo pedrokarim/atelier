@@ -1,6 +1,6 @@
 # Le module Système
 
-[Retour au README](../../../README.md)
+[Retour au README](../../../README.md) · [English](README.en.md)
 
 Ce qui encombre l'ordinateur, et de quoi y remédier. Atelier fait un relevé
 de la mémoire et de chaque processus, sans droits d'administrateur, et

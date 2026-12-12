@@ -1,6 +1,6 @@
 # Le module Stockage
 
-[Retour au README](../../../README.md)
+[Retour au README](../../../README.md) · [English](README.en.md)
 
 Ce qui remplit le disque, et ce qui peut partir. Une taille y est toujours la
 place occupée sur le disque : un disque virtuel de 512 Go qui n'en occupe que 3

@@ -1,6 +1,6 @@
 # Le module Synthèse vocale
 
-[Retour au README](../../../README.md)
+[Retour au README](../../../README.md) · [English](README.en.md)
 
 Un raccourci global envoie le contenu du presse-papiers vers la synthèse
 vocale de [Just Tools](https://just-tools.ascencia.re), qui démarre la

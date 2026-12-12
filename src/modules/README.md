@@ -1,6 +1,6 @@
 # Les modules
 
-[Retour au README](../../README.md)
+[Retour au README](../../README.md) · [English](README.en.md)
 
 Chaque module a deux moitiés : un dossier ici, côté Rust, et un script dans `ui/modules/`, côté page.
 

@@ -26,17 +26,17 @@
 Atelier sits in the notification area. Each module brings its own pages and
 widgets, which you place on the home page or pin to the desktop. It is a
 single executable of about 1.4 MB, and no measurement is ever sent anywhere
-([what leaves the computer](docs/usage.md#ce-qui-sort-de-lordinateur)).
+([what leaves the computer](docs/usage.en.md#what-leaves-the-computer)).
 
-The app itself is in French, and so are the detailed pages linked below.
+The app itself is in French.
 
 | Module | What it does |
 | --- | --- |
-| [Screen time](src/modules/screen_time/README.md) | Time spent in each app, with daily budgets that warn you or close the app |
-| [System](src/modules/system/README.md) | What fills up memory, and processes that look abnormal |
-| [Performance](src/modules/performance/README.md) | What slows a game down: a power-capped graphics card, heat, ping, a monitor running below its refresh rate |
-| [Storage](src/modules/storage/README.md) | What fills the disk, and what can be cleared without losing anything |
-| [Text to speech](src/modules/speech/README.md) | A hotkey that reads the clipboard aloud |
+| [Screen time](src/modules/screen_time/README.en.md) | Time spent in each app, with daily budgets that warn you or close the app |
+| [System](src/modules/system/README.en.md) | What fills up memory, and processes that look abnormal |
+| [Performance](src/modules/performance/README.en.md) | What slows a game down: a power-capped graphics card, heat, ping, a monitor running below its refresh rate |
+| [Storage](src/modules/storage/README.en.md) | What fills the disk, and what can be cleared without losing anything |
+| [Text to speech](src/modules/speech/README.en.md) | A hotkey that reads the clipboard aloud |
 
 ## Installation
 
@@ -44,7 +44,7 @@ Download the [latest release](https://github.com/pedrokarim/atelier/releases/lat
 `atelier-<version>-setup.exe` installs without administrator rights, and
 `atelier-<version>-portable.zip` runs without installing anything.
 
-The [user guide](docs/usage.md) covers the first launch, widgets, updates and
+The [user guide](docs/usage.en.md) covers the first launch, widgets, updates and
 where data is stored.
 
 ## Development
@@ -53,9 +53,9 @@ where data is stored.
 cargo build --release
 ```
 
-- [Contributing](CONTRIBUTING.md): environment, conventions, releases
-- [Adding a module](src/modules/README.md)
-- [Layout audit and README screenshots](scripts/audit/README.md)
+- [Contributing](CONTRIBUTING.en.md): environment, conventions, releases
+- [Adding a module](src/modules/README.en.md)
+- [Layout audit and README screenshots](scripts/audit/README.en.md)
 
 ## License
 

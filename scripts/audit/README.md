@@ -1,6 +1,6 @@
 # Audit de mise en page, comparaison et captures
 
-[Retour au README](../../README.md)
+[Retour au README](../../README.md) · [English](README.en.md)
 
 Les commandes se lancent depuis la racine du dépôt.
 

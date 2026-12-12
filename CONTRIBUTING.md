@@ -1,5 +1,7 @@
 # Contribuer à Atelier
 
+[Retour au README](README.md) · [English](CONTRIBUTING.en.md)
+
 Merci de l'intérêt ! Quelques repères pour que les contributions restent
 homogènes.
 

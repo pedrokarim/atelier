@@ -1,6 +1,6 @@
 # Le module Temps d'écran
 
-[Retour au README](../../../README.md)
+[Retour au README](../../../README.md) · [English](README.en.md)
 
 Deux mesures, parce qu'elles répondent à deux questions différentes :
 

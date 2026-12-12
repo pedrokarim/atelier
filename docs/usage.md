@@ -1,6 +1,6 @@
 # Utiliser Atelier
 
-[Retour au README](../README.md)
+[Retour au README](../README.md) · [English](usage.en.md)
 
 ## Premier lancement
 
