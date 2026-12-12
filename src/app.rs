@@ -743,8 +743,9 @@ impl App {
                 Ok(Value::Null)
             }
 
-            // Notification d'essai, pour l'audit de mise en page : identifiant,
-            // textes et compte à rebours fournis par l'appelant.
+            // Notification d'essai, pour l'audit de mise en page et les
+            // captures du README : identifiant, textes, image, ton, boutons et
+            // compte à rebours fournis par l'appelant.
             "notice.preview" => {
                 let text = |name: &str, fallback: &str| {
                     params
@@ -753,23 +754,55 @@ impl App {
                         .unwrap_or(fallback)
                         .to_string()
                 };
+                let tone = match params.get("tone").and_then(Value::as_str) {
+                    Some("info") => "info",
+                    Some("warning") => "warning",
+                    _ => "critical",
+                };
+                let actions = params
+                    .get("actions")
+                    .and_then(Value::as_array)
+                    .map(|actions| {
+                        actions
+                            .iter()
+                            .map(|action| {
+                                ipc::NoticeAction::new(
+                                    action
+                                        .get("id")
+                                        .and_then(Value::as_str)
+                                        .unwrap_or("dismiss"),
+                                    action.get("label").and_then(Value::as_str).unwrap_or(""),
+                                    action
+                                        .get("primary")
+                                        .and_then(Value::as_bool)
+                                        .unwrap_or(false),
+                                )
+                            })
+                            .collect()
+                    })
+                    .unwrap_or_else(|| {
+                        vec![
+                            ipc::NoticeAction::new("extend", "+\u{a0}15\u{a0}min", false),
+                            ipc::NoticeAction::new("dismiss", "Fermer maintenant", true),
+                        ]
+                    });
                 let notice = Notice {
                     id: text("id", "preview"),
                     module: "core".to_string(),
                     title: text("title", "Notification d'essai"),
                     body: text("body", "Aperçu de la mise en page des notifications."),
-                    icon: None,
+                    icon: params
+                        .get("icon")
+                        .and_then(Value::as_str)
+                        .map(str::to_string),
                     glyph: None,
-                    tone: "critical",
+                    tone,
                     countdown: params
                         .get("countdown")
                         .and_then(Value::as_u64)
                         .map(|seconds| seconds as u32),
                     timeout: None,
-                    actions: vec![
-                        ipc::NoticeAction::new("extend", "+\u{a0}15\u{a0}min", false),
-                        ipc::NoticeAction::new("dismiss", "Fermer maintenant", true),
-                    ],
+                    actions,
                 };
                 self.on_host_event(HostEvent::Notice(notice));
                 Ok(Value::Null)

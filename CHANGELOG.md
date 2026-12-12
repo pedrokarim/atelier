@@ -6,6 +6,12 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Modifié
+
+- Les captures du README sont refaites sur une vitrine (applications connues,
+  durées inventées) par `scripts/audit/screenshots.py`. Les modules Système,
+  Performances et Stockage y ont chacun la leur.
+
 ## [0.4.0] - 2026-12-12
 
 ### Ajouté

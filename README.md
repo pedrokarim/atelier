@@ -258,6 +258,10 @@ signale ce qui a l'air anormal :
 | **Processeur sollicité** | un processus sans fenêtre utilise plus de 20 % de la machine pendant plus de 30 secondes |
 | **Resté seul** | une commande en ligne de commande, sans fenêtre, dont le terminal ou le script s'est fermé il y a plus de 10 minutes |
 
+<p align="center">
+  <img src="docs/images/systeme.png" alt="Page Encombrement : la mémoire et les processus à traiter" width="860" />
+</p>
+
 Pour l'ordinateur entier, la page **Encombrement** répartit la mémoire
 (applications, noyau, partagé, disponible) et alerte quand le noyau gonfle,
 quand la mémoire disponible vient à manquer ou quand la mémoire engagée
@@ -287,6 +291,10 @@ Widgets : *Mémoire*, *Ce qui encombre* (arrêt sur place, en deux clics),
 icônes d'applications sont repris.
 
 ## Le module Performances
+
+<p align="center">
+  <img src="docs/images/performances.png" alt="Page En direct : ce qui freine, puis les courbes de la carte graphique" width="860" />
+</p>
 
 Ce qui freine l'ordinateur pendant un jeu, mesuré chaque seconde, sans droits
 d'administrateur. La page En direct commence par la liste de ce qui
@@ -335,6 +343,10 @@ fenêtre sans bordure, pas par-dessus un jeu en plein écran exclusif.
 Ce qui remplit le disque, et ce qui peut partir. Une taille y est toujours la
 place occupée sur le disque : un disque virtuel de 512 Go qui n'en occupe que 3
 compte pour 3 Go. Les jonctions et liens symboliques ne sont pas suivis.
+
+<p align="center">
+  <img src="docs/images/stockage.png" alt="Page Espace disque : la place libre et ce qui se vide sans perte" width="860" />
+</p>
 
 La page Espace disque montre la place libre de chaque disque, puis ce qui se
 vide sans rien perdre, mesuré au premier affichage :
@@ -622,6 +634,24 @@ correction voulue est une régression.
 Un débordement voulu (fond de survol qui s'étend, bouton plaqué dans un coin)
 se déclare en CSS par `--audit-bleed: 1` : l'audit ne le signale pas, et le
 dessin n'a pas à changer pour lui plaire.
+
+### Captures du README
+
+Les images de `docs/images` sortent de `screenshots.py`. Le script lance
+l'exécutable compilé sur une vitrine : des applications connues avec leurs
+vraies icônes (`scripts/audit/showcase-icons.json`) et des durées inventées.
+Les applications ouvertes sur la machine pendant la capture sont masquées, et le
+bas du menu, qui nomme l'application au premier plan, n'apparaît pas.
+
+```sh
+cargo build --release
+.venv\Scripts\python scripts\audit\screenshots.py
+.venv\Scripts\python scripts\audit\screenshots.py --only systeme stockage
+```
+
+La journée inventée finit à 23 h 25 : lancée plus tôt, la capture de la page
+Journée montre la ligne « maintenant » au milieu des sessions. Les autres
+pages ne dépendent pas de l'heure.
 
 ### Intégration continue et publication
 

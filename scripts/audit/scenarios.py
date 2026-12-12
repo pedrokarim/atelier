@@ -445,6 +445,221 @@ def _storage(scenario: str) -> dict:
             "excluded": [root + "\\" + name for name in LONG_NAMES], "folders": folders}
 
 
+# --- Vitrine : les captures du README ----------------------------------------
+
+SHOWCASE_USER = "C:\\Users\\Camille"
+LOCAL = SHOWCASE_USER + "\\AppData\\Local"
+
+# Nom affiché, exécutable, dossier d'installation (inventé), icône (clé de
+# `showcase-icons.json`), poids dans une journée ordinaire, jeu ou non.
+SHOWCASE_APPS = [
+    ("Cursor", "Cursor.exe", LOCAL + "\\Programs\\cursor", "cursor.exe", 9, False),
+    ("Brave Browser", "brave.exe", "C:\\Program Files\\BraveSoftware\\Brave-Browser\\Application", "brave.exe", 8, False),
+    ("Discord", "Discord.exe", LOCAL + "\\Discord\\app-1.0.9200", "discord.exe", 5, False),
+    ("Genshin Impact", "GenshinImpact.exe", "D:\\HoYoPlay\\games\\Genshin Impact game", "genshinimpact.exe", 6, True),
+    ("Wuthering Waves", "Client-Win64-Shipping.exe", "D:\\Wuthering Waves\\Client\\Binaries\\Win64",
+     "launcher_main.exe", 4, True),
+    ("Obsidian", "Obsidian.exe", LOCAL + "\\Programs\\Obsidian", "obsidian.exe", 3, False),
+    ("Steam", "steam.exe", "C:\\Program Files (x86)\\Steam", "steam.exe", 2, False),
+    ("VLC media player", "vlc.exe", "C:\\Program Files\\VideoLAN\\VLC", "vlc.exe", 2, False),
+    ("Notion", "Notion.exe", LOCAL + "\\Programs\\Notion", "notion.exe", 2, False),
+    ("Arknights: Endfield", "Endfield.exe", "D:\\GRYPHLINK\\games\\Endfield Game", "endfield.exe", 2, True),
+    ("Tower of Fantasy", "QRSL.exe", "D:\\Tower of Fantasy\\Hotta\\Binaries\\Win64", "qrsl.exe", 1, True),
+    ("ShareX", "ShareX.exe", "C:\\Program Files\\ShareX", "sharex.exe", 1, False),
+    ("NVIDIA App", "NVIDIA app.exe", "C:\\Program Files\\NVIDIA Corporation\\NVIDIA app\\CEF", "nvidia app.exe", 1, False),
+    ("Explorateur Windows", "explorer.exe", "C:\\Windows", "explorer.exe", 2, False),
+]
+
+
+def _showcase_path(name: str) -> str:
+    app = next(app for app in SHOWCASE_APPS if app[0] == name)
+    return app[2] + "\\" + app[1]
+
+
+def _showcase_key(name: str) -> str:
+    return _showcase_path(name).lower()
+
+
+def _showcase_catalog() -> dict:
+    icons = json.loads((Path(__file__).parent / "showcase-icons.json").read_text(encoding="utf-8"))
+    return {"apps": {_showcase_key(name): {"name": name, "path": _showcase_path(name), "icon": icons[icon]}
+                     for name, _, _, icon, _, _ in SHOWCASE_APPS}}
+
+
+# La journée en cours : du travail le matin, des jeux le soir. (heure de
+# début, minutes, application) ; Genshin Impact dépasse son budget de 2 h.
+SHOWCASE_TODAY = [
+    (9.15, 25, "Brave Browser"), (9.6, 70, "Cursor"), (10.8, 8, "Discord"), (10.95, 55, "Cursor"),
+    (11.9, 18, "Brave Browser"), (13.5, 35, "Obsidian"), (14.1, 50, "Cursor"), (15.0, 6, "ShareX"),
+    (15.1, 30, "Cursor"), (15.65, 14, "Brave Browser"), (15.9, 20, "Discord"), (16.25, 25, "Notion"),
+    (17.0, 80, "Genshin Impact"), (18.35, 15, "Discord"), (18.65, 42, "VLC media player"),
+    (19.5, 76, "Genshin Impact"), (20.85, 48, "Wuthering Waves"), (21.7, 6, "Steam"),
+    (21.8, 35, "Arknights: Endfield"), (22.45, 25, "Brave Browser"), (22.9, 30, "Discord"),
+]
+
+
+def _spans_record(day: date, focus: list[dict], rng: random.Random, limit: int) -> dict:
+    """Totaux par heure et sessions d'une journée faite d'intervalles."""
+    focus = [{**span, "end": min(span["end"], limit)} for span in focus if span["start"] < limit]
+    apps: dict[str, dict] = {}
+    for span in focus:
+        usage = apps.setdefault(span["app"], {"active": 0, "open": 0, "launches": 0, "hours": [0] * 24})
+        usage["active"] += span["end"] - span["start"]
+        second = span["start"]
+        while second < span["end"]:
+            hour = second // 3600
+            stop = min(span["end"], (hour + 1) * 3600)
+            usage["hours"][hour] += stop - second
+            second = stop
+    sessions = []
+    for key in apps:
+        spans = [span for span in focus if span["app"] == key]
+        start = max(0, spans[0]["start"] - 300)
+        stop = min(limit, spans[-1]["end"] + 900)
+        sessions.append({"app": key, "start": start, "end": stop})
+        apps[key]["open"] = stop - start
+        apps[key]["launches"] = rng.randint(1, 3)
+    return {"date": day.isoformat(), "apps": apps, "focus": focus,
+            "sessions": sorted(sessions, key=lambda span: span["start"]), "extensions": {}}
+
+
+def _showcase_day(day: date, rng: random.Random, limit: int, today: bool) -> dict:
+    focus = []
+    if today:
+        # La journée inventée est écrite en entier, même si l'heure n'y est
+        # pas encore : seule la page Journée le montre (sa ligne « maintenant »
+        # tombe avant la fin), d'où l'avertissement de screenshots.py.
+        limit = DAY
+        for hour, minutes, name in SHOWCASE_TODAY:
+            start = int(hour * 3600)
+            focus.append({"app": _showcase_key(name), "start": start, "end": start + minutes * 60})
+    else:
+        weekend = day.weekday() >= 5
+        weights = [weight * (3 if game and weekend else 1) for *_, weight, game in SHOWCASE_APPS]
+        t = (10 if weekend else 8) * 3600 + rng.randint(0, 3600)
+        end = 23 * 3600 + rng.randint(0, 1800)
+        while t < end:
+            name = rng.choices(SHOWCASE_APPS, weights)[0][0]
+            length = rng.randint(5, 50) * 60
+            focus.append({"app": _showcase_key(name), "start": t, "end": min(end, t + length)})
+            t += length + rng.randint(60, 1500)
+    return _spans_record(day, focus, rng, limit)
+
+
+def _showcase_system() -> dict:
+    """Le relevé du module Système, avec les applications de la vitrine."""
+    processes = [_process(1, "explorer.exe", 180 * MIB, parent=0, windowed=True, hours=30,
+                          path="C:\\Windows\\explorer.exe")]
+    processes += [_process(2 + index, "svchost.exe", 12 * MIB, parent=0, session=0,
+                           path="C:\\Windows\\System32\\svchost.exe") for index in range(6)]
+
+    def app(pid: int, name: str, private: float, copies: int = 1, **options) -> list[dict]:
+        path = _showcase_path(name)
+        exe = path.rsplit("\\", 1)[-1]
+        return [_process(pid + copy, exe, private / copies, path=path, windowed=copy == 0, **options)
+                for copy in range(copies)]
+
+    processes += app(30, "Genshin Impact", 6.1 * GIB, handles=3_100, cpu=18.0, hours=1.2)
+    processes += app(40, "Brave Browser", 2.6 * GIB, copies=17, handles=900, cpu=1.2, hours=14)
+    processes += app(60, "Cursor", 1.9 * GIB, copies=9, handles=700, cpu=0.8, hours=13)
+    processes += app(70, "Discord", 840 * MIB, copies=6, handles=600, cpu=0.6, hours=14)
+    processes += app(80, "Steam", 420 * MIB, copies=3, handles=800, hours=14)
+    processes += app(85, "Obsidian", 310 * MIB, copies=3, hours=9)
+    processes += app(90, "VLC media player", 160 * MIB, hours=4)
+    processes += app(92, "ShareX", 120 * MIB, hours=14)
+    processes += app(94, "NVIDIA App", 260 * MIB, copies=2, hours=14)
+    # Un serveur de développement resté seul après la fermeture de son terminal.
+    processes.append(_process(120, "node.exe", 1.4 * GIB, parent=9_999, console=True, handles=2_400, cpu=0.3,
+                              hours=6, path="C:\\Program Files\\nodejs\\node.exe"))
+    memory = {
+        "total": 32 * GIB, "available": int(11.4 * GIB), "commit": int(24.8 * GIB), "commitLimit": 61 * GIB,
+        "kernelPaged": int(0.8 * GIB), "kernelNonpaged": int(0.5 * GIB), "cache": int(7.2 * GIB),
+        "handles": 248_000, "processes": 318, "threads": 4_900,
+    }
+    return {"memory": memory, "processes": processes}
+
+
+def _showcase_performance() -> dict:
+    """Le relevé du module Performances : la carte bridée après une mise à jour du pilote."""
+    data = _performance("demo")
+    for adapter in data["snapshot"]["adapters"]:
+        names = (["Genshin Impact", "Discord", "Brave Browser"] if adapter["integrated"]
+                 else ["Genshin Impact", "Brave Browser"])
+        loads = [52.0, 21.0, 8.0] if adapter["integrated"] else [41.0, 3.5]
+        adapter["processes"] = [
+            {"pid": 30 + index, "name": _showcase_path(name).rsplit("\\", 1)[-1], "key": _showcase_key(name),
+             "load": load}
+            for index, (name, load) in enumerate(zip(names, loads))
+        ]
+    return data
+
+
+def _showcase_storage() -> dict:
+    """Le relevé du module Stockage, rangé chez l'utilisatrice de la vitrine."""
+    text = json.dumps(_storage("demo")).replace("Users\\\\audit", "Users\\\\Camille")
+    data = json.loads(text)
+    for folder in data["folders"]:
+        for entry in folder["entries"]:
+            if entry["name"] == "audit":
+                entry["name"] = "Camille"
+    return data
+
+
+def _showcase_layout() -> dict:
+    """L'accueil des captures, et trois widgets épinglés sur le bureau."""
+    # Pas de widget « En ce moment » : il montre l'application réellement au
+    # premier plan pendant la capture.
+    board = [("screen-time.today", "m"), ("screen-time.budgets", "m"),
+             ("screen-time.top", "l"), ("screen-time.week", "m"), ("performance.brakes", "m"),
+             ("system.memory", "m"), ("storage.volumes", "m")]
+    desktop = [("screen-time.budgets", "l", 60, 60), ("screen-time.week", "m", 60, 330),
+               ("screen-time.today", "m", 255, 330), ("performance.overlay", "w", 60, 525)]
+    return {
+        "board": [{"id": f"vitrine-{index}", "widget": widget, "size": size, "settings": None}
+                  for index, (widget, size) in enumerate(board)],
+        "desktop": [{"id": f"vitrine-bureau-{index}", "widget": widget, "size": size, "settings": None,
+                     "x": x, "y": y, "topmost": False}
+                    for index, (widget, size, x, y) in enumerate(desktop)],
+        "desktop_hidden": False, "initialized": True,
+    }
+
+
+def prepare_showcase(data_dir: Path) -> None:
+    """La vitrine des captures du README : des applications connues, des
+    durées inventées. Les budgets ne font que prévenir : aucune application
+    réelle ne peut être fermée pendant les captures."""
+    module = data_dir / "modules" / "screen-time"
+    (module / "days").mkdir(parents=True, exist_ok=True)
+    (data_dir / "layout.json").write_text(json.dumps(_showcase_layout()), encoding="utf-8")
+    for name, data in [("system", _showcase_system()), ("storage", _showcase_storage()),
+                       ("performance", _showcase_performance())]:
+        folder = data_dir / "modules" / name
+        folder.mkdir(parents=True, exist_ok=True)
+        (folder / "demo.json").write_text(json.dumps(data), encoding="utf-8")
+
+    rng = random.Random(12)
+    today = date.today()
+    now = datetime.now()
+    seconds_now = now.hour * 3600 + now.minute * 60
+    for offset in range(59, -1, -1):
+        day = today - timedelta(days=offset)
+        limit = max(60, seconds_now - 120) if offset == 0 else DAY
+        record = _showcase_day(day, rng, limit, today=offset == 0)
+        (module / "days" / f"{day.isoformat()}.json").write_text(json.dumps(record), encoding="utf-8")
+
+    (module / "apps.json").write_text(json.dumps(_showcase_catalog()), encoding="utf-8")
+    budgets = [("Genshin Impact", 120, "active"), ("Wuthering Waves", 90, "active"),
+               ("Discord", 180, "open"), ("Arknights: Endfield", 45, "active")]
+    (module / "config.json").write_text(json.dumps({
+        "settings": {
+            "idle_minutes": 5, "fullscreen_counts_as_active": True, "warn_minutes": 5,
+            "extension_minutes": 15, "close_grace_seconds": 60, "reminder_minutes": 30,
+        },
+        "budgets": [{"app": _showcase_key(name), "minutes": minutes, "metric": metric, "action": "notify",
+                     "enabled": True} for name, minutes, metric in budgets],
+    }, indent=2), encoding="utf-8")
+
+
 def deep_folder(scenario: str) -> str | None:
     """Un dossier de l'analyse fictive, au-delà de la racine."""
     if scenario == "demo":
