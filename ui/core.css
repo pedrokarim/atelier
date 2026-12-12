@@ -441,7 +441,7 @@ select.input { cursor: pointer; }
 .rank-row.clickable { cursor: pointer; }
 .rank-row.clickable:hover { background: var(--surface-2); }
 .rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
-.rank-name small { display: block; color: var(--muted); font-weight: 400; font-size: 11px; }
+.rank-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-weight: 400; font-size: 11px; }
 .rank-bar { height: 8px; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 2px; }
 .rank-track { height: 8px; }
 .rank-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 12.5px; }

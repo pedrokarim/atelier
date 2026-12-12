@@ -6,9 +6,9 @@
 
 <p align="center">
   Une petite application de bureau pour Windows, organisée autour des widgets.<br />
-  Quatre modules : le temps d'écran, avec des budgets qui préviennent ou ferment l'application,
-  ce qui encombre le système, ce qui remplit le disque, et un raccourci qui fait lire le
-  presse-papiers à voix haute.
+  Cinq modules : le temps d'écran, avec des budgets qui préviennent ou ferment l'application,
+  ce qui encombre le système, ce qui freine un jeu, ce qui remplit le disque, et un raccourci
+  qui fait lire le presse-papiers à voix haute.
 </p>
 
 <p align="center">
@@ -28,7 +28,7 @@ de l'accueil, ou s'épingle sur le bureau comme une petite fenêtre flottante.
 
 - **Un seul exécutable** d'environ 1,4 Mo, sans DLL : l'interface est rendue
   par WebView2, le moteur d'Edge, déjà présent sur Windows 11.
-- **Rien ne quitte l'ordinateur sans raison** : aucune mesure, aucun historique n'est envoyé. Seules sortent la vérification des mises à jour (une lecture de la page des versions sur GitHub, qui se coupe) et, à la demande, le texte confié à la synthèse vocale.
+- **Rien ne quitte l'ordinateur sans raison** : aucune mesure, aucun historique n'est envoyé. Seules sortent la vérification des mises à jour (une lecture de la page des versions sur GitHub, qui se coupe), à la demande le texte confié à la synthèse vocale, et le ping du module Performances quand on lui donne un serveur à viser (par défaut, il vise la box).
 - **Extensible** : ajouter un widget, par exemple les cours de la bourse,
   revient à écrire un module, sans toucher au cœur.
 
@@ -39,6 +39,7 @@ de l'accueil, ou s'épingle sur le bureau comme une petite fenêtre flottante.
 - [Utilisation](#utilisation)
 - [Le module Temps d'écran](#le-module-temps-décran)
 - [Le module Système](#le-module-système)
+- [Le module Performances](#le-module-performances)
 - [Le module Stockage](#le-module-stockage)
 - [Le module Synthèse vocale](#le-module-synthèse-vocale)
 - [Ajouter un module](#ajouter-un-module)
@@ -192,6 +193,8 @@ remplacer `atelier.exe` par celui de la nouvelle archive.
     days\AAAA-MM-JJ.json         une journée d'utilisation
   modules\system\
     config.json                  notifications, applications ignorées
+  modules\performance\
+    config.json                  notifications, serveur visé par le ping
   modules\storage\
     config.json                  dossiers de projets, projets ignorés
   modules\speech\
@@ -282,6 +285,50 @@ handles ou accapare la mémoire sans aucune fenêtre ouverte.
 Widgets : *Mémoire*, *Ce qui encombre* (arrêt sur place, en deux clics),
 *Les plus gourmandes*. Si le module Temps d'écran est présent, ses noms et
 icônes d'applications sont repris.
+
+## Le module Performances
+
+Ce qui freine l'ordinateur pendant un jeu, mesuré chaque seconde, sans droits
+d'administrateur. La page En direct commence par la liste de ce qui
+freine en ce moment, avec ce qu'on peut y faire :
+
+| Signalé | Quand |
+| --- | --- |
+| Carte graphique bridée | sur secteur, la limite de puissance accordée par le pilote NVIDIA tombe sous la moitié de sa valeur normale (25 W sur 80, par exemple) |
+| Pilote en attente de redémarrage | le pilote graphique a été installé après le démarrage de Windows : tant que l'ordinateur n'a pas redémarré, la carte peut rester bridée |
+| Chaleur, alimentation | pendant que la carte travaille, son pilote dit la ralentir à cause de la température, d'un chargeur trop faible ou d'une protection matérielle |
+| Puce intégrée saturée | la puce graphique du processeur est occupée à plus de 75 %. Sur un portable, les images d'un jeu affiché sur l'écran intégré passent par elle ; les programmes qui s'en servent sont nommés |
+| Processeur freiné | il est occupé à plus de 50 % mais tourne sous 70 % de sa fréquence de base |
+| Batterie, économie d'énergie | sur batterie, économiseur actif, ou mode d'alimentation Économie d'énergie |
+| Ping | sur 30 secondes : plus de 5 % de pertes, une moyenne élevée (30 ms vers la box, 100 ms au-delà) ou des écarts de plus de 30 ms d'une seconde à l'autre |
+| Disque occupé | un disque travaille plus de 90 % du temps |
+| Écran mal réglé | un écran tourne sous sa fréquence maximale (60 Hz sur un écran de 180 Hz, par exemple) |
+
+Suivent la carte graphique (puissance consommée et autorisée, fréquence,
+température, ce qui la retient selon le pilote), le processeur, le réseau et
+les disques, chacun avec ses courbes des deux dernières minutes. La page
+Matériel montre chaque puce graphique avec les programmes qui s'en
+servent, la date d'installation de son pilote et les écrans qui lui sont
+reliés, puis les écrans et l'alimentation.
+
+Les mesures viennent de Windows (compteurs de performances, DXGI, affichage,
+alimentation) et, pour une carte NVIDIA, de `nvml.dll`, la bibliothèque
+installée avec son pilote, chargée depuis le dossier système seulement.
+Interroger la carte la réveille, et sur un portable elle dort quand aucun
+programme ne s'en sert : Atelier ne lit donc ses valeurs que si un programme
+l'utilise, ou si une page du module est ouverte. Le ping vise la box par
+défaut, et rien ne sort du réseau local ; un autre serveur se choisit dans la
+page Matériel.
+
+Le relevé tourne tant qu'une page ou un widget du module est ouvert. Le reste
+du temps, une surveillance légère passe toutes les 30 secondes et, sauf si on la coupe,
+prévient quand la carte est bridée ou qu'un pilote graphique attend un
+redémarrage.
+
+Widgets : *Ce qui freine*, *Carte graphique*, *Processeur*, *Ping*,
+*Disques*, et *En jeu*, une bande de chiffres à épingler sur le bureau en
+cochant *Toujours au premier plan*. Elle reste visible par-dessus un jeu en
+fenêtre sans bordure, pas par-dessus un jeu en plein écran exclusif.
 
 ## Le module Stockage
 
@@ -498,6 +545,7 @@ dans `atelier.log`. Pour essayer sans toucher à ses vraies données, créer
 | `src/modules/mod.rs` | Contrat d'un module, registre |
 | `src/modules/screen_time/` | Module Temps d'écran : suivi, budgets, rapports |
 | `src/modules/system/` | Module Système : relevés, analyse de l'encombrement, actions |
+| `src/modules/performance/` | Module Performances : compteurs de Windows, NVML, écrans, alimentation, ping, analyse de ce qui freine |
 | `src/modules/storage/` | Module Stockage : mesure de la place occupée, emplacements à vider, dossiers de build, disques virtuels |
 | `src/modules/speech/` | Module Synthèse vocale : raccourcis globaux, presse-papiers, traduction, ouverture dans Edge, reprise de tts-hotkey |
 | `ui/core.css`, `ui/core.js` | Styles, composants et noyau communs |
@@ -511,17 +559,22 @@ dans `atelier.log`. Pour essayer sans toucher à ses vraies données, créer
 ### Audit de mise en page
 
 Aucun élément ne doit sortir de son cadre, en recouvrir un autre ou être
-coupé. L'audit le vérifie sur le vrai programme : il le lance en mode
-portable, s'y branche avec [Playwright](https://playwright.dev/python/) par
-le port de débogage de WebView2, et mesure chaque écran dans la page
-(`Atelier.audit()`).
+coupé, et aucun texte ne doit être écrasé ou illisible. L'audit le vérifie sur
+le vrai programme : il le lance en mode portable, s'y branche avec
+[Playwright](https://playwright.dev/python/) par le port de débogage de
+WebView2, et mesure chaque écran dans la page (`Atelier.audit()`).
+
+Chaque page est ouverte une fois, puis la fenêtre s'élargit de 860 à
+1440 pixels par pas de 40 : un défaut qui n'existe qu'entre deux tailles
+rondes est vu. Une mesure prend quelques dizaines de millisecondes, et seuls
+les écrans en défaut sont capturés.
 
 | Ce qui est passé en revue | Valeurs |
 | --- | --- |
-| Écrans | chaque page, les boîtes de dialogue, le laboratoire des widgets (route `lab` : chaque widget dans chacune de ses tailles), les widgets du bureau, la notification |
-| Thèmes | sombre et clair |
-| Largeurs de fenêtre | 1920, 1440, 1280, 1024 et 860 pixels (le minimum de la fenêtre) |
-| Données | vides, normales, extrêmes (noms très longs, 45 applications, budgets dépassés). Les modules Système et Stockage lisent un relevé fictif (`modules/<module>/demo.json`) : aucune action ne vise un vrai processus ni ne supprime un fichier pendant l'audit |
+| Écrans | chaque page, les boîtes de dialogue, le laboratoire des widgets (route `lab`, ou `lab?module=<id>` : chaque widget dans chacune de ses tailles), les widgets du bureau, la notification |
+| Largeurs de fenêtre | de 860 (le minimum de la fenêtre) à 1440 pixels par pas de 40 ; les boîtes de dialogue en 860 × 600 et 1440 × 900 |
+| Thèmes | sombre ; le clair en plus avec `--colors`, quand des couleurs ont changé (le thème ne change rien d'autre) |
+| Données | extrêmes (noms très longs, 45 applications, budgets dépassés) et vides ; les normales avec `--scenario demo`. Les modules Système, Performances et Stockage lisent un relevé fictif (`modules/<module>/demo.json`) : aucune action ne vise un vrai processus ni ne supprime un fichier pendant l'audit |
 
 | Ce qui est signalé | |
 | --- | --- |
@@ -529,20 +582,29 @@ le port de débogage de WebView2, et mesure chaque écran dans la page
 | Rogné par son cadre | un cadre qui masque ce qui dépasse en cache une partie |
 | Chevauchement | deux blocs voisins se recouvrent |
 | Texte coupé, tronqué sans infobulle | un texte est coupé net, ou tronqué sans que le texte complet soit lisible au survol |
+| Texte écrasé | il ne reste à un texte que la place d'un ou deux mots par ligne (trois lignes au moins, moins de 14 caractères par ligne) |
+| Texte qui déborde | les mots d'un texte sortent de sa boîte, même si la boîte elle-même tient dans son cadre |
+| Contraste insuffisant | moins de 4,5:1 entre un texte et son fond (3:1 pour un grand texte), fonds superposés compris |
 | Défilement horizontal, hors de l'écran | la page défile en largeur, ou un menu sort de la fenêtre |
+
+Après un changement, on ne mesure que le module touché : une vingtaine de
+secondes. L'application entière prend environ 4 minutes.
 
 ```sh
 cargo build --release
 python -m venv .venv
 .venv\Scripts\python -m pip install -r scripts\audit\requirements.txt
-.venv\Scripts\python scripts\audit\audit.py
-# ou plus ciblé :
-.venv\Scripts\python scripts\audit\audit.py --scenario extreme --theme clair --size 1024x768
+.venv\Scripts\python scripts\audit\audit.py --module performance   # le module touché
+.venv\Scripts\python scripts\audit\audit.py --module core          # accueil, réglages, notification
+.venv\Scripts\python scripts\audit\audit.py                        # toute l'application
+.venv\Scripts\python scripts\audit\audit.py --colors               # et le thème clair
+.venv\Scripts\python scripts\audit\audit.py --scenario demo --width 1100
 ```
 
-Le rapport `audit-report/<date>/index.html` montre chaque écran, sa capture et
-ses défauts. Le code de sortie vaut 1 s'il en reste un. Playwright se branche
-sur le WebView2 du programme : aucun navigateur n'est téléchargé.
+Le rapport `audit-report/<date>/index.html` liste chaque défaut, les largeurs
+où il apparaît et sa capture. Le code de sortie vaut 1 s'il en reste un.
+Playwright se branche sur le WebView2 du programme : aucun navigateur n'est
+téléchargé.
 
 ### Comparaison visuelle
 

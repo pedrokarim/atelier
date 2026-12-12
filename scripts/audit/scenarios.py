@@ -13,7 +13,8 @@ une application réellement lancée, donc aucune n'est fermée pendant l'audit.
 Le module Système lit, à la place des vrais processus, le relevé fictif
 `modules/system/demo.json` : ses pages sont mesurées sur des données
 déterministes, et aucune de ses actions ne vise un processus réel. De même,
-le module Stockage lit `modules/storage/demo.json` et ne supprime rien.
+le module Stockage lit `modules/storage/demo.json` et ne supprime rien, et
+le module Performances lit `modules/performance/demo.json` sans rien mesurer.
 """
 
 from __future__ import annotations
@@ -196,6 +197,120 @@ def _system(scenario: str) -> dict:
     return {"memory": memory, "processes": processes}
 
 
+NVIDIA, INTEL = 0x10DE, 0x8086
+INTEGRATED_LUID = "0x00000000_0x00010772"
+DISCRETE_LUID = "0x00000000_0x0AEF91DC"
+
+
+def _gpu_process(pid: int, name: str, load: float) -> dict:
+    return {"pid": pid, "name": name, "key": "c:\\audit\\" + name.lower(), "load": load}
+
+
+def _performance(scenario: str) -> dict:
+    """Relevé fictif du module Performances, et ses deux minutes de courbes."""
+    now = int(datetime.now().timestamp() * 1000)
+    boot = now - 5 * 3_600_000
+    intel = {"luid": INTEGRATED_LUID, "name": "Intel(R) UHD Graphics", "vendor": INTEL, "integrated": True,
+             "dedicated": 128 * MIB, "memoryUsed": int(1.2 * GIB), "load": 4.0, "processes": [],
+             "driverInstalled": boot - 40 * 86_400_000}
+    power = {"onAc": True, "battery": 100, "saver": False, "scheme": "Utilisation normale", "schemeKind": "balanced"}
+
+    if scenario == "vide":
+        # Un ordinateur de bureau sans carte dédiée, au repos.
+        snapshot = {"at": now, "adapters": [intel], "nvidia": None, "nvidiaResting": False,
+                    "cpu": {"usage": 3.0, "performance": 52.0, "baseMhz": 2400},
+                    "disks": [{"name": "0 C:", "active": 0.4, "read": 0, "write": 12_000}],
+                    "network": {"received": 800, "sent": 300}, "ping": None,
+                    "displays": [{"name": "", "internal": True, "adapter": INTEGRATED_LUID, "width": 1920,
+                                  "height": 1080, "refresh": 60.0, "maxRefresh": 60}],
+                    "power": power, "boot": boot}
+        return {"snapshot": snapshot, "history": []}
+
+    extreme = scenario == "extreme"
+    rng = random.Random(11)
+    history = []
+    for index in range(120):
+        at = now - (119 - index) * 1000
+        playing = index > 20
+        history.append({
+            "at": at,
+            "gpuClock": int(2400 + rng.uniform(-80, 40)) if playing else 210,
+            "gpuPower": round((24 + rng.uniform(-2, 1)) if playing else 6.0, 1),
+            "gpuLimit": 25.0 if playing else 82.0,
+            "gpuTemp": int(78 + index / 40) if playing else 52,
+            "gpuLoad": 42 + rng.uniform(-6, 6) if playing else 2,
+            "integratedLoad": 88 + rng.uniform(-6, 6) if playing else 20,
+            "cpuUsage": 31 + rng.uniform(-8, 8),
+            "cpuPerformance": 118 + rng.uniform(-10, 10),
+            # Quelques pertes, et des pics.
+            "ping": None if index % 23 == 0 else round(4 + rng.uniform(0, 3) + (60 if index % 37 == 0 else 0), 1),
+            "received": 40_000 + rng.uniform(0, 2_500_000) if index % 9 else 9_800_000,
+            "sent": 3_000 + rng.uniform(0, 200_000),
+            "disk": 99.0 if extreme else 6 + rng.uniform(0, 30),
+        })
+
+    integrated_processes = [_gpu_process(30, "Jeu de rôle.exe", 52.0), _gpu_process(61, "Terminal.exe", 31.0),
+                            _gpu_process(4, "dwm.exe", 12.0)]
+    discrete_processes = [_gpu_process(30, "Jeu de rôle.exe", 41.0), _gpu_process(41, "Navigateur.exe", 3.5)]
+    displays = [
+        {"name": "VG249Q3R", "internal": False, "adapter": DISCRETE_LUID, "width": 1920, "height": 1080,
+         "refresh": 60.0, "maxRefresh": 180},
+        {"name": "", "internal": True, "adapter": INTEGRATED_LUID, "width": 2560, "height": 1440,
+         "refresh": 165.0, "maxRefresh": 165},
+    ]
+    disks = [{"name": "0 C:", "active": 12.0, "read": 2_400_000, "write": 8_100_000},
+             {"name": "1 D:", "active": 0.0, "read": 0, "write": 0}]
+    ping = {"target": "192.168.1.254", "gateway": True, "last": 5.2, "average": 6.8, "jitter": 3.1,
+            "loss": 2 / 30, "samples": 30}
+    nvidia_name = "NVIDIA GeForce RTX 4070 Laptop GPU"
+
+    if extreme:
+        nvidia_name = LONG_NAMES[2] + " RTX 9090 Ti Super Laptop GPU"
+        integrated_processes = [_gpu_process(100 + index, name + ".exe", 99.0 - index * 7)
+                                for index, name in enumerate(LONG_NAMES * 3)]
+        discrete_processes = [_gpu_process(200 + index, f"Application numéro {index:02d}.exe", 100.0 - index)
+                              for index in range(30)]
+        displays = [{"name": LONG_NAMES[index % len(LONG_NAMES)], "internal": index == 0,
+                     "adapter": INTEGRATED_LUID if index % 2 else DISCRETE_LUID, "width": 7680, "height": 4320,
+                     "refresh": 23.976, "maxRefresh": 240} for index in range(6)]
+        disks = [{"name": f"{index} {chr(67 + index)}: {chr(80 + index)}: {chr(84 + index)}:",
+                  "active": 100.0 - index * 9, "read": 9_999_000_000, "write": 9_999_000_000}
+                 for index in range(9)]
+        ping = {"target": "serveur-de-jeu-europe-ouest-tres-long.exemple-de-nom-de-domaine.fr", "gateway": False,
+                "last": 1234.0, "average": 987.6, "jitter": 456.7, "loss": 0.8, "samples": 30}
+        power = {"onAc": False, "battery": 3, "saver": True, "scheme": LONG_NAMES[0], "schemeKind": "saver"}
+        intel = {**intel, "name": LONG_NAMES[1] + " Graphics", "driverInstalled": now - 600_000}
+
+    snapshot = {
+        "at": now,
+        "adapters": [
+            {**intel, "load": 92.0 if not extreme else 100.0, "processes": integrated_processes},
+            {"luid": DISCRETE_LUID, "name": nvidia_name, "vendor": NVIDIA, "integrated": False,
+             "dedicated": 8 * GIB, "memoryUsed": int(5.6 * GIB), "load": 43.0, "processes": discrete_processes,
+             # Pilote installé après le démarrage : la carte reste bridée.
+             "driverInstalled": boot + 3_600_000},
+        ],
+        "nvidia": {
+            "name": nvidia_name, "driver": "621.47", "power": 24.6, "limit": 25.0, "defaultLimit": 80.0,
+            "maxLimit": 105.0, "temperature": 95 if extreme else 81, "clock": 2445, "maxClock": 3105, "load": 43,
+            "memoryUsed": int(5.6 * GIB), "memoryTotal": 8 * GIB,
+            "reasons": 0x20 | 0x4 | (0x40 | 0x80 | 0x400 if extreme else 0),
+        },
+        "nvidiaResting": False,
+        "cpu": {"usage": 99.0 if extreme else 31.0, "performance": 41.0 if extreme else 118.0, "baseMhz": 2400},
+        "disks": disks,
+        "network": {"received": 9_876_543_210 if extreme else 1_250_000, "sent": 9_876_543 if extreme else 42_000},
+        "ping": ping,
+        "displays": displays,
+        "power": power,
+        "boot": boot,
+    }
+    if extreme:
+        for point in history:
+            point.update(cpuUsage=99.0, cpuPerformance=41.0, ping=None if point["at"] % 3 else 1500.0)
+    return {"snapshot": snapshot, "history": history}
+
+
 SPOT_GROUPS = {
     "nvidia-shaders": "shaders", "directx-shaders": "shaders", "npm": "packages", "bun": "packages",
     "cargo": "packages", "gradle": "packages", "pip": "packages", "temp": "windows",
@@ -342,11 +457,13 @@ def deep_folder(scenario: str) -> str | None:
 def _layout(scenario: str) -> dict:
     """Quelques widgets épinglés sur le bureau, pour auditer leur fenêtre."""
     pinned = [("screen-time.today", "m"), ("screen-time.now", "s"), ("screen-time.budgets", "l"),
-              ("system.memory", "m"), ("system.clutter", "m"), ("storage.volumes", "m")]
+              ("system.memory", "m"), ("system.clutter", "m"), ("storage.volumes", "m"),
+              ("performance.overlay", "w"), ("performance.gpu", "m")]
     if scenario == "extreme":
         pinned += [("screen-time.running", "l"), ("screen-time.top", "m"), ("screen-time.week", "w"),
                    ("system.memory", "s"), ("system.clutter", "l"), ("system.top", "l"),
-                   ("storage.volumes", "s"), ("storage.reclaim", "l")]
+                   ("storage.volumes", "s"), ("storage.reclaim", "l"),
+                   ("performance.brakes", "l"), ("performance.ping", "s"), ("performance.disks", "m")]
     desktop = [
         {"id": f"audit-{index}", "widget": widget, "size": size, "settings": None,
          "x": 40 + index * 30, "y": 40 + index * 30, "topmost": False}
@@ -366,6 +483,9 @@ def prepare(scenario: str, data_dir: Path) -> None:
     storage = data_dir / "modules" / "storage"
     storage.mkdir(parents=True, exist_ok=True)
     (storage / "demo.json").write_text(json.dumps(_storage(scenario)), encoding="utf-8")
+    performance = data_dir / "modules" / "performance"
+    performance.mkdir(parents=True, exist_ok=True)
+    (performance / "demo.json").write_text(json.dumps(_performance(scenario)), encoding="utf-8")
 
     if scenario == "vide":
         return

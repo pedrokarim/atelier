@@ -16,7 +16,9 @@
 mod analysis;
 mod config;
 mod monitor;
-mod probe;
+/// Repris par le module Performances pour nommer les programmes qui se
+/// servent des puces graphiques.
+pub(crate) mod probe;
 
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};

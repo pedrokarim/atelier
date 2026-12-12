@@ -315,7 +315,7 @@ async function renderDay(root, ctx) {
         <button class="btn" id="todayButton" type="button" ${day.isToday ? "disabled" : ""}>Aujourd’hui</button>
         <button class="btn btn-icon" id="next" title="Jour suivant" type="button" ${date >= today ? "disabled" : ""}>${T.icon("chevronRight", 17)}</button>`) + `
       <div class="stack">
-        <section class="card" style="display:grid;grid-template-columns:minmax(0,1.1fr) repeat(3,minmax(0,1fr));gap:22px;align-items:end">
+        <section class="card" style="display:grid;grid-template-columns:minmax(min-content,1.1fr) repeat(3,minmax(0,1fr));gap:22px;align-items:end">
           <div>
             <div class="stat-label">Temps d’écran${day.isToday && day.live && day.live.paused ? `${T.sep}suivi suspendu` : ""}</div>
             <div class="hero" style="margin:6px 0 10px">${T.durationHtml(day.total)}</div>
@@ -420,7 +420,7 @@ async function renderHistory(root, ctx) {
         ${[7, 30, 90].map((value) => `<button type="button" data-days="${value}" aria-pressed="${value === days}">${value}${NB}jours</button>`).join("")}
       </div>`) + `
       <div class="stack">
-        <section class="card" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;align-items:end">
+        <section class="card" style="display:grid;grid-template-columns:minmax(min-content,1fr) repeat(2,minmax(0,1fr));gap:22px;align-items:end">
           <div>
             <div class="stat-label">Total sur ${days}${NB}jours</div>
             <div class="hero" style="margin-top:6px">${T.durationHtml(range.total)}</div>

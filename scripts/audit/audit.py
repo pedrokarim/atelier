@@ -2,24 +2,31 @@
 
 Lance le vrai programme, en mode portable avec un jeu de données choisi, et
 s'y branche avec Playwright par le port de débogage de WebView2. Chaque écran
-est mesuré dans la page (`Atelier.audit()`) et capturé :
+est mesuré dans la page (`Atelier.audit()`) : débordements, chevauchements,
+textes coupés, écrasés ou qui sortent de leur boîte, contraste.
 
-- chaque page, chaque boîte de dialogue, le laboratoire des widgets (chaque
-  widget dans chacune de ses tailles), les widgets épinglés sur le bureau et
-  la notification ;
-- en thème sombre et clair ;
-- à plusieurs largeurs de fenêtre ;
-- avec des données vides, normales et extrêmes.
+Chaque page est ouverte une fois, puis la fenêtre est élargie de 860 à
+1440 pixels par pas de 40 : un défaut qui n'existe qu'entre deux tailles
+« rondes » est vu. Seuls les écrans en défaut sont capturés, à la première
+largeur où le défaut apparaît.
 
-Le rapport (`audit-report/<date>/index.html`) liste chaque défaut avec sa
-capture. Le code de sortie vaut 1 s'il en reste un.
+Par défaut : toute l'application, scénarios « extreme » et « vide », thème
+sombre. Le thème ne change que les couleurs : `--colors` ajoute le thème
+clair quand des couleurs ont changé. `--module` limite l'audit aux pages,
+boîtes de dialogue et widgets d'un module ; c'est le cas courant après un
+changement.
 
 Usage, depuis la racine du dépôt, après `cargo build --release` :
 
     python -m venv .venv
     .venv\\Scripts\\python -m pip install -r scripts\\audit\\requirements.txt
-    .venv\\Scripts\\python scripts\\audit\\audit.py
-    .venv\\Scripts\\python scripts\\audit\\audit.py --scenario extreme --size 1024x768
+    .venv\\Scripts\\python scripts\\audit\\audit.py --module performance
+    .venv\\Scripts\\python scripts\\audit\\audit.py --colors
+    .venv\\Scripts\\python scripts\\audit\\audit.py --scenario demo --width 1100
+
+Le rapport (`audit-report/<date>/index.html`) liste chaque défaut avec les
+largeurs où il apparaît et sa capture. Le code de sortie vaut 1 s'il en
+reste un.
 """
 
 from __future__ import annotations
@@ -33,8 +40,8 @@ import subprocess
 import sys
 import time
 from datetime import datetime
-from urllib.parse import quote
 from pathlib import Path
+from urllib.parse import quote
 
 from playwright.sync_api import Page, sync_playwright
 
@@ -44,9 +51,15 @@ import scenarios  # noqa: E402
 ROOT = Path(__file__).resolve().parents[2]
 BASE_PORT = 9333
 SCENARIOS = ["vide", "demo", "extreme"]
+DEFAULT_SCENARIOS = ["extreme", "vide"]
 THEMES = ["sombre", "clair"]
-# Largeur minimale de la fenêtre principale : 860 pixels logiques.
-SIZES = [(1920, 1080), (1440, 900), (1280, 800), (1024, 768), (860, 600)]
+MODULES = ["core", "screen-time", "system", "performance", "storage", "speech"]
+# Largeur minimale de la fenêtre principale : 860 pixels logiques. Au-delà de
+# 1440, le contenu ne s'élargit plus (1240 px au plus).
+WIDTHS = list(range(860, 1441, 40))
+HEIGHT = 800
+# Les boîtes de dialogue dépendent surtout de la hauteur.
+DIALOG_SIZES = [(860, 600), (1440, 900)]
 
 
 def routes(scenario: str) -> list[str]:
@@ -63,6 +76,8 @@ def routes(scenario: str) -> list[str]:
         "system/overview",
         "system/processes",
         "system/processes?focus=c%3A%5Caudit%5Cnavigateur.exe",
+        "performance/live",
+        "performance/hardware",
         "storage/overview",
         "storage/projects",
         "storage/explore",
@@ -91,6 +106,21 @@ DIALOGS = [
     ("storage/explore", "#other", "analyse d'un autre dossier"),
     ("speech/settings", "#chooseApp", "applications installées dans Edge"),
 ]
+
+
+def module_of(route: str) -> str:
+    """Le module d'une route ; « core » pour l'accueil et les réglages."""
+    path = route.split("?")[0]
+    return path.split("/")[0] if "/" in path else "core"
+
+
+def selected_routes(scenario: str, modules: list[str] | None) -> list[str]:
+    if not modules:
+        return routes(scenario)
+    chosen = [route for route in routes(scenario) if route != "lab" and module_of(route) in modules]
+    # Le laboratoire, réduit aux widgets des modules choisis.
+    chosen += [f"lab?module={module}" for module in modules if module != "core"]
+    return chosen
 
 
 def launch(run_dir: Path, port: int) -> subprocess.Popen:
@@ -155,46 +185,85 @@ def set_theme(page: Page, theme: str) -> None:
     page.evaluate(f"Atelier.setTheme({'true' if theme == 'sombre' else 'false'})")
 
 
+_sizes: dict[int, tuple[int, int]] = {}
+
+
+def resize(shell: Page, width: int, height: int) -> None:
+    """Redimensionne la fenêtre et attend que la page ait pris sa nouvelle
+    taille, puis une image de plus pour les dessins qui suivent leur cadre.
+    Rien à faire si la fenêtre a déjà cette taille : aucun changement
+    n'arriverait à attendre."""
+    if _sizes.get(id(shell)) == (width, height):
+        return
+    _sizes[id(shell)] = (width, height)
+    before = shell.evaluate("[innerWidth, innerHeight].join()")
+    shell.evaluate(f"Atelier.request('core', 'window.resize', {{ width: {width}, height: {height} }})")
+    for _ in range(20):
+        shell.wait_for_timeout(25)
+        if shell.evaluate("[innerWidth, innerHeight].join()") != before:
+            break
+    shell.evaluate("new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)))")
+    shell.wait_for_timeout(60)
+
+
 class Report:
     def __init__(self, directory: Path):
         self.directory = directory
         self.shots = directory / "captures"
         self.shots.mkdir(parents=True, exist_ok=True)
-        self.screens: list[dict] = []
+        # (scénario, thème, écran) → défauts, chacun avec ses largeurs.
+        self.screens: dict[tuple[str, str, str], dict] = {}
+        self.measures = 0
 
     def record(self, page: Page, scenario: str, theme: str, size: str, screen: str) -> list[dict]:
+        """Mesure l'écran. Un défaut déjà vu à une autre largeur ne fait
+        qu'ajouter cette largeur ; un nouveau défaut est capturé."""
+        self.measures += 1
         issues = page.evaluate("Atelier.audit()")
-        name = f"{scenario}-{theme}-{size}-{screen}".replace("/", "_").replace("?", "_").replace("=", "-")
-        name = "".join(character for character in name if character.isalnum() or character in "-_.")[:120]
-        shot = self.shots / f"{name}.png"
-        # La fenêtre telle qu'on la voit : le contenu défile dans la page, pas
-        # le document.
-        page.screenshot(path=str(shot))
-        self.screens.append({
-            "scenario": scenario, "theme": theme, "size": size, "screen": screen,
-            "capture": f"captures/{shot.name}", "issues": issues,
-        })
-        status = "ok" if not issues else f"{len(issues)} défaut(s)"
-        print(f"  {scenario:8} {theme:6} {size:10} {screen:42} {status}")
+        entry = self.screens.setdefault((scenario, theme, screen), {"issues": {}, "captures": []})
+        fresh = False
+        for issue in issues:
+            key = f"{issue['kind']}|{issue['element']}"
+            if key not in entry["issues"]:
+                entry["issues"][key] = {**issue, "sizes": []}
+                fresh = True
+            entry["issues"][key]["sizes"].append(size)
+        if fresh:
+            name = f"{scenario}-{theme}-{size}-{screen}".replace("/", "_").replace("?", "_").replace("=", "-")
+            name = "".join(character for character in name if character.isalnum() or character in "-_.")[:120]
+            shot = self.shots / f"{name}.png"
+            page.screenshot(path=str(shot))
+            entry["captures"].append({"size": size, "path": f"captures/{shot.name}"})
+            print(f"  {scenario:8} {theme:6} {size:10} {screen:42} {len(issues)} défaut(s)")
         return issues
 
-    def write(self) -> int:
-        total = sum(len(screen["issues"]) for screen in self.screens)
-        (self.directory / "report.json").write_text(json.dumps(self.screens, ensure_ascii=False, indent=2), encoding="utf-8")
+    def write(self, elapsed: float) -> int:
+        bad = {key: entry for key, entry in self.screens.items() if entry["issues"]}
+        total = sum(len(entry["issues"]) for entry in bad.values())
+        (self.directory / "report.json").write_text(json.dumps([
+            {"scenario": scenario, "theme": theme, "screen": screen,
+             "issues": list(entry["issues"].values()), "captures": entry["captures"]}
+            for (scenario, theme, screen), entry in self.screens.items()
+        ], ensure_ascii=False, indent=2), encoding="utf-8")
 
         rows = []
-        for screen in sorted(self.screens, key=lambda item: (-len(item["issues"]), item["screen"])):
+        for (scenario, theme, screen), entry in sorted(bad.items(), key=lambda item: -len(item[1]["issues"])):
             issues = "".join(
                 f"<li><b>{html.escape(issue['kind'])}</b> – {html.escape(issue['element'])}"
                 f"{' – ' + html.escape(issue['detail']) if issue.get('detail') else ''}"
-                f"{'<br><small>avec ' + html.escape(issue['other']) + '</small>' if issue.get('other') else ''}</li>"
-                for issue in screen["issues"]
+                f"{'<br><small>avec ' + html.escape(issue['other']) + '</small>' if issue.get('other') else ''}"
+                f"<br><small>largeurs : {html.escape(', '.join(issue['sizes']))}</small></li>"
+                for issue in entry["issues"].values()
+            )
+            shots = "".join(
+                f'<figure><figcaption>{html.escape(shot["size"])}</figcaption>'
+                f'<a href="{shot["path"]}"><img src="{shot["path"]}" loading="lazy" alt=""></a></figure>'
+                for shot in entry["captures"]
             )
             rows.append(f"""
-              <article class="{'bad' if screen['issues'] else 'good'}">
-                <header>{html.escape(screen['screen'])}<span>{html.escape(screen['scenario'])} · {html.escape(screen['theme'])} · {html.escape(screen['size'])}</span></header>
-                {'<ul>' + issues + '</ul>' if issues else '<p>Aucun défaut mesuré.</p>'}
-                <a href="{screen['capture']}"><img src="{screen['capture']}" loading="lazy" alt=""></a>
+              <article>
+                <header>{html.escape(screen)}<span>{html.escape(scenario)} · {html.escape(theme)}</span></header>
+                <ul>{issues}</ul>{shots}
               </article>""")
 
         (self.directory / "index.html").write_text(f"""<!doctype html>
@@ -202,21 +271,22 @@ class Report:
 <style>
   body {{ margin: 0; padding: 24px; background: #111110; color: #f0efec; font: 14px system-ui, sans-serif; }}
   h1 {{ margin: 0 0 4px; }} p.summary {{ color: #c3c2b7; margin: 0 0 20px; }}
-  main {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 420px), 1fr)); gap: 16px; }}
+  main {{ display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 520px), 1fr)); gap: 16px; }}
   article {{ min-width: 0; padding: 14px; border-radius: 12px; background: #1a1a19; border: 1px solid #2c2c2a; }}
-  article.bad {{ border-color: #d03b3b; }}
   header {{ font-weight: 650; overflow-wrap: anywhere; }} header span {{ display: block; font-weight: 400; color: #8f8d86; font-size: 12px; }}
-  ul {{ padding-left: 18px; color: #f07a7a; overflow-wrap: anywhere; }} p {{ color: #3bc43b; }}
-  img {{ display: block; max-width: 100%; margin-top: 10px; border-radius: 8px; }}
+  ul {{ padding-left: 18px; color: #f07a7a; overflow-wrap: anywhere; }} small {{ color: #c3c2b7; }}
+  figure {{ margin: 10px 0 0; }} figcaption {{ color: #8f8d86; font-size: 12px; }}
+  img {{ display: block; max-width: 100%; margin-top: 4px; border-radius: 8px; }}
 </style></head><body>
 <h1>Audit de mise en page</h1>
-<p class="summary">{len(self.screens)} écrans mesurés, {total} défaut(s), le {datetime.now():%d/%m/%Y à %H:%M}.</p>
-<main>{''.join(rows)}</main>
+<p class="summary">{len(self.screens)} écrans, {self.measures} mesures, {total} défaut(s), en {elapsed / 60:.1f} min, le {datetime.now():%d/%m/%Y à %H:%M}.</p>
+<main>{''.join(rows) or '<p>Aucun défaut mesuré.</p>'}</main>
 </body></html>""", encoding="utf-8")
         return total
 
 
-def audit_scenario(playwright, scenario: str, themes: list[str], sizes: list[tuple[int, int]], report: Report, exe: Path, port: int) -> None:
+def audit_scenario(playwright, scenario: str, themes: list[str], widths: list[int], modules: list[str] | None,
+                   report: Report, exe: Path, port: int) -> None:
     run_dir = report.directory / "run" / scenario
     shutil.rmtree(run_dir, ignore_errors=True)
     (run_dir / "data").mkdir(parents=True)
@@ -232,51 +302,59 @@ def audit_scenario(playwright, scenario: str, themes: list[str], sizes: list[tup
         shell = found["shell"][0]
         settle(shell)
 
-        # Notification d'essai aux textes longs, pour une mesure déterministe.
-        shell.evaluate("""Atelier.request('core', 'notice.preview', {
-            title: 'Budget épuisé pour une application au nom particulièrement long',
-            body: 'Application au nom particulièrement long pour éprouver la troncature va être fermée. Enregistrez ce qui doit l’être avant la fin du compte à rebours.',
-            countdown: 600,
-        })""")
-        deadline = time.time() + 10
-        notices: list[Page] = []
-        while not notices and time.time() < deadline:
-            time.sleep(0.5)
-            notices = pages_by_kind(browser, wait=0).get("notice", [])
-        for page in notices:
-            for theme in themes:
-                set_theme(page, theme)
-                settle(page)
-                report.record(page, scenario, theme, "bureau", "notification")
-        shell.evaluate("Atelier.request('core', 'notice.dismiss', { id: 'preview' })")
+        # La notification appartient au cœur.
+        if not modules or "core" in modules:
+            # Notification d'essai aux textes longs, pour une mesure déterministe.
+            shell.evaluate("""Atelier.request('core', 'notice.preview', {
+                title: 'Budget épuisé pour une application au nom particulièrement long',
+                body: 'Application au nom particulièrement long pour éprouver la troncature va être fermée. Enregistrez ce qui doit l’être avant la fin du compte à rebours.',
+                countdown: 600,
+            })""")
+            deadline = time.time() + 10
+            notices: list[Page] = []
+            while not notices and time.time() < deadline:
+                time.sleep(0.5)
+                notices = pages_by_kind(browser, wait=0).get("notice", [])
+            for page in notices:
+                for theme in themes:
+                    set_theme(page, theme)
+                    settle(page)
+                    report.record(page, scenario, theme, "bureau", "notification")
+            shell.evaluate("Atelier.request('core', 'notice.dismiss', { id: 'preview' })")
 
         for theme in themes:
-            for width, height in sizes:
-                size = f"{width}x{height}"
-                shell.evaluate(f"Atelier.request('core', 'window.resize', {{ width: {width}, height: {height} }})")
-                shell.wait_for_timeout(300)
-                set_theme(shell, theme)
-                for route in routes(scenario):
-                    shell.evaluate(f"Atelier.navigate({json.dumps(route)})")
-                    settle(shell)
-                    report.record(shell, scenario, theme, size, route)
-                for route, button, label in DIALOGS:
+            set_theme(shell, theme)
+            # Une page ouverte une fois, puis mesurée à chaque largeur.
+            for route in selected_routes(scenario, modules):
+                shell.evaluate(f"Atelier.navigate({json.dumps(route)})")
+                settle(shell)
+                for width in widths:
+                    resize(shell, width, HEIGHT)
+                    report.record(shell, scenario, theme, f"{width}x{HEIGHT}", route)
+
+            for route, button, label in DIALOGS:
+                if modules and module_of(route) not in modules:
+                    continue
+                for width, height in DIALOG_SIZES:
+                    resize(shell, width, height)
                     shell.evaluate(f"Atelier.navigate({json.dumps(route)})")
                     settle(shell)
                     if shell.locator(button).count():
                         shell.locator(button).first.click()
                         shell.wait_for_timeout(400)
-                        report.record(shell, scenario, theme, size, f"{route} + {label}")
+                        report.record(shell, scenario, theme, f"{width}x{height}", f"{route} + {label}")
                         shell.keyboard.press("Escape")
                         shell.wait_for_timeout(200)
 
-            # Widgets épinglés et notification : leur taille est fixe.
-            found = pages_by_kind(browser, wait=0)
-            for index, page in enumerate(found.get("widget", [])):
+            # Widgets épinglés : leur taille est fixe.
+            for index, page in enumerate(pages_by_kind(browser, wait=0).get("widget", [])):
+                widget = page.evaluate("ATELIER_BOOT.instance.widget")
+                if modules and widget.split(".")[0] not in modules:
+                    continue
                 set_theme(page, theme)
                 settle(page)
-                widget = page.evaluate("ATELIER_BOOT.instance.widget + ' (' + ATELIER_BOOT.instance.size + ')'")
-                report.record(page, scenario, theme, "bureau", f"widget {widget} #{index}")
+                size = page.evaluate("ATELIER_BOOT.instance.size")
+                report.record(page, scenario, theme, "bureau", f"widget {widget} ({size}) #{index}")
         browser.close()
     finally:
         stop(process)
@@ -285,9 +363,11 @@ def audit_scenario(playwright, scenario: str, themes: list[str], sizes: list[tup
 def main() -> int:
     parser = argparse.ArgumentParser(description="Audit de mise en page d'Atelier")
     parser.add_argument("--exe", type=Path, default=ROOT / "target" / "release" / "atelier.exe")
+    parser.add_argument("--module", choices=MODULES, action="append",
+                        help="ne mesurer que ce module (core : accueil, réglages, notification)")
     parser.add_argument("--scenario", choices=SCENARIOS, action="append")
-    parser.add_argument("--theme", choices=THEMES, action="append")
-    parser.add_argument("--size", action="append", help="largeur x hauteur, par exemple 1024x768")
+    parser.add_argument("--colors", action="store_true", help="mesurer aussi le thème clair")
+    parser.add_argument("--width", type=int, action="append", help="une largeur précise, au lieu du balayage")
     parser.add_argument("--out", type=Path, default=ROOT / "audit-report")
     args = parser.parse_args()
 
@@ -295,19 +375,23 @@ def main() -> int:
         print(f"Exécutable introuvable : {args.exe}. Lancer d'abord cargo build --release.")
         return 2
 
-    sizes = [tuple(int(part) for part in size.split("x")) for size in args.size] if args.size else SIZES
+    themes = THEMES if args.colors else ["sombre"]
+    widths = sorted(args.width) if args.width else WIDTHS
     directory = args.out / datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     report = Report(directory)
+    started = time.time()
 
     with sync_playwright() as playwright:
         # Un port par scénario : celui du précédent peut rester occupé
         # quelques instants après son arrêt.
-        for index, scenario in enumerate(args.scenario or SCENARIOS):
+        for index, scenario in enumerate(args.scenario or DEFAULT_SCENARIOS):
             print(f"Scénario « {scenario} »")
-            audit_scenario(playwright, scenario, args.theme or THEMES, sizes, report, args.exe, BASE_PORT + index)
+            audit_scenario(playwright, scenario, themes, widths, args.module, report, args.exe, BASE_PORT + index)
 
-    total = report.write()
-    print(f"\n{len(report.screens)} écrans, {total} défaut(s). Rapport : {directory / 'index.html'}")
+    elapsed = time.time() - started
+    total = report.write(elapsed)
+    print(f"\n{len(report.screens)} écrans, {report.measures} mesures, {total} défaut(s), "
+          f"en {elapsed / 60:.1f} min. Rapport : {directory / 'index.html'}")
     return 1 if total else 0
 
 

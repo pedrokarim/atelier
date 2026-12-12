@@ -8,6 +8,22 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Module Performances : ce qui freine l'ordinateur pendant un jeu, mesuré
+  chaque seconde sans droits d'administrateur.
+  - Page En direct : la liste de ce qui freine (carte graphique bridée, pilote
+    graphique installé sans redémarrage, chaleur, puce intégrée saturée,
+    processeur freiné, batterie, ping, disque occupé, écran réglé sous sa
+    fréquence maximale), puis la carte graphique, le processeur, le réseau et
+    les disques avec leurs courbes des deux dernières minutes.
+  - Page Matériel : chaque puce graphique avec les programmes qui s'en servent
+    et la date d'installation de son pilote, les écrans, l'alimentation, et le
+    serveur visé par le ping (la box par défaut).
+  - Une carte NVIDIA n'est interrogée que si un programme s'en sert ou qu'une
+    page du module est ouverte : la lire réveillerait la carte d'un portable.
+  - Une notification quand la carte est bridée ou qu'un pilote graphique
+    attend un redémarrage.
+  - Widgets Ce qui freine, Carte graphique, Processeur, Ping, Disques et En
+    jeu, une bande à garder au premier plan par-dessus un jeu.
 - Module Stockage : ce qui remplit le disque, et ce qui peut partir. Les
   tailles sont la place occupée sur le disque (fichiers clairsemés et compressés
   compris), sans suivre les jonctions.
@@ -29,9 +45,21 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 - Le format des tailles, `pageHead` et `fitRows` sont écrits une fois dans
   `ui/core.js` ; les modules Temps d'écran, Système et Synthèse vocale en
   avaient chacun leur copie.
+- L'audit de mise en page balaie les largeurs de 860 à 1440 pixels sur
+  chaque page (cinq tailles fixes auparavant), ne capture que les écrans en
+  défaut, et se limite au module touché avec `--module`. Il signale aussi
+  les textes écrasés, les textes qui sortent de leur boîte et le contraste
+  insuffisant. L'application entière passe en 4 minutes, contre 18.
 
 ### Corrigé
 
+- En fenêtre étroite, l'en-tête des pages réduisait la phrase sous le titre
+  à un mot par ligne (Processus) : les actions passent désormais sous le
+  titre quand la place manque.
+- Historique et Journée : le grand total débordait sur la colonne voisine
+  sous 950 pixels de large.
+- Dans les classements, la seconde ligne d'un nom trop long finit désormais par
+  des points de suspension ; elle était coupée net.
 - Une notification pouvait rester affichée sans que « Fermer » ni ses boutons
   n'agissent. Deux notifications arrivées coup sur coup (au démarrage, les
   deux raccourcis de la synthèse vocale refusés par Windows) laissaient la

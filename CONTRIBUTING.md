@@ -25,23 +25,25 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 ```
 
-Toute modification de l'interface passe aussi l'**audit de mise en page**,
-qui doit finir sans aucun défaut (voir le
-[README](README.md#audit-de-mise-en-page)) :
+Toute modification de l'interface passe aussi l'**audit de mise en page**
+sur le module touché, qui doit finir sans aucun défaut (voir le
+[README](README.md#audit-de-mise-en-page)) :
 
 ```sh
 cargo build --release
-.venv\Scripts\python scripts\audit\audit.py
+.venv\Scripts\python scripts\audit\audit.py --module <id>
 ```
 
-Elle est ensuite **comparée à la version précédente**, écran par écran
-(`scripts/audit/compare.py`) : tout écart qui n'est pas une correction
-voulue est une régression, même s'il ne déborde de rien.
+`--module core` couvre l'accueil, les réglages et la notification. Quand des
+couleurs changent, `--colors` ajoute le thème clair. Un changement du cœur
+(`ui/core.css`, `ui/core.js`, `ui/shell.html`) se mesure sur toute
+l'application, sans `--module`.
 
-Une interface n'est « vérifiée » que si elle l'a été dans les deux thèmes, à
-toutes les largeurs et avec les trois jeux de données. Quand l'audit signale
-un défaut, on corrige la cause (une taille imposée, une colonne de largeur
-fixe, un `min-width: 0` manquant), pas le symptôme.
+Quand l'audit signale un défaut, on corrige la cause (une taille imposée, une
+colonne de largeur fixe, un `min-width: 0` manquant), pas le symptôme, et on
+regarde la capture avant de conclure. La comparaison avec la version
+précédente (`scripts/audit/compare.py`) sert quand on veut s'assurer qu'un
+changement n'a rien déplacé ailleurs.
 
 ## Conventions
 

@@ -94,13 +94,16 @@ body { display: flex; }
 .scroll { flex: 1; overflow-y: auto; overflow-x: hidden; }
 .page { padding: 26px 32px 40px; max-width: 1240px; animation: rise 160ms ease; }
 
+/* Quand la place manque, les actions passent sous le titre plutôt que de
+   réduire sa phrase à un mot par ligne. */
 .page-head {
   display: flex;
+  flex-wrap: wrap;
   align-items: flex-end;
   gap: 14px;
   margin-bottom: 22px;
 }
-.page-head .titles { flex: 1; min-width: 0; }
+.page-head .titles { flex: 1 1 320px; min-width: 0; }
 .page-title {
   margin: 0;
   font-family: var(--font-display);
@@ -109,7 +112,7 @@ body { display: flex; }
   letter-spacing: -0.02em;
 }
 .page-lede { margin: 3px 0 0; color: var(--text-2); font-size: 13px; max-width: 70ch; }
-.page-actions { display: flex; gap: 8px; align-items: center; }
+.page-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; min-width: 0; max-width: 100%; }
 
 /* --- Grille de widgets --------------------------------------------------- */
 
@@ -297,7 +300,7 @@ async function navigate(route, params) {
 
   if (path === "home") return renderHome(page);
   if (path === "settings") return renderSettings(page);
-  if (path === "lab") return renderLab(page);
+  if (path === "lab") return renderLab(page, query.module);
 
   const [moduleId, pageId] = path.split("/");
   const module = A.modules.get(moduleId);
@@ -594,9 +597,10 @@ function openCatalog() {
 
 /*
   Page de contrôle, absente du menu (route « lab ») : l'audit de mise en page
-  y vérifie chaque combinaison de widget et de taille.
+  y vérifie chaque combinaison de widget et de taille. « lab?module=<id> »
+  ne montre que les widgets d'un module.
 */
-function renderLab(page) {
+function renderLab(page, moduleId) {
   page.innerHTML = pageHead("Laboratoire des widgets",
     "Chaque widget, dans chacune de ses tailles. Page de contrôle de la mise en page, absente du menu.");
 
@@ -604,6 +608,7 @@ function renderLab(page) {
   cleanups.push(() => labMounts.forEach((mount) => mount.destroy()));
 
   for (const widget of A.widgets.values()) {
+    if (moduleId && widget.module !== moduleId) continue;
     const section = document.createElement("section");
     section.className = "lab-section";
     section.innerHTML = `<h2 class="lab-title">${A.escape(widget.title)} <span class="card-sub">${A.escape(widget.id)}</span></h2><div class="board"></div>`;

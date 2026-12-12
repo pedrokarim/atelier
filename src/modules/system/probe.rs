@@ -133,21 +133,39 @@ fn entries() -> Vec<Process> {
     list
 }
 
-fn inspect(process: &mut Process, handle: HANDLE) {
+/// Nom de l'exécutable de chaque processus : `warp.exe`. Ne demande à
+/// ouvrir aucun processus, protégé ou non.
+pub(crate) fn process_names() -> HashMap<u32, String> {
+    entries()
+        .into_iter()
+        .map(|process| (process.pid, process.name))
+        .collect()
+}
+
+/// Chemin complet de l'exécutable, si le processus se laisse ouvrir.
+pub(crate) fn process_path(pid: u32) -> Option<String> {
+    let handle = open(pid, PROCESS_QUERY_LIMITED_INFORMATION)?;
+    image_path(handle.0)
+}
+
+fn image_path(handle: HANDLE) -> Option<String> {
+    let mut buffer = [0u16; 1024];
+    let mut size = buffer.len() as u32;
     unsafe {
-        let mut buffer = [0u16; 1024];
-        let mut size = buffer.len() as u32;
-        if QueryFullProcessImageNameW(
+        QueryFullProcessImageNameW(
             handle,
             PROCESS_NAME_WIN32,
             PWSTR(buffer.as_mut_ptr()),
             &mut size,
         )
-        .is_ok()
-        {
-            process.path = Some(String::from_utf16_lossy(&buffer[..size as usize]));
-        }
+    }
+    .ok()
+    .map(|()| String::from_utf16_lossy(&buffer[..size as usize]))
+}
 
+fn inspect(process: &mut Process, handle: HANDLE) {
+    process.path = image_path(handle);
+    unsafe {
         let mut creation = FILETIME::default();
         let mut exit = FILETIME::default();
         let mut kernel = FILETIME::default();

@@ -284,6 +284,38 @@ const Atelier = (() => {
   const sep = '<span class="sep" aria-hidden="true"></span>';
   const none = `<span class="none" aria-label="aucune donnée">${icon("minus", 14)}</span>`;
 
+  /* --- Noms et icônes des applications ----------------------------------- */
+
+  /*
+    Ceux du module Temps d'écran, s'il est présent : ses clés sont le chemin
+    de l'exécutable en minuscules. À défaut, le nom de l'exécutable et une
+    initiale. `item` : { key, name }.
+  */
+  const appCatalog = { apps: {}, at: 0, loading: null };
+
+  async function ensureApps() {
+    if (Date.now() - appCatalog.at < 60000) return;
+    if (!appCatalog.loading) {
+      appCatalog.loading = request("screen-time", "catalog")
+        .then((result) => { appCatalog.apps = result.apps || {}; })
+        .catch(() => { appCatalog.apps = {}; })
+        .finally(() => { appCatalog.at = Date.now(); appCatalog.loading = null; });
+    }
+    await appCatalog.loading;
+  }
+
+  function appName(item) {
+    const info = item.key && appCatalog.apps[item.key];
+    return (info && info.name) || item.name;
+  }
+
+  function appIcon(item, size = "") {
+    const info = item.key && appCatalog.apps[item.key];
+    const cls = `app-icon${size ? ` ${size}` : ""}`;
+    if (info && info.icon) return `<img class="${cls}" src="${info.icon}" alt="" />`;
+    return `<span class="${cls} placeholder">${escape(appName(item).charAt(0).toUpperCase())}</span>`;
+  }
+
   /* --- Infobulle --------------------------------------------------------- */
 
   let tooltipNode = null;
@@ -614,11 +646,68 @@ const Atelier = (() => {
     Mesure la page rendue et renvoie la liste des défauts visibles :
     défilement horizontal, élément qui sort de son conteneur ou que son cadre
     rogne, blocs voisins qui se chevauchent, texte coupé net ou tronqué sans
-    infobulle, fenêtre flottante qui sort de l'écran.
+    infobulle, fenêtre flottante qui sort de l'écran, texte écrasé (un ou
+    deux mots par ligne), texte qui sort de sa boîte, contraste insuffisant.
 
     Utilisé par `scripts/audit/audit.py`, et appelable à la main depuis les
     outils de développement : `Atelier.audit()`.
   */
+  /* « rgb(…) », « rgba(…) » ou « color(srgb …) » (sortie de color-mix) → [r, g, b, a], r, g, b de 0 à 255. */
+  function parseColor(text) {
+    let match = text.match(/^rgba?\(([^)]+)\)$/);
+    if (match) {
+      const parts = match[1].split(/[\s,/]+/).filter(Boolean).map(Number);
+      return [parts[0], parts[1], parts[2], parts.length > 3 ? parts[3] : 1];
+    }
+    match = text.match(/^color\(srgb ([^)]+)\)$/);
+    if (match) {
+      const parts = match[1].split(/[\s/]+/).filter(Boolean).map(Number);
+      return [parts[0] * 255, parts[1] * 255, parts[2] * 255, parts.length > 3 ? parts[3] : 1];
+    }
+    return null;
+  }
+
+  function blend(top, bottom) {
+    const alpha = top[3];
+    return [0, 1, 2].map((index) => top[index] * alpha + bottom[index] * (1 - alpha)).concat(1);
+  }
+
+  function luminance(color) {
+    const [r, g, b] = color.slice(0, 3).map((value) => {
+      const channel = value / 255;
+      return channel <= 0.03928 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }
+
+  /*
+    Contraste entre la couleur du texte d'un élément et le fond sur lequel il
+    est posé (fonds superposés compris). Null quand le fond est une image, un
+    dégradé, ou reste transparent jusqu'en haut (un widget sur le bureau).
+  */
+  function contrastOf(element) {
+    const style = getComputedStyle(element);
+    const text = parseColor(style.color);
+    if (!text) return null;
+    let opacity = 1;
+    const layers = [];
+    for (let node = element; node; node = node.parentElement) {
+      const nodeStyle = getComputedStyle(node);
+      opacity *= Number(nodeStyle.opacity);
+      if (nodeStyle.backgroundImage !== "none") return null;
+      const background = parseColor(nodeStyle.backgroundColor);
+      if (!background) return null;
+      if (background[3] > 0) layers.push(background);
+      if (background[3] >= 1) break;
+    }
+    if (!layers.length || layers[layers.length - 1][3] < 1) return null;
+    let ground = layers.pop();
+    while (layers.length) ground = blend(layers.pop(), ground);
+    const ink = blend([text[0], text[1], text[2], text[3] * opacity], ground);
+    const [light, dark] = [luminance(ink), luminance(ground)].sort((a, b) => b - a);
+    return (light + 0.05) / (dark + 0.05);
+  }
+
   function audit(root = document.body) {
     const TOLERANCE = 1;
     const issues = [];
@@ -750,6 +839,91 @@ const Atelier = (() => {
       }
     }
 
+    // 7 à 9 portent sur le texte lui-même, ligne par ligne : la boîte d'un
+    // paragraphe peut tenir dans son parent alors que ses mots en sortent, ou
+    // qu'il ne lui reste que la place d'un mot par ligne.
+    const blockOf = (node) => {
+      for (let element = node.parentElement; element; element = element.parentElement) {
+        const display = getComputedStyle(element).display;
+        if (!display.startsWith("inline") && display !== "contents") return element;
+      }
+      return document.body;
+    };
+    const blocks = new Map();
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
+      acceptNode: (node) => (node.textContent.trim() && node.parentElement && !skip(node.parentElement) && isVisible(node.parentElement)
+        ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT),
+    });
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      const block = blockOf(node);
+      if (!blocks.has(block)) blocks.set(block, []);
+      blocks.get(block).push(node);
+    }
+
+    const range = document.createRange();
+    for (const [block, nodes] of blocks) {
+      const blockStyle = getComputedStyle(block);
+      const frame = block.getBoundingClientRect();
+      const lines = new Map();
+      let characters = 0;
+      let spill = 0;
+      let left = Infinity;
+      let right = -Infinity;
+      for (const node of nodes) {
+        characters += node.textContent.trim().length;
+        range.selectNodeContents(node);
+        for (const rect of range.getClientRects()) {
+          if (rect.width < 0.5) continue;
+          const top = Math.round(rect.top);
+          lines.set(top, Math.max(lines.get(top) || 0, rect.right));
+          left = Math.min(left, rect.left);
+          right = Math.max(right, rect.right);
+          spill = Math.max(spill, rect.right - frame.right, frame.left - rect.left);
+        }
+      }
+
+      // 7. Texte écrasé : la place d'un ou deux mots par ligne.
+      if (lines.size >= 3 && characters / lines.size < 14 && blockStyle.whiteSpace !== "nowrap") {
+        add("texte écrasé", block, `${lines.size} lignes de ${Math.round(characters / lines.size)} caractères en moyenne, ${Math.round(frame.width)} px de large`);
+      }
+
+      // 8. Texte qui sort de sa boîte sans être masqué (le point 4 couvre le
+      // texte masqué).
+      const bleeds = blockStyle.getPropertyValue("--audit-bleed").trim() === "1";
+      // 4 px de marge : l'espace qui finit une ligne compte dans le
+      // rectangle du texte et dépasse parfois d'un ou deux pixels.
+      if (spill > 4 && blockStyle.overflowX === "visible" && !bleeds) {
+        // Un ancêtre qui masque ce qui dépasse le coupe net, sans points de
+        // suspension : le texte n'est plus lisible en entier.
+        let clipper = null;
+        for (let ancestor = block.parentElement; ancestor && ancestor !== document.body; ancestor = ancestor.parentElement) {
+          const overflow = getComputedStyle(ancestor).overflowX;
+          if (overflow === "visible") continue;
+          if (["hidden", "clip"].includes(overflow)) clipper = ancestor;
+          break;
+        }
+        const cut = clipper && (() => {
+          const box = clipper.getBoundingClientRect();
+          return right > box.right + TOLERANCE || left < box.left - TOLERANCE;
+        })();
+        if (cut) add("texte coupé", block, `${Math.round(spill)} px de texte masqués par son cadre, sans points de suspension`, clipper);
+        else add("texte qui déborde", block, `${Math.round(spill)} px de texte hors de sa boîte`);
+      }
+
+      // 9. Contraste du texte sur son fond (WCAG AA : 4,5:1, 3:1 en grand),
+      // élément par élément : un <b> ou un <span> a souvent sa propre couleur.
+      for (const element of new Set(nodes.map((node) => node.parentElement))) {
+        if (element.closest(":disabled, [aria-disabled='true']")) continue;
+        const contrast = contrastOf(element);
+        if (!contrast) continue;
+        const style = getComputedStyle(element);
+        const size = parseFloat(style.fontSize);
+        const large = size >= 24 || (size >= 18.66 && Number(style.fontWeight) >= 700);
+        const needed = large ? 3 : 4.5;
+        if (contrast < needed - 0.05) add("contraste insuffisant", element, `${contrast.toFixed(2)}:1 pour ${needed}:1 attendu`);
+      }
+    }
+
     // 6. Fenêtres flottantes ouvertes : entièrement à l'écran.
     for (const element of document.querySelectorAll(".popover, .modal, .toast, .tooltip.visible")) {
       if (!isVisible(element)) continue;
@@ -798,6 +972,9 @@ const Atelier = (() => {
     icon,
     sep,
     none,
+    ensureApps,
+    appName,
+    appIcon,
     tip,
     showTooltip,
     hideTooltip,

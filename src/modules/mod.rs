@@ -23,6 +23,7 @@ use serde_json::Value;
 
 use crate::ipc::{HostSender, Responder};
 
+pub mod performance;
 pub mod screen_time;
 pub mod speech;
 pub mod storage;
@@ -75,6 +76,7 @@ pub fn registry() -> Vec<Arc<dyn Module>> {
     vec![
         Arc::new(screen_time::ScreenTime::new()),
         Arc::new(system::System::new()),
+        Arc::new(performance::Performance::new()),
         Arc::new(storage::Storage::new()),
         Arc::new(speech::Speech::new()),
     ]

@@ -82,8 +82,8 @@ style.textContent = `
   .sys-row .opt { display: none; }
 }
 
-.sys-toolbar { display: flex; align-items: center; gap: 8px; }
-.sys-toolbar .input { width: 200px; }
+.sys-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.sys-toolbar .input { width: 200px; flex: 1 1 160px; min-width: 0; }
 .sys-note { display: flex; align-items: center; gap: 10px; color: var(--text-2); font-size: 12.5px; }
 .sys-note svg { color: var(--accent); }
 
@@ -138,35 +138,10 @@ function toneIcon(tone) {
 
 /* --- Noms et icônes des applications ----------------------------------- */
 
-/*
-  Ceux du module Temps d'écran, s'il est présent : ses clés sont les mêmes
-  (chemin de l'exécutable en minuscules). À défaut, le nom de l'exécutable
-  et une initiale.
-*/
-const catalog = { apps: {}, at: 0, loading: null };
-
-async function ensureCatalog() {
-  if (Date.now() - catalog.at < 60000) return;
-  if (!catalog.loading) {
-    catalog.loading = T.request("screen-time", "catalog")
-      .then((result) => { catalog.apps = result.apps || {}; })
-      .catch(() => { catalog.apps = {}; })
-      .finally(() => { catalog.at = Date.now(); catalog.loading = null; });
-  }
-  await catalog.loading;
-}
-
-function displayName(item) {
-  const info = catalog.apps[item.key];
-  return (info && info.name) || item.name;
-}
-
-function appIcon(item, size = "") {
-  const info = catalog.apps[item.key];
-  const cls = `app-icon${size ? ` ${size}` : ""}`;
-  if (info && info.icon) return `<img class="${cls}" src="${info.icon}" alt="" />`;
-  return `<span class="${cls} placeholder">${T.escape(displayName(item).charAt(0).toUpperCase())}</span>`;
-}
+/* Ceux du module Temps d'écran, par le noyau (`ui/core.js`). */
+const ensureCatalog = T.ensureApps;
+const displayName = T.appName;
+const appIcon = T.appIcon;
 
 /* Nom tronqué si nécessaire, nom complet en infobulle. */
 function nameSpan(item, extra = "") {
