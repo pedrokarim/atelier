@@ -34,8 +34,10 @@ pub const HOST_CLASS: PCWSTR = w!("AtelierHost");
 
 const TIMER_ID: usize = 1;
 
-/// Largeur logique de la notification ; sa hauteur suit son contenu.
-const NOTICE_WIDTH: i32 = 410;
+/// Largeur logique de la fenêtre des notifications : des toasts de 360 px
+/// et un pourtour transparent de 20 px pour leur ombre. Sa hauteur suit la
+/// pile.
+const NOTICE_WIDTH: i32 = 400;
 
 /// Modules accessibles depuis la procédure de fenêtre de l'hôte, pour
 /// l'enregistrement d'urgence à la fermeture de session.
@@ -371,7 +373,7 @@ impl App {
         let placement = if on_screen {
             Placement::At(pinned.x, pinned.y)
         } else {
-            Placement::BottomRight
+            Placement::BottomRight(16)
         };
 
         let id = self.allocate_id();
@@ -411,26 +413,26 @@ impl App {
         self.widgets.retain(|(id, _)| id != instance);
     }
 
-    fn show_notice(&mut self) {
-        let Some(current) = self.notices.first().cloned() else {
-            self.notice = None;
-            return;
-        };
-
+    /// Envoie la file entière à la fenêtre des notifications, ouverte au
+    /// besoin. Vide, la file reste envoyée : la page laisse partir ses
+    /// toasts, puis demande la fermeture (`notice.fit` à zéro).
+    fn sync_notices(&mut self) {
         if let Some(window) = &self.notice {
-            window.eval(&format!("Atelier.emit('notice', {})", ipc::json(&current)));
-            window.set_visible(true);
-        } else {
+            window.eval(&format!(
+                "Atelier.emit('notices', {})",
+                ipc::json(&self.notices)
+            ));
+        } else if !self.notices.is_empty() {
             let id = self.allocate_id();
-            let boot = self.boot(json!({ "kind": "notice", "notice": current }));
+            let boot = self.boot(json!({ "kind": "notice", "notices": self.notices }));
             let spec = Spec {
                 kind: Kind::Notice,
                 title: "Atelier".to_string(),
                 width: NOTICE_WIDTH,
-                height: 148,
+                height: 160,
                 min_width: 0,
                 min_height: 0,
-                placement: Placement::BottomRight,
+                placement: Placement::BottomRight(0),
                 topmost: true,
                 html: ui::render(
                     Page::Notice,
@@ -453,17 +455,9 @@ impl App {
     }
 
     /// Retire une notification, puis remet la fenêtre d'accord avec la file.
-    /// La fenêtre peut afficher une autre notification que celle que l'hôte
-    /// croit en tête (une notification envoyée pendant le chargement de la
-    /// page s'y perd) : elle est donc redessinée à chaque retrait, et pas
-    /// seulement quand la notification retirée était en tête.
     fn remove_notice(&mut self, id: &str) {
         self.notices.retain(|notice| notice.id != id);
-        if self.notices.is_empty() {
-            self.notice = None;
-        } else {
-            self.show_notice();
-        }
+        self.sync_notices();
     }
 
     // --- Messages ----------------------------------------------------------
@@ -483,9 +477,8 @@ impl App {
                     .as_ref()
                     .is_some_and(|window| window.hwnd == hwnd)
                 {
-                    if let Some(id) = self.notices.first().map(|notice| notice.id.clone()) {
-                        self.remove_notice(&id);
-                    }
+                    // Fermée par Windows (Alt+F4) : ses notifications partent avec elle.
+                    self.notices.clear();
                     self.notice = None;
                 } else if let Some(instance) = self
                     .widgets
@@ -577,7 +570,7 @@ impl App {
                     let item = self.notices.remove(position);
                     self.notices.insert(0, item);
                 }
-                self.show_notice();
+                self.sync_notices();
                 // Le son accompagne une notification qui arrive, pas celle
                 // qui reparaît quand la précédente est fermée.
                 let sound = match notice.tone {
@@ -913,28 +906,32 @@ impl App {
                 Ok(Value::Null)
             }
 
-            // La notification annonce la hauteur de son contenu : la fenêtre
-            // s'y ajuste, toujours ancrée au coin de l'écran.
+            // La page annonce la hauteur de sa pile de toasts : la fenêtre s'y
+            // ajuste, ancrée au coin de l'écran. À zéro, la pile est vide et
+            // ses toasts sont partis : la fenêtre se ferme si la file l'est
+            // toujours.
             "notice.fit" => {
                 let height = params
                     .get("height")
                     .and_then(Value::as_i64)
-                    .ok_or_else(|| anyhow!("paramètre manquant : height"))?
-                    .clamp(80, 480) as i32;
-                if let Some(window) = self.notice.as_mut() {
-                    window.reposition(NOTICE_WIDTH, height, &Placement::BottomRight);
+                    .ok_or_else(|| anyhow!("paramètre manquant : height"))?;
+                if height <= 0 {
+                    if self.notices.is_empty() {
+                        self.notice = None;
+                    }
+                } else if let Some(window) = self.notice.as_mut() {
+                    window.reposition(
+                        NOTICE_WIDTH,
+                        height.min(900) as i32,
+                        &Placement::BottomRight(0),
+                    );
                 }
                 Ok(Value::Null)
             }
 
-            // La notification en tête de file : la page la demande une fois
-            // chargée, car ce qu'on lui envoie avant est perdu.
-            "notice.current" => Ok(self
-                .notices
-                .first()
-                .map(serde_json::to_value)
-                .transpose()?
-                .unwrap_or(Value::Null)),
+            // La file entière : la page la demande une fois chargée, car ce
+            // qu'on lui envoie avant est perdu.
+            "notice.list" => Ok(serde_json::to_value(&self.notices)?),
 
             "notice.dismiss" => {
                 let id = string("id")?;

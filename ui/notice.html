@@ -6,79 +6,41 @@
 <title>Atelier</title>
 <style>/*@core.css*/</style>
 <style>
-body { background: var(--surface); }
-/* La notification a la hauteur de son contenu, et la fenêtre s'y ajuste :
-   le texte ne peut plus descendre sur les boutons. */
-.notice {
-  display: flex;
-  flex-direction: column;
-  padding: 14px 16px 14px;
-  animation: rise 200ms ease;
-}
-.notice-top { display: flex; gap: 12px; align-items: flex-start; flex: none; }
-.notice-icon { width: 36px; height: 36px; border-radius: 9px; flex: none; object-fit: contain; }
-.notice-glyph {
-  width: 36px;
-  height: 36px;
-  flex: none;
-  display: grid;
-  place-items: center;
-  border-radius: 9px;
-  background: var(--accent-wash);
-  color: var(--accent);
-}
-.notice.warning .notice-glyph { background: color-mix(in srgb, var(--warning) 20%, transparent); color: var(--warning-text); }
-.notice.critical .notice-glyph { background: color-mix(in srgb, var(--critical) 15%, transparent); color: var(--critical-text); }
-.notice-text { flex: 1; min-width: 0; }
-.notice-title { display: flex; align-items: flex-start; gap: 6px; font-weight: 650; font-size: 13.5px; }
-.notice-title svg { margin-top: 3px; }
-/* Au-delà de 2 lignes de titre ou de 4 lignes de message, le texte est coupé
-   proprement ; le texte complet reste lisible au survol. */
-.notice-title span, .notice-body {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  min-width: 0;
-  /* Un mot sans espace ni tiret passe à la ligne au lieu d'être coupé net. */
-  overflow-wrap: anywhere;
-}
-.notice-title span { -webkit-line-clamp: 2; }
-.notice-body { -webkit-line-clamp: 4; }
-.notice-title svg { flex: none; }
-.notice.warning .notice-title svg { color: var(--warning-text); }
-.notice.critical .notice-title svg { color: var(--critical-text); }
-.notice-body { color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
-.notice-close { margin: -4px -6px 0 0; --audit-bleed: 1; }
-/* Pause du compte à rebours tant que la souris est sur la notification. */
-.notice.paused .toast-ring circle { animation-play-state: paused; }
-/* Écart fixe entre le texte et les boutons ; la rangée passe à la ligne si
-   le compte à rebours et les boutons ne tiennent pas côte à côte. */
-.notice-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
-/* Les boutons forment un groupe : il ne se sépare jamais, et reste aligné à
-   droite s'il passe à la ligne. */
-.notice-actions { display: flex; gap: 8px; margin-left: auto; flex: none; }
-.countdown { font-variant-numeric: tabular-nums; font-weight: 650; font-size: 12.5px; color: var(--critical-text); white-space: nowrap; }
-.notice-bottom .btn { height: 30px; }
+/* La fenêtre est transparente : seule la pile de toasts se voit sur le
+   bureau. Le pourtour laisse la place à l'ombre. */
+html, body { background: transparent; }
+.toasts { --toast-right: 20px; --toast-bottom: 20px; width: calc(100vw - 40px); }
+/* Ombre plus courte que dans la fenêtre d'Atelier : elle doit tenir dans le
+   pourtour transparent, qui prend les clics sans rien montrer. */
+.toast { box-shadow: 0 0 0 1px var(--border), 0 6px 18px rgb(0 0 0 / 28%); }
+/* Au-delà de 4 lignes, le message est coupé ; son texte complet reste au survol. */
+.toast-body { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
 </style>
 </head>
 <body>
-
-<div class="notice" id="notice"></div>
 
 <script>/*@boot*/</script>
 <script>/*@core.js*/</script>
 <script>
 "use strict";
 
-const A = Atelier;
-const root = document.getElementById("notice");
-let timers = [];
+/*
+  Notifications du bureau : la même pile que les toasts de la fenêtre
+  d'Atelier (core.js, toast), dans une fenêtre transparente posée au coin de
+  l'écran. L'hôte envoie la liste entière à chaque changement ; la page en
+  fait un toast par notification, la première de la liste devant.
 
-function clearTimers() {
-  // clearInterval arrête aussi un setTimeout : les deux partagent les mêmes numéros.
-  timers.forEach(clearInterval);
-  timers = [];
-}
+  La fenêtre suit la hauteur de la pile : elle grandit tout de suite, et ne
+  rétrécit qu'une fois la pile repliée, pour ne pas couper l'animation.
+  Vide, elle prévient l'hôte, qui la ferme.
+*/
+
+const A = Atelier;
+const TONES = { info: "info", warning: "warning", critical: "error" };
+// Pourtour transparent de la fenêtre autour de la pile : 20 px en bas pour
+// l'ombre, 32 en haut pour la marge de survol de la pile dépliée (core.css).
+const PAD = 52;
+const shown = new Map();
 
 /* Compte à rebours compact : « 45 s », puis « 9:59 », puis « 1:00:00 ». */
 function countdownText(seconds) {
@@ -90,121 +52,94 @@ function countdownText(seconds) {
   return hours ? `${hours}:${pad(minutes)}:${pad(rest)}` : `${minutes}:${pad(rest)}`;
 }
 
-/* La notification affichée, en JSON : un rendu identique est évité. */
-let shown = "";
-
-function render(notice) {
+function show(notice) {
   const serialized = JSON.stringify(notice);
-  if (serialized === shown) return;
-  shown = serialized;
-  clearTimers();
-  root.className = `notice ${notice.tone}`;
+  const previous = shown.get(notice.id);
+  if (previous?.serialized === serialized) return;
+  clearInterval(previous?.ticker);
+
   // Une notification sans durée prévue part seule au bout de 12 s, sauf celle
   // qui compte les secondes avant une fermeture : elle reste jusqu'au bout.
   const life = notice.timeout ?? (notice.countdown ? 0 : 12);
-  root.style.setProperty("--duration", `${life}s`);
-  const toneIcon = notice.glyph || (notice.tone === "critical" ? "hourglass" : notice.tone === "warning" ? "alert" : "info");
-  const visual = notice.icon
-    ? `<img class="notice-icon" src="${notice.icon}" alt="" />`
-    : `<div class="notice-glyph">${A.icon(toneIcon, 18)}</div>`;
-
-  root.innerHTML = `
-    <div class="notice-top">
-      ${visual}
-      <div class="notice-text">
-        <div class="notice-title">${notice.icon ? A.icon(toneIcon, 14) : ""}<span title="${A.escape(notice.title)}">${A.escape(notice.title)}</span></div>
-        <div class="notice-body" title="${A.escape(notice.body)}">${A.escape(notice.body)}</div>
-      </div>
-      <button class="toast-close notice-close" type="button" aria-label="Fermer" title="Fermer">
-        ${life ? `<svg class="toast-ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" pathLength="100"></circle></svg>` : ""}
-        ${A.icon("x", 12)}
-      </button>
-    </div>
-    <div class="notice-bottom">
-      ${notice.countdown ? '<span class="countdown" id="countdown"></span>' : ""}
-      <div class="notice-actions"></div>
-    </div>`;
-
-  const bottom = root.querySelector(".notice-actions");
-  for (const action of notice.actions) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = `btn${action.primary ? " btn-primary" : ""}`;
-    button.textContent = action.label;
-    button.addEventListener("click", () =>
-      A.request("core", action.id === "dismiss" ? "notice.dismiss" : "notice.action",
-        { id: notice.id, action: action.id }));
-    bottom.appendChild(button);
-  }
-
-  root.querySelector(".notice-close").addEventListener("click", () =>
-    A.request("core", "notice.dismiss", { id: notice.id }));
+  const entry = { serialized, ticker: 0 };
+  shown.set(notice.id, entry);
+  const handle = A.toast(notice.body, TONES[notice.tone] || "info", {
+    id: notice.id,
+    title: notice.title,
+    media: notice.icon ? `<img src="${notice.icon}" alt="" />` : "",
+    note: notice.countdown ? "" : undefined,
+    duration: life * 1000,
+    actions: notice.actions.map((action) => ({
+      label: action.label,
+      primary: action.primary,
+      run: () => A.request("core", action.id === "dismiss" ? "notice.dismiss" : "notice.action",
+        { id: notice.id, action: action.id }).catch(() => {}),
+    })),
+    onDismiss: (reason) => {
+      clearInterval(entry.ticker);
+      if (shown.get(notice.id) === entry) shown.delete(notice.id);
+      // Un bouton a déjà prévenu l'hôte ; une notification retirée par l'hôte
+      // n'a pas à lui être renvoyée.
+      if (reason !== "action" && !entry.fromHost) {
+        A.request("core", "notice.dismiss", { id: notice.id }).catch(() => {});
+      }
+    },
+  });
+  entry.dismiss = () => {
+    entry.fromHost = true;
+    handle.dismiss();
+  };
+  handle.node.querySelector(".toast-body").title = notice.body;
 
   if (notice.countdown) {
     const end = Date.now() + notice.countdown * 1000;
-    const label = document.getElementById("countdown");
+    const label = handle.node.querySelector(".toast-note");
     const tick = () => {
       const left = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       label.textContent = left > 0 ? `Fermeture dans ${countdownText(left)}` : "Fermeture…";
     };
     tick();
-    timers.push(setInterval(tick, 250));
+    entry.ticker = setInterval(tick, 250);
   }
+}
 
-  fit();
+/* Remet la pile d'accord avec la liste de l'hôte. */
+function sync(list) {
+  const ids = new Set(list.map((notice) => notice.id));
+  for (const [id, entry] of [...shown]) {
+    if (!ids.has(id)) {
+      shown.delete(id);
+      clearInterval(entry.ticker);
+      entry.dismiss?.();
+    }
+  }
+  // La première de la liste est la plus urgente : posée en dernier, elle passe devant.
+  [...list].reverse().forEach(show);
+}
 
-  if (life) {
-    const id = notice.id;
-    let remaining = life * 1000;
-    let started = Date.now();
-    let timer = 0;
-    const start = () => {
-      started = Date.now();
-      timer = setTimeout(() => A.request("core", "notice.dismiss", { id }), remaining);
-      timers.push(timer);
-    };
-    root.onmouseenter = () => {
-      clearTimeout(timer);
-      remaining -= Date.now() - started;
-      root.classList.add("paused");
-    };
-    root.onmouseleave = () => {
-      root.classList.remove("paused");
-      start();
-    };
-    start();
+let fitted = -1;
+let shrink = 0;
+function fit(height) {
+  const target = height ? Math.ceil(height) + PAD : 0;
+  clearTimeout(shrink);
+  if (target >= fitted) {
+    fitted = target;
+    A.request("core", "notice.fit", { height: target }).catch(() => {});
   } else {
-    root.onmouseenter = root.onmouseleave = null;
+    shrink = setTimeout(() => {
+      fitted = target;
+      A.request("core", "notice.fit", { height: target }).catch(() => {});
+    }, 450);
   }
 }
 
-/*
-  La fenêtre prend la hauteur exacte du contenu, ancrée au coin de l'écran.
-  Elle suit chaque changement de hauteur, pas seulement la première mesure :
-  la police embarquée peut finir de se charger après l'affichage, et un texte
-  qui tenait sur une ligne en police de secours en prend alors deux. Mesurée
-  une seule fois, la fenêtre coupait les boutons.
-*/
-let fitted = 0;
+document.body.addEventListener("toasts:layout", (event) => fit(event.detail.height));
 
-function fit() {
-  const height = Math.ceil(root.getBoundingClientRect().height);
-  if (height > 0 && height !== fitted) {
-    fitted = height;
-    A.request("core", "notice.fit", { height });
-  }
-}
-
-new ResizeObserver(fit).observe(root);
-document.fonts.ready.then(fit);
-
-A.on("notice", render);
-render(A.boot.notice);
+A.on("notices", sync);
+sync(A.boot.notices || []);
 /* Une notification arrivée pendant le chargement de la page ne lui est pas
-   parvenue : l'hôte dit laquelle est réellement en tête. */
-A.request("core", "notice.current").then((notice) => {
-  if (notice) render(notice);
-}).catch(() => {});
+   parvenue : l'hôte redonne la liste entière. */
+A.request("core", "notice.list").then(sync).catch(() => {});
 </script>
 </body>
 </html>

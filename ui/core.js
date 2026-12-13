@@ -1032,8 +1032,18 @@ const Atelier = (() => {
     Aucun départ n'attend la fin d'une animation : un toast part même si la
     fenêtre ne dessine plus.
 
-    toast(text, kind = "info" | "success" | "error", { duration, action: { label, run } })
-    rend { dismiss() }.
+    toast(text, kind = "info" | "success" | "warning" | "error", options) rend
+    { dismiss(), node }. Options :
+      duration   en ms ; 0 : le toast reste jusqu'à ce qu'on le ferme ;
+      action     { label, run } : un bouton à côté du texte ;
+      actions    [{ label, primary, run }] : une rangée de boutons sous le texte ;
+      title      ligne en gras au-dessus du texte ;
+      media      HTML posé à la place de l'icône (une image d'application) ;
+      note       ligne discrète sous le texte (un compte à rebours) ;
+      id         un toast de même identifiant est remplacé sur place ;
+      onDismiss  appelé quand le toast part, avec « close », « swipe »,
+                 « timeout » ou « action ».
+    La pile sert aussi aux notifications du bureau (ui/notice.html).
   */
   const TOAST_GAP = 8;
   const TOAST_PEEK = 14;
@@ -1057,10 +1067,13 @@ const Atelier = (() => {
       layoutToasts();
       syncToastTimers();
     };
-    toastHost.addEventListener("pointerover", () => expand(true));
-    toastHost.addEventListener("pointerout", (event) => {
-      if (!toastHost.contains(event.relatedTarget)) expand(false);
-    });
+    // Le survol se juge sur le cadre de la pile, pas sur les toasts : dépliée,
+    // la pile couvre toute la zone qu'elle couvrait repliée. Jugé sur les
+    // toasts, le bandeau d'un toast du dessous faisait boucler la pile : il
+    // déclenchait le dépliage, montait, laissait la souris dans l'écart entre
+    // deux toasts, et la pile se repliait sous elle.
+    toastHost.addEventListener("pointerenter", () => expand(true));
+    toastHost.addEventListener("pointerleave", () => expand(false));
     toastHost.addEventListener("focusin", () => expand(true));
     toastHost.addEventListener("focusout", (event) => {
       if (!toastHost.contains(event.relatedTarget)) expand(false);
@@ -1100,6 +1113,9 @@ const Atelier = (() => {
       node.style.pointerEvents = index < TOAST_VISIBLE || toastsExpanded ? "" : "none";
     });
     toastHost.style.height = `${height}px`;
+    // La page qui héberge la pile en est prévenue : la fenêtre des
+    // notifications du bureau suit sa hauteur.
+    toastHost.dispatchEvent(new CustomEvent("toasts:layout", { bubbles: true, detail: { height, count: live.length } }));
   }
 
   function syncToastTimers() {
@@ -1115,19 +1131,21 @@ const Atelier = (() => {
         item.remaining -= now - item.started;
       } else {
         item.started = now;
-        item.timer = setTimeout(() => dismissToast(item), Math.max(0, item.remaining));
+        if (item.duration) item.timer = setTimeout(() => dismissToast(item, "down", "timeout"), Math.max(0, item.remaining));
       }
     }
   }
 
-  function dismissToast(item, direction = "down") {
+  function dismissToast(item, direction = "down", reason = "close") {
     if (item.leaving) return;
     item.leaving = true;
     clearTimeout(item.timer);
+    item.onDismiss?.(reason);
     item.node.classList.add("leaving", `leaving-${direction}`);
     item.node.inert = true;
     layoutToasts();
     setTimeout(() => {
+      item.observer?.disconnect();
       item.node.remove();
       toastList.splice(toastList.indexOf(item), 1);
       if (!toastList.length) {
@@ -1159,7 +1177,7 @@ const Atelier = (() => {
         node.removeEventListener("pointermove", move);
         node.classList.remove("swiping");
         const speed = dx / Math.max(1, performance.now() - startTime);
-        if (dx > 60 || speed > 0.45) dismissToast(item, "right");
+        if (dx > 60 || speed > 0.45) dismissToast(item, "right", "swipe");
         else node.style.setProperty("--x", "0px");
       };
       node.addEventListener("pointermove", move);
@@ -1168,34 +1186,91 @@ const Atelier = (() => {
     });
   }
 
-  function toast(text, kind = "info", options = {}) {
-    const host = toastContainer();
-    const duration = options.duration ?? (kind === "error" ? 7000 : 4000);
-    const node = document.createElement("div");
+  /* Contenu d'un toast : icône ou image, titre, texte, note, boutons, croix. */
+  function fillToast(item, text, kind, options) {
+    const { node } = item;
     node.className = `toast ${kind}`;
-    node.setAttribute("role", kind === "error" ? "alert" : "status");
-    node.style.setProperty("--duration", `${duration}ms`);
+    node.setAttribute("role", kind === "error" || kind === "warning" ? "alert" : "status");
+    node.style.setProperty("--duration", `${item.duration}ms`);
+    const glyph = kind === "error" || kind === "warning" ? "alert" : kind === "success" ? "check" : "info";
     node.innerHTML = `
       <div class="toast-content">
-        <span class="toast-icon">${icon(kind === "error" ? "alert" : kind === "success" ? "check" : "info", 16)}</span>
-        <div class="toast-body"></div>
-        ${options.action ? `<button class="btn toast-action" type="button"></button>` : ""}
+        ${options.media ? `<span class="toast-media">${options.media}</span>` : `<span class="toast-icon">${icon(glyph, 16)}</span>`}
+        <div class="toast-text">
+          ${options.title ? '<div class="toast-title"></div>' : ""}
+          <div class="toast-body"></div>
+          ${options.note !== undefined ? '<div class="toast-note"></div>' : ""}
+          ${options.actions?.length ? '<div class="toast-actions"></div>' : ""}
+        </div>
+        ${options.action ? '<button class="btn toast-action" type="button"></button>' : ""}
         <button class="toast-close" type="button" aria-label="Fermer" title="Fermer">
-          <svg class="toast-ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" pathLength="100"></circle></svg>
+          ${item.duration ? '<svg class="toast-ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" pathLength="100"></circle></svg>' : ""}
           ${icon("x", 12)}
         </button>
       </div>`;
+    if (options.title) {
+      const title = node.querySelector(".toast-title");
+      title.textContent = options.title;
+      title.title = options.title;
+    }
     node.querySelector(".toast-body").textContent = text;
-    const item = { node, height: 0, remaining: duration, started: performance.now(), timer: 0, leaving: false };
-    if (options.action) {
-      const button = node.querySelector(".toast-action");
-      button.textContent = options.action.label;
-      button.addEventListener("click", () => {
-        options.action.run?.();
-        dismissToast(item);
+    if (options.note !== undefined) node.querySelector(".toast-note").textContent = options.note;
+    const buttons = [
+      ...(options.action ? [{ ...options.action, element: node.querySelector(".toast-action") }] : []),
+      ...(options.actions || []).map((action) => {
+        const element = document.createElement("button");
+        element.type = "button";
+        element.className = `btn${action.primary ? " btn-primary" : ""}`;
+        node.querySelector(".toast-actions").appendChild(element);
+        return { ...action, element };
+      }),
+    ];
+    for (const action of buttons) {
+      action.element.textContent = action.label;
+      action.element.addEventListener("click", () => {
+        action.run?.();
+        dismissToast(item, "down", "action");
       });
     }
     node.querySelector(".toast-close").addEventListener("click", () => dismissToast(item));
+
+    // La hauteur suit le contenu : un compte à rebours qui s'affiche, une
+    // police qui finit de charger.
+    item.observer?.disconnect();
+    const content = node.querySelector(".toast-content");
+    item.observer = new ResizeObserver(() => {
+      const height = content.offsetHeight;
+      if (height && height !== item.height && !item.leaving) {
+        item.height = height;
+        layoutToasts();
+      }
+    });
+    item.observer.observe(content);
+  }
+
+  function toast(text, kind = "info", options = {}) {
+    const host = toastContainer();
+    const duration = options.duration ?? (kind === "error" ? 7000 : 4000);
+
+    // Même identifiant : le toast change sur place, sans repasser par l'entrée.
+    const existing = options.id && toastList.find((entry) => entry.id === options.id && !entry.leaving);
+    if (existing) {
+      clearTimeout(existing.timer);
+      existing.duration = duration;
+      existing.remaining = duration;
+      existing.started = performance.now();
+      existing.onDismiss = options.onDismiss;
+      fillToast(existing, text, kind, options);
+      if (duration && !toastsPaused) existing.timer = setTimeout(() => dismissToast(existing, "down", "timeout"), duration);
+      return { dismiss: () => dismissToast(existing), node: existing.node };
+    }
+
+    const node = document.createElement("div");
+    const item = {
+      node, id: options.id, duration, height: 0, remaining: duration,
+      started: performance.now(), timer: 0, leaving: false, onDismiss: options.onDismiss,
+    };
+    fillToast(item, text, kind, options);
     swipeToast(item);
 
     // Mesure de la hauteur naturelle, puis entrée par le bas.
@@ -1203,14 +1278,17 @@ const Atelier = (() => {
     host.appendChild(node);
     item.height = node.offsetHeight;
     toastList.push(item);
-    // Au-delà de six, le plus ancien part tout de suite.
+    // Au-delà de six, le plus ancien de ceux qui partent seuls s'en va tout de suite.
     const live = toastList.filter((entry) => !entry.leaving);
-    if (live.length > 6) dismissToast(live[0]);
+    const timed = live.filter((entry) => entry.duration);
+    if (live.length > 6 && timed.length) dismissToast(timed[0], "down", "timeout");
     layoutToasts();
     requestAnimationFrame(() => requestAnimationFrame(() => node.classList.remove("entering")));
-    if (toastsPaused) item.remaining = duration;
-    else item.timer = setTimeout(() => dismissToast(item), duration);
-    return { dismiss: () => dismissToast(item) };
+    if (duration) {
+      if (toastsPaused) item.remaining = duration;
+      else item.timer = setTimeout(() => dismissToast(item, "down", "timeout"), duration);
+    }
+    return { dismiss: () => dismissToast(item), node };
   }
 
   /*
@@ -1401,6 +1479,8 @@ const Atelier = (() => {
       if (background[3] >= 1) break;
     }
     if (!layers.length || layers[layers.length - 1][3] < 1) return null;
+    // Caché exprès par un parent (le texte des toasts sous la pile) : rien à lire.
+    if (opacity === 0) return null;
     let ground = layers.pop();
     while (layers.length) ground = blend(layers.pop(), ground);
     const ink = blend([text[0], text[1], text[2], text[3] * opacity], ground);
@@ -1449,6 +1529,10 @@ const Atelier = (() => {
     const isVisible = (element) => {
       const style = getComputedStyle(element);
       if (style.display === "none" || style.visibility === "hidden" || Number(style.opacity) === 0) return false;
+      // Un parent transparent cache tout ce qu'il contient (le texte des toasts sous la pile).
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        if (Number(getComputedStyle(parent).opacity) === 0) return false;
+      }
       const r = element.getBoundingClientRect();
       return r.width > 0.5 && r.height > 0.5;
     };

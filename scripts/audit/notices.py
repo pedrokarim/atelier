@@ -59,6 +59,8 @@ def main() -> int:
                     time.sleep(0.4)
                     notices = audit.pages_by_kind(browser, wait=0).get("notice", [])
                 page = notices[0]
+                # La pile s'anime (400 ms) et la fenêtre ne rétrécit qu'après (450 ms).
+                time.sleep(1.2)
                 for theme in audit.THEMES:
                     audit.set_theme(page, theme)
                     audit.settle(page)

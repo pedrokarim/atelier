@@ -1,10 +1,11 @@
 //! Fenêtres Win32 qui hébergent une vue web.
 //!
 //! Trois genres de fenêtres partagent ce code : la fenêtre principale, les
-//! widgets épinglés sur le bureau et la notification. Les deux dernières sont
-//! « sans cadre » : le cadre système est retiré par `WM_NCCALCSIZE`, mais la
-//! fenêtre garde l'ombre et les coins arrondis que Windows 11 dessine autour
-//! des fenêtres redimensionnables.
+//! widgets épinglés sur le bureau et les notifications. Les deux dernières
+//! sont « sans cadre » : le cadre système est retiré par `WM_NCCALCSIZE`. Un
+//! widget garde l'ombre et les coins arrondis que Windows 11 dessine autour
+//! des fenêtres redimensionnables ; la fenêtre des notifications est
+//! transparente, et sa page dessine elle-même ses toasts et leur ombre.
 //!
 //! La fenêtre principale ne perd que sa barre de titre, dessinée par la page :
 //! les bords gauche, droit et bas restent ceux du système (redimensionnement,
@@ -22,9 +23,11 @@ use raw_window_handle::{
 };
 use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
-    DWMWA_USE_IMMERSIVE_DARK_MODE, DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND,
+    DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWMWA_USE_IMMERSIVE_DARK_MODE,
+    DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DwmEnableBlurBehindWindow,
     DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
 };
+use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
@@ -58,12 +61,18 @@ impl Kind {
     fn frameless(self) -> bool {
         self != Kind::Main
     }
+
+    /// La page voit le bureau à travers ses pixels transparents.
+    fn transparent(self) -> bool {
+        self == Kind::Notice
+    }
 }
 
 pub enum Placement {
     Center,
-    /// Coin inférieur droit de la zone de travail, avec une marge.
-    BottomRight,
+    /// Coin inférieur droit de la zone de travail, à cette marge (en pixels
+    /// logiques) de ses bords.
+    BottomRight(i32),
     /// Position en pixels physiques, telle qu'enregistrée.
     At(i32, i32),
 }
@@ -207,8 +216,10 @@ impl WebWindow {
             // WS_THICKFRAME n'est là que pour l'ombre et les coins arrondis :
             // le cadre est retiré, et le redimensionnement refusé.
             Kind::Widget => (WS_POPUP | WS_THICKFRAME | WS_CLIPCHILDREN, WS_EX_TOOLWINDOW),
+            // Sans WS_THICKFRAME : ni ombre ni coins du système autour de la
+            // zone transparente.
             Kind::Notice => (
-                WS_POPUP | WS_THICKFRAME | WS_CLIPCHILDREN,
+                WS_POPUP | WS_CLIPCHILDREN,
                 WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             ),
         };
@@ -242,7 +253,21 @@ impl WebWindow {
             apply_dark_title_bar(hwnd, true);
         }
 
-        if spec.kind.frameless() {
+        if spec.kind.transparent() {
+            // Un flou d'arrière-plan sur une région vide : DWM compose alors la
+            // fenêtre avec la transparence de ses pixels, sans rien flouter.
+            unsafe {
+                let region = CreateRectRgn(0, 0, -1, -1);
+                let blur = DWM_BLURBEHIND {
+                    dwFlags: DWM_BB_ENABLE | DWM_BB_BLURREGION,
+                    fEnable: true.into(),
+                    hRgnBlur: region,
+                    fTransitionOnMaximized: false.into(),
+                };
+                let _ = DwmEnableBlurBehindWindow(hwnd, &blur);
+                let _ = DeleteObject(region.into());
+            }
+        } else if spec.kind.frameless() {
             unsafe {
                 let corner = DWMWCP_ROUND;
                 let _ = DwmSetWindowAttribute(
@@ -290,6 +315,7 @@ impl WebWindow {
             })
             .with_url("atelier://localhost/")
             .with_background_color(background)
+            .with_transparent(spec.kind.transparent())
             .with_devtools(cfg!(debug_assertions))
             .with_ipc_handler(move |request| {
                 if messages.send((id, request.into_body())).is_ok() {
@@ -342,16 +368,18 @@ impl WebWindow {
                 SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
             );
 
-            let margin = (16.0 * scale) as i32;
             let (x, y) = match placement {
                 Placement::Center => (
                     work.left + (work.right - work.left - outer_width) / 2,
                     work.top + (work.bottom - work.top - outer_height) / 2,
                 ),
-                Placement::BottomRight => (
-                    work.right - outer_width - margin,
-                    work.bottom - outer_height - margin,
-                ),
+                Placement::BottomRight(margin) => {
+                    let margin = (f64::from(*margin) * scale) as i32;
+                    (
+                        work.right - outer_width - margin,
+                        work.bottom - outer_height - margin,
+                    )
+                }
                 Placement::At(x, y) => (*x, *y),
             };
 
