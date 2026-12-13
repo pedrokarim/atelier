@@ -35,6 +35,7 @@ const CORE_CSS: &str = crate::ui_files!(
     "core/styles/widgets.css",
     "core/styles/menus.css",
     "core/styles/hotkeys.css",
+    "core/styles/desk.css",
     "core/styles/dialogs.css",
     "core/styles/toasts.css",
     "core/styles/motion.css",
@@ -53,6 +54,7 @@ const CORE_JS: &str = concat!(
         "core/dialog.js",
         "core/motion.js",
         "core/data-motion.js",
+        "core/goo.js",
         "core/toast.js",
         "core/fit-rows.js",
         "core/widget.js",
@@ -102,6 +104,7 @@ const SHELL_JS: &str = crate::ui_files!(
 );
 const WIDGET: &str = include_str!("../ui/widget.html");
 const OVERLAY: &str = include_str!("../ui/overlay.html");
+const DESK: &str = include_str!("../ui/desk.html");
 const NOTICE: &str = include_str!("../ui/notice.html");
 
 /// Geist, de Vercel, sous licence SIL OFL 1.1 (`assets/fonts/OFL.txt`).
@@ -140,6 +143,8 @@ pub enum Page {
     Notice,
     /// Voile plein écran d'un module (le lanceur de jeux).
     Overlay,
+    /// Widget libre du bureau, transparent.
+    Desk,
 }
 
 /// Isole le script d'un module : une erreur dans l'un ne doit pas priver la
@@ -162,6 +167,7 @@ pub fn render(
         Page::Shell => SHELL,
         Page::Widget => WIDGET,
         Page::Overlay => OVERLAY,
+        Page::Desk => DESK,
         Page::Notice => NOTICE,
     };
 

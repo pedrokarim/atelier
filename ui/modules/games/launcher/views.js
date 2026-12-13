@@ -22,7 +22,7 @@ function listView(view) {
   </div>`;
   hydrate(root);
   const column = root.querySelector(".gl-list-col");
-  const goo = gooMirror(column);
+  const goo = T.goo(column);
   const highlight = root.querySelector(".gl-hl");
   const actions = root.querySelector(".gl-act");
   let timer = 0;

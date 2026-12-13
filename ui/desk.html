@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="color-scheme" content="light dark" />
+<title>Widget Atelier</title>
+<style>/*@core.css*/</style>
+<style>
+/* Fenêtre transparente : le widget dessine sa propre surface. */
+html, body { background: transparent; overflow: hidden; }
+#desk { position: fixed; inset: 0; }
+</style>
+<style>/*@modules.css*/</style>
+</head>
+<body>
+
+<div id="desk"></div>
+
+<script>/*@boot*/</script>
+<script>/*@core.js*/</script>
+<script>/*@modules*/</script>
+<script>
+"use strict";
+
+const A = Atelier;
+const root = document.getElementById("desk");
+const instance = A.boot.instance;
+let topmost = !!A.boot.topmost;
+const definition = A.deskWidgets.get(instance.widget);
+
+/* --- Zones cliquables ---------------------------------------------------- */
+
+/* L'hôte compare la souris à ces rectangles : ailleurs, la fenêtre laisse
+   passer les clics. On les renvoie à chaque image tant qu'une animation
+   court (une jaquette qui s'ouvre), puis quatre fois par seconde. */
+let sentHits = "";
+function sendHits() {
+  const rects = [];
+  // Le menu du clic droit vit hors du widget, dans <body>.
+  for (const element of document.querySelectorAll("[data-hit], .popover")) {
+    const style = getComputedStyle(element);
+    if (style.visibility === "hidden" || style.display === "none" || Number(style.opacity) < 0.05) continue;
+    const box = element.getBoundingClientRect();
+    if (box.width < 2 || box.height < 2) continue;
+    rects.push([Math.round(box.left), Math.round(box.top), Math.round(box.width), Math.round(box.height)]);
+  }
+  const text = JSON.stringify(rects);
+  if (text === sentHits) return;
+  sentHits = text;
+  A.request("core", "widget.hit", { rects }).catch(() => {});
+}
+function hitLoop() {
+  sendHits();
+  if (document.getAnimations().length) requestAnimationFrame(hitLoop);
+  else setTimeout(hitLoop, 250);
+}
+
+/* --- Déplacement --------------------------------------------------------- */
+
+/* Un clic reste un clic : la fenêtre ne part qu'après quelques pixels. */
+root.addEventListener("mousedown", (event) => {
+  const handle = event.target.closest("[data-drag]");
+  if (event.button !== 0 || !handle || event.target.closest("button, a, input")) return;
+  const start = { x: event.screenX, y: event.screenY };
+  const move = (next) => {
+    if (Math.hypot(next.screenX - start.x, next.screenY - start.y) < 5) return;
+    stop();
+    A.request("core", "widget.drag");
+  };
+  const stop = () => {
+    removeEventListener("mousemove", move);
+    removeEventListener("mouseup", stop);
+  };
+  addEventListener("mousemove", move);
+  addEventListener("mouseup", stop);
+});
+
+/* --- Menu ---------------------------------------------------------------- */
+
+const menuAnchor = document.createElement("span");
+document.body.append(menuAnchor);
+
+document.addEventListener("contextmenu", (event) => {
+  event.preventDefault();
+  const owner = definition && A.modules.get(definition.module);
+  menuAnchor.style.cssText = `position:fixed;left:${event.clientX}px;top:${event.clientY}px;width:1px;height:1px`;
+  const items = [
+    { label: "Toujours au premier plan", icon: "layers", checked: topmost, action: async () => {
+      topmost = !topmost;
+      await A.request("core", "widget.update", { topmost });
+    } },
+  ];
+  if (owner) items.push({ label: "Réglages de l’affichage", icon: "sliders", action: () => A.request("core", "open", { page: `${owner.id}/settings` }) });
+  items.push({ label: "Ouvrir Atelier", icon: "grid", action: () => A.request("core", "open", {}) });
+  items.push("separator");
+  items.push({ label: "Retirer du bureau", icon: "x", danger: true, action: () => A.request("core", "widget.unpin") });
+  A.popover(menuAnchor, items);
+});
+
+/* --- Montage ------------------------------------------------------------- */
+
+if (definition) {
+  const ctx = {
+    instance,
+    settings: instance.settings || {},
+    request: (method, params) => A.request(definition.module, method, params),
+    open: (page) => A.request("core", "open", { page }),
+    /* Le widget a changé de forme : sa fenêtre prend la taille voulue. */
+    async resize(canvas) {
+      const current = instance.canvas || {};
+      if (current.width === canvas.width && current.height === canvas.height && current.anchor === canvas.anchor) return;
+      instance.canvas = canvas;
+      await A.request("core", "widget.update", { canvas });
+    },
+  };
+  definition.mount(root, ctx);
+  hitLoop();
+}
+</script>
+</body>
+</html>

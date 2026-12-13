@@ -746,10 +746,11 @@ impl Module for Games {
             "modules/games/format.js",
             "modules/games/drawer-extras.js",
             "modules/games/library.js",
-            "modules/games/launcher/goo.js",
             "modules/games/launcher/data.js",
             "modules/games/launcher/views.js",
             "modules/games/launcher/overlay.js",
+            "modules/games/desk/views.js",
+            "modules/games/desk/widget.js",
             "modules/games/settings/sources.js",
             "modules/games/settings/looks.js",
             "modules/games/settings/page.js",
@@ -761,6 +762,7 @@ impl Module for Games {
         crate::ui_files!(
             "modules/games/style.css",
             "modules/games/launcher/style.css",
+            "modules/games/desk/style.css",
         )
     }
 

@@ -50,6 +50,28 @@ function overlay(definition) {
   overlays.set(definition.id, definition);
 }
 
+/* Widget libre du bureau (île, média, étagère de jeux) : pas de carte ni de
+   grille, une fenêtre transparente où le widget dessine sa surface. Il ne
+   paraît ni sur l'accueil ni dans le catalogue ; on le pose depuis les
+   réglages de son module.
+
+     Atelier.deskWidget({
+       id: "games.shelf", module: "games", title: "Jeux",
+       canvas(settings) {            // taille de la fenêtre, assez grande pour ce qui se déplie
+         return { width: 900, height: 480, anchor: "bottom-left" };
+       },
+       mount(root, ctx) { … return { update(settings), destroy() }; },
+     });
+
+   Les éléments marqués `data-hit` reçoivent les clics ; ailleurs, ils
+   passent au bureau. Ceux marqués `data-drag` déplacent la fenêtre. */
+const deskWidgets = new Map();
+
+function deskWidget(definition) {
+  if (disabledIds.has(definition.module || String(definition.id).split(".")[0])) return;
+  deskWidgets.set(definition.id, definition);
+}
+
 /* Ce que l'assistant propose sur une page : `{ suggestions, context }`.
    Un module le déclare dans sa définition (`assist`, au niveau du module ou
    d'une page) ; les pages de l'application passent par `assist(route, …)`. */

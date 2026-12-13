@@ -6,6 +6,7 @@
   --gl-muted: rgb(255 255 255 / 62%);
   --gl-faint: rgb(255 255 255 / 9%);
   --gl-dark: #111114;
+  --goo-fill: var(--gl-ink);
   --gl-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --gl-out: cubic-bezier(0.16, 1, 0.3, 1);
   position: fixed;
@@ -89,10 +90,6 @@
 /* Le bas de la liste s'efface en fondu : la marge de défilement garde la
    ligne choisie au-dessus du fondu, même la dernière. */
 .gl-list-col { position: relative; min-height: 0; overflow-x: hidden; overflow-y: auto; margin-right: -320px; padding: 4px 320px 18vh 0; scroll-padding: 8px 0 16vh; scrollbar-width: none; mask-image: linear-gradient(to bottom, #000 85%, transparent); }
-.goo { position: relative; }
-.goo-shapes { position: absolute; inset: 0; filter: url(#gl-goo); pointer-events: none; }
-.goo-shape { position: absolute; top: 0; left: 0; display: block; background: var(--gl-ink); will-change: transform, width, height; }
-.goo-content { position: relative; }
 .gl-row { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 56px; padding: 0 14px 0 8px; border-radius: 16px; color: var(--gl-ink-2); cursor: pointer; transition: color 200ms ease; }
 .gl-ic { width: 40px; height: 40px; border-radius: 11px; object-fit: cover; }
 .gl-ic-made { display: block; overflow: hidden; }

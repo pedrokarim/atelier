@@ -4,11 +4,13 @@ async function renderSettings(root, ctx) {
   root.classList.add("gm-page");
   root.innerHTML = pageHead("Réglages des jeux", "Le lanceur plein écran, les widgets du bureau, et où Atelier cherche les jeux et leurs images.", "") +
     `<div id="gmSettings">${T.loading("Lecture des réglages…")}</div>`;
-  const [data, settings, shortcuts] = await Promise.all([
+  const [data, settings, shortcuts, layout] = await Promise.all([
     ctx.request("library"),
     ctx.request("settings"),
     ctx.request("shortcuts").catch(() => ({ launcher: {} })),
+    T.request("core", "layout").catch(() => ({ desktop: [] })),
   ]);
+  const pinned = new Set(layout.desktop.map((item) => item.widget));
   const model = {
     data, settings, ctx,
     async save(change) {
@@ -19,7 +21,7 @@ async function renderSettings(root, ctx) {
   root.querySelector("#gmSettings").innerHTML = `
     <section class="gm-section">
       <div class="gm-section-head"><h2>Apparence</h2><p>Chaque affichage se choisit à part, et change aussitôt.</p></div>
-      <div class="gm-looks" id="gmLooks">${looksHtml(settings)}</div>
+      <div class="gm-looks" id="gmLooks">${looksHtml(settings, pinned)}</div>
     </section>
     <section class="gm-section">
       <div class="gm-section-head"><h2>Temps de jeu</h2><p>Lu dans le module Temps d’écran. Le budget de chaque jeu se règle dans sa fiche.</p></div>

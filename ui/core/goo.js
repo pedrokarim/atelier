@@ -5,7 +5,7 @@
   l'alpha ; seules les formes passent dans le filtre, jamais le texte.
 
     <div class="goo">
-      <div class="goo-shapes"></div>        ← rempli par gooMirror
+      <div class="goo-shapes"></div>        ← rempli par goo()
       <div class="goo-content">
         <div data-goo>…</div>               ← chaque élément reçoit sa forme
       </div>
@@ -15,6 +15,8 @@
   chaque image : on anime le contenu en CSS, la goutte suit.
 */
 
+/* Le lanceur de jeux et les widgets libres du bureau s'en servent ; la
+   couleur des formes est `--goo-fill` (styles/desk.css). */
 let gooReady = false;
 
 function gooInject() {
@@ -24,7 +26,7 @@ function gooInject() {
   const contrast = 22;
   const intercept = Math.round((0.5 - contrast * (5 / 12)) * 100) / 100;
   document.body.insertAdjacentHTML("afterbegin", `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-    <filter id="gl-goo" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
+    <filter id="atelier-goo" x="-20%" y="-20%" width="140%" height="140%" color-interpolation-filters="sRGB">
       <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="blur"/>
       <feColorMatrix in="blur" type="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 ${contrast} ${intercept}" result="goo"/>
       <feComposite in="SourceGraphic" in2="goo" operator="atop"/>
@@ -33,7 +35,7 @@ function gooInject() {
 
 /* Fait suivre une forme à chaque [data-goo] du conteneur, y compris ceux
    ajoutés plus tard. Rend `stop()`. */
-function gooMirror(root) {
+function goo(root) {
   gooInject();
   const shapes = root.querySelector(".goo-shapes");
   shapes.replaceChildren();
@@ -53,7 +55,7 @@ function gooMirror(root) {
   const observer = new MutationObserver(sync);
   observer.observe(root.querySelector(".goo-content"), { childList: true, subtree: true });
 
-  const stopLoop = T.motion.loop(() => {
+  const stopLoop = motion.loop(() => {
     if (!root.isConnected) { stop(); return; }
     // Le calque des formes défile avec le contenu : on mesure depuis le haut
     // du contenu, et le calque couvre toute la hauteur défilable. Sous un

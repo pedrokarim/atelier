@@ -22,7 +22,7 @@ use windows::core::{PCWSTR, w};
 use wry::WebContext;
 
 use crate::ipc::{self, HostEvent, HostSender, Notice, Responder, WindowId};
-use crate::layout::{self, Instance, Layout, Pinned};
+use crate::layout::{self, Canvas, Instance, Layout, Pinned};
 use crate::logging::log_line;
 use crate::modules::{Module, ModuleContext};
 use crate::ui::{self, Page};
@@ -162,6 +162,7 @@ impl App {
                         widget: widget.to_string(),
                         size: size.to_string(),
                         settings: Value::Null,
+                        canvas: None,
                     });
                 }
             }
@@ -364,6 +365,9 @@ impl App {
     }
 
     fn open_widget_window(&mut self, pinned: &Pinned) -> Result<()> {
+        if let Some(canvas) = pinned.instance.canvas.clone() {
+            return self.open_desk_window(pinned, &canvas);
+        }
         let (width, height) = layout::pixel_size(&pinned.instance.size);
 
         let on_screen = unsafe {
@@ -408,6 +412,43 @@ impl App {
         };
 
         let window = WebWindow::create(id, spec, self.messages_sender.clone(), &mut self.context)?;
+        if !self.layout.desktop_hidden {
+            window.show(false);
+        }
+        self.widgets.push((pinned.instance.id.clone(), window));
+        Ok(())
+    }
+
+    /// Widget libre : fenêtre transparente, placée contre son coin ou son
+    /// bord.
+    fn open_desk_window(&mut self, pinned: &Pinned, canvas: &Canvas) -> Result<()> {
+        let id = self.allocate_id();
+        let boot = self.boot(json!({
+            "kind": "desk",
+            "instance": pinned.instance,
+            "topmost": pinned.topmost,
+        }));
+        let spec = Spec {
+            kind: Kind::Desk,
+            title: "Widget Atelier".to_string(),
+            width: canvas.width,
+            height: canvas.height,
+            min_width: 0,
+            min_height: 0,
+            placement: Placement::At(0, 0),
+            topmost: pinned.topmost,
+            html: ui::render(
+                Page::Desk,
+                &self.modules,
+                self.dark,
+                &self.appearance,
+                &boot,
+            ),
+            dark: self.dark,
+        };
+        let mut window =
+            WebWindow::create(id, spec, self.messages_sender.clone(), &mut self.context)?;
+        window.anchor(canvas.width, canvas.height, desk_anchor(pinned, canvas));
         if !self.layout.desktop_hidden {
             window.show(false);
         }
@@ -574,8 +615,23 @@ impl App {
                     .map(|(id, window)| (id.clone(), window.rect()))
                     && let Some(pinned) = self.layout.pinned_mut(&instance)
                 {
-                    pinned.x = rect.left;
-                    pinned.y = rect.top;
+                    match pinned.instance.canvas.clone() {
+                        // Un widget libre enregistre son coin, puis reprend sa
+                        // taille à l'échelle de l'écran où il a été posé.
+                        Some(canvas) => {
+                            (pinned.x, pinned.y) = desk_corner(&rect, &canvas);
+                            let anchor = desk_anchor(pinned, &canvas);
+                            if let Some((_, window)) =
+                                self.widgets.iter_mut().find(|(id, _)| *id == instance)
+                            {
+                                window.anchor(canvas.width, canvas.height, anchor);
+                            }
+                        }
+                        None => {
+                            pinned.x = rect.left;
+                            pinned.y = rect.top;
+                        }
+                    }
                     self.save_layout();
                 }
             }
@@ -773,7 +829,15 @@ impl App {
 
                 // En cascade depuis le coin, pour ne pas empiler les widgets.
                 let mut pinned = pinned;
-                if let Some((_, window)) = self.widgets.last() {
+                if let Some(canvas) = &pinned.instance.canvas
+                    && let Some((_, window)) = self.widgets.last()
+                {
+                    (pinned.x, pinned.y) = desk_corner(&window.rect(), canvas);
+                    if self.layout.desktop_hidden {
+                        self.layout.desktop_hidden = false;
+                        self.set_desktop_visible(true);
+                    }
+                } else if let Some((_, window)) = self.widgets.last() {
                     let offset = (self.layout.desktop.len() as i32 % 6) * 28;
                     let rect = window.rect();
                     unsafe {
@@ -833,6 +897,10 @@ impl App {
                 if let Some(settings) = params.get("settings") {
                     pinned.instance.settings = settings.clone();
                 }
+                if let Some(canvas) = params.get("canvas") {
+                    pinned.instance.canvas =
+                        Some(serde_json::from_value(canvas.clone()).context("taille invalide")?);
+                }
 
                 let snapshot = pinned.clone();
                 if let Some((_, window)) = self
@@ -840,12 +908,32 @@ impl App {
                     .iter_mut()
                     .find(|(candidate, _)| *candidate == id)
                 {
-                    let (width, height) = layout::pixel_size(&snapshot.instance.size);
-                    window.resize(width, height);
+                    if let Some(canvas) = &snapshot.instance.canvas {
+                        window.anchor(canvas.width, canvas.height, desk_anchor(&snapshot, canvas));
+                    } else {
+                        let (width, height) = layout::pixel_size(&snapshot.instance.size);
+                        window.resize(width, height);
+                    }
                     window.set_topmost(snapshot.topmost);
                 }
                 self.save_layout();
                 Ok(serde_json::to_value(&snapshot)?)
+            }
+
+            // Zones cliquables d'un widget libre : ailleurs, les clics
+            // passent au bureau.
+            "widget.hit" => {
+                let rects: Vec<[f64; 4]> =
+                    serde_json::from_value(params.get("rects").cloned().unwrap_or(Value::Null))
+                        .context("zones invalides")?;
+                if let Some((_, target)) = self
+                    .widgets
+                    .iter_mut()
+                    .find(|(_, candidate)| candidate.id == window)
+                {
+                    target.set_hits(&rects);
+                }
+                Ok(Value::Null)
             }
 
             "widget.drag" => {
@@ -1200,6 +1288,7 @@ impl App {
                             widget: widget.to_string(),
                             size: size.to_string(),
                             settings: Value::Null,
+                            canvas: None,
                         },
                     };
                     board.push(instance);
@@ -1368,6 +1457,53 @@ pub fn instance_identity() -> Result<String> {
 /// Titre de la fenêtre hôte, par lequel une seconde instance la retrouve.
 pub fn host_title(identity: &str) -> String {
     format!("Atelier {identity}")
+}
+
+/// Le coin d'un widget libre déplaçable, lu sur sa fenêtre.
+fn desk_corner(rect: &windows::Win32::Foundation::RECT, canvas: &Canvas) -> (i32, i32) {
+    match canvas.anchor {
+        layout::Anchor::BottomRight => (rect.right, rect.bottom),
+        _ => (rect.left, rect.bottom),
+    }
+}
+
+/// Où poser un widget libre : son coin enregistré s'il est encore sur un
+/// écran, sinon le coin de la zone de travail de l'écran principal.
+fn desk_anchor(pinned: &Pinned, canvas: &Canvas) -> webview::Anchor {
+    let corner = |right: bool| {
+        let probe = POINT {
+            x: if right { pinned.x - 20 } else { pinned.x + 20 },
+            y: pinned.y - 20,
+        };
+        let known = pinned.x != i32::MIN
+            && unsafe { !MonitorFromPoint(probe, MONITOR_DEFAULTTONULL).is_invalid() };
+        if known {
+            return (pinned.x, pinned.y);
+        }
+        let mut work = windows::Win32::Foundation::RECT::default();
+        unsafe {
+            let _ = SystemParametersInfoW(
+                SPI_GETWORKAREA,
+                0,
+                Some(&mut work as *mut _ as *mut _),
+                SYSTEM_PARAMETERS_INFO_UPDATE_FLAGS(0),
+            );
+        }
+        (if right { work.right } else { work.left }, work.bottom)
+    };
+    match canvas.anchor {
+        layout::Anchor::BottomLeft => {
+            let (x, y) = corner(false);
+            webview::Anchor::BottomLeft(x, y)
+        }
+        layout::Anchor::BottomRight => {
+            let (x, y) = corner(true);
+            webview::Anchor::BottomRight(x, y)
+        }
+        layout::Anchor::Left => webview::Anchor::Left,
+        layout::Anchor::Right => webview::Anchor::Right,
+        layout::Anchor::Top => webview::Anchor::Top,
+    }
 }
 
 fn create_host_window() -> Result<HWND> {

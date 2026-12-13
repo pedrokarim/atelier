@@ -36,13 +36,45 @@ pub fn pixel_size(size: &str) -> (i32, i32) {
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Instance {
     /// Identifiant unique de l'instance : un même widget peut être posé
-    /// plusieurs fois, avec des réglages différents.
+    /// plusieurs fois, avec des réglages différents. Absent d'une demande
+    /// d'épinglage : l'hôte le choisit.
+    #[serde(default)]
     pub id: String,
     /// Identifiant du widget, préfixé par son module : `screen-time.today`.
     pub widget: String,
     pub size: String,
     #[serde(default)]
     pub settings: Value,
+    /// Widget libre du bureau (île, média, étagère de jeux) : pas de carte
+    /// ni de grille, une fenêtre transparente de cette taille.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub canvas: Option<Canvas>,
+}
+
+/// Fenêtre d'un widget libre. Le widget y dessine sa propre surface et dit à
+/// l'hôte où sont ses zones cliquables ; ailleurs, les clics passent au
+/// bureau. La fenêtre est assez grande pour ce qui se déplie (une jaquette
+/// qui s'ouvre, un panneau qui coule) : rien ne change de taille au survol.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Canvas {
+    /// Taille logique (pixels à 96 ppp).
+    pub width: i32,
+    pub height: i32,
+    pub anchor: Anchor,
+}
+
+/// Ce qui tient la fenêtre d'un widget libre en place.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+pub enum Anchor {
+    /// Déplaçable ; la position enregistrée est ce coin, qui reste en place
+    /// quand la fenêtre change de taille.
+    BottomLeft,
+    BottomRight,
+    /// Collée au milieu de ce bord de l'écran principal.
+    Left,
+    Right,
+    Top,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -114,6 +146,19 @@ mod tests {
     }
 
     #[test]
+    fn canvas_anchor_reads_kebab_case() {
+        let instance: Instance = serde_json::from_str(
+            r#"{"id":"w1","widget":"games.shelf","size":"s","canvas":{"width":900,"height":480,"anchor":"bottom-left"}}"#,
+        )
+        .unwrap();
+        assert_eq!(instance.canvas.unwrap().anchor, Anchor::BottomLeft);
+        let plain: Instance =
+            serde_json::from_str(r#"{"id":"w2","widget":"x","size":"s"}"#).unwrap();
+        assert!(plain.canvas.is_none());
+        assert!(!serde_json::to_string(&plain).unwrap().contains("canvas"));
+    }
+
+    #[test]
     fn pinned_widgets_flatten_their_instance() {
         let pinned = Pinned {
             instance: Instance {
@@ -121,6 +166,7 @@ mod tests {
                 widget: "screen-time.now".into(),
                 size: "s".into(),
                 settings: Value::Null,
+                canvas: None,
             },
             x: 10,
             y: 20,

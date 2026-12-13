@@ -1,8 +1,8 @@
 //! Fenêtres Win32 qui hébergent une vue web.
 //!
-//! Quatre genres de fenêtres partagent ce code : la fenêtre principale, les
-//! widgets épinglés sur le bureau, les notifications et les voiles plein
-//! écran (le lanceur de jeux). Les deux dernières
+//! Cinq genres de fenêtres partagent ce code : la fenêtre principale, les
+//! widgets épinglés sur le bureau (en carte, ou libres et transparents), les
+//! notifications et les voiles plein écran (le lanceur de jeux). Les deux dernières
 //! sont « sans cadre » : le cadre système est retiré par `WM_NCCALCSIZE`. Un
 //! widget garde l'ombre et les coins arrondis que Windows 11 dessine autour
 //! des fenêtres redimensionnables ; la fenêtre des notifications est
@@ -22,7 +22,7 @@ use anyhow::{Context, Result, anyhow};
 use raw_window_handle::{
     HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle,
 };
-use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
+use windows::Win32::Foundation::{COLORREF, HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DwmEnableBlurBehindWindow,
@@ -34,7 +34,9 @@ use windows::Win32::Graphics::Gdi::{
 };
 use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::Win32::UI::Controls::MARGINS;
-use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
+use windows::Win32::UI::HiDpi::{
+    GetDpiForMonitor, GetDpiForWindow, GetSystemMetricsForDpi, MDT_EFFECTIVE_DPI,
+};
 use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::PCWSTR;
@@ -53,6 +55,23 @@ pub enum Kind {
     Notice,
     /// Voile posé sur tout un écran, par-dessus le reste : le lanceur de jeux.
     Overlay,
+    /// Widget libre du bureau : transparent, sans carte. Les clics ne le
+    /// touchent que sur les zones que sa page déclare (`set_hits`).
+    Desk,
+}
+
+/// Minuterie qui compare la souris aux zones cliquables d'un widget libre.
+const DESK_TIMER: usize = 1;
+
+/// Ce qui tient un widget libre en place (voir `layout::Anchor`). Les
+/// coins sont en pixels physiques.
+#[derive(Debug, Clone, Copy)]
+pub enum Anchor {
+    BottomLeft(i32, i32),
+    BottomRight(i32, i32),
+    Left,
+    Right,
+    Top,
 }
 
 impl Kind {
@@ -62,6 +81,7 @@ impl Kind {
             Kind::Widget => windows::core::w!("AtelierWidget"),
             Kind::Notice => windows::core::w!("AtelierNotice"),
             Kind::Overlay => windows::core::w!("AtelierOverlay"),
+            Kind::Desk => windows::core::w!("AtelierDesk"),
         }
     }
 
@@ -71,7 +91,7 @@ impl Kind {
 
     /// La page voit le bureau à travers ses pixels transparents.
     fn transparent(self) -> bool {
-        matches!(self, Kind::Notice | Kind::Overlay)
+        matches!(self, Kind::Notice | Kind::Overlay | Kind::Desk)
     }
 }
 
@@ -108,6 +128,11 @@ struct Attached {
     dpi_scale: f64,
     min_width: i32,
     min_height: i32,
+    /// Zones cliquables d'un widget libre, en pixels physiques de la zone
+    /// cliente. Vide : tous les clics passent au bureau.
+    hits: Vec<RECT>,
+    /// Le widget libre laisse-t-il passer les clics en ce moment ?
+    through: bool,
 }
 
 pub struct WebWindow {
@@ -216,6 +241,8 @@ impl WebWindow {
             dpi_scale: 1.0,
             min_width: spec.min_width,
             min_height: spec.min_height,
+            hits: Vec::new(),
+            through: false,
         });
 
         let (style, mut extended) = match spec.kind {
@@ -234,6 +261,12 @@ impl WebWindow {
             ),
             // Prend le clavier : le lanceur se pilote aux flèches.
             Kind::Overlay => (WS_POPUP | WS_CLIPCHILDREN, WS_EX_TOOLWINDOW),
+            // Ne prend jamais le premier plan : un clic sur le widget laisse
+            // la fenêtre active où elle est.
+            Kind::Desk => (
+                WS_POPUP | WS_CLIPCHILDREN,
+                WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
+            ),
         };
         if spec.topmost {
             extended |= WS_EX_TOPMOST;
@@ -346,6 +379,13 @@ impl WebWindow {
         window.attached.webview = Some(webview);
         window.resize_webview();
 
+        if spec.kind == Kind::Desk {
+            unsafe {
+                set_click_through(hwnd, &mut window.attached, true);
+                SetTimer(Some(hwnd), DESK_TIMER, 40, None);
+            }
+        }
+
         Ok(window)
     }
 
@@ -429,6 +469,35 @@ impl WebWindow {
     pub fn reposition(&mut self, width: i32, height: i32, placement: &Placement) {
         self.place(width, height, placement);
         self.resize_webview();
+    }
+
+    /// Taille logique et position d'un widget libre. La taille suit
+    /// l'échelle de l'écran d'arrivée : deux passes si la fenêtre change
+    /// d'écran en route (WM_DPICHANGED entre les deux).
+    pub fn anchor(&mut self, width: i32, height: i32, anchor: Anchor) {
+        for _ in 0..2 {
+            let before = self.attached.dpi_scale;
+            unsafe { anchor_window(self.hwnd, &mut self.attached, width, height, anchor) };
+            if self.attached.dpi_scale == before {
+                break;
+            }
+        }
+        self.resize_webview();
+    }
+
+    /// Zones cliquables d'un widget libre, en pixels logiques de la page.
+    pub fn set_hits(&mut self, rects: &[[f64; 4]]) {
+        let scale = self.attached.dpi_scale;
+        self.attached.hits = rects
+            .iter()
+            .map(|[x, y, width, height]| RECT {
+                left: (x * scale).floor() as i32,
+                top: (y * scale).floor() as i32,
+                right: ((x + width) * scale).ceil() as i32,
+                bottom: ((y + height) * scale).ceil() as i32,
+            })
+            .collect();
+        unsafe { follow_cursor(self.hwnd, &mut self.attached) };
     }
 
     /// Change la taille logique sans déplacer la fenêtre.
@@ -729,6 +798,97 @@ fn blur_behind(hwnd: HWND) {
     }
 }
 
+/// Place un widget libre : sa taille logique à l'échelle de l'écran visé,
+/// contre le coin ou le bord demandé.
+unsafe fn anchor_window(
+    hwnd: HWND,
+    attached: &mut Attached,
+    width: i32,
+    height: i32,
+    anchor: Anchor,
+) {
+    unsafe {
+        let point = match anchor {
+            Anchor::BottomLeft(x, y) => POINT { x: x + 8, y: y - 8 },
+            Anchor::BottomRight(x, y) => POINT { x: x - 8, y: y - 8 },
+            // shortcut: l'île vit sur l'écran principal, la rendre mobile d'un écran à l'autre si on le demande.
+            _ => POINT::default(),
+        };
+        let monitor = MonitorFromPoint(point, MONITOR_DEFAULTTONEAREST);
+        let mut info = MONITORINFO {
+            cbSize: size_of::<MONITORINFO>() as u32,
+            ..Default::default()
+        };
+        if !GetMonitorInfoW(monitor, &mut info).as_bool() {
+            return;
+        }
+        let (mut dpi_x, mut dpi_y) = (96, 96);
+        let _ = GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut dpi_x, &mut dpi_y);
+        let scale = f64::from(dpi_x.max(96)) / 96.0;
+        let w = (f64::from(width) * scale) as i32;
+        let h = (f64::from(height) * scale) as i32;
+        let work = info.rcWork;
+        let (x, y) = match anchor {
+            Anchor::BottomLeft(x, y) => (x, y - h),
+            Anchor::BottomRight(x, y) => (x - w, y - h),
+            Anchor::Left => (work.left, work.top + (work.bottom - work.top - h) / 2),
+            Anchor::Right => (work.right - w, work.top + (work.bottom - work.top - h) / 2),
+            Anchor::Top => (work.left + (work.right - work.left - w) / 2, work.top),
+        };
+        let _ = SetWindowPos(hwnd, None, x, y, w, h, SWP_NOZORDER | SWP_NOACTIVATE);
+        attached.dpi_scale = f64::from(GetDpiForWindow(hwnd).max(96)) / 96.0;
+    }
+}
+
+/// Un widget libre laisse passer les clics hors de ses zones : une fenêtre
+/// « layered » et « transparent » est ignorée par le test de la souris, vue
+/// web comprise. La couche reste opaque (alpha 255) : la page garde la
+/// transparence de ses pixels.
+unsafe fn set_click_through(hwnd: HWND, attached: &mut Attached, through: bool) {
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE) as u32;
+        let flags = WS_EX_TRANSPARENT.0 | WS_EX_LAYERED.0;
+        let next = if through {
+            style | flags
+        } else {
+            style & !flags
+        };
+        if next != style {
+            SetWindowLongPtrW(hwnd, GWL_EXSTYLE, next as isize);
+            if through {
+                let _ = SetLayeredWindowAttributes(hwnd, COLORREF(0), 255, LWA_ALPHA);
+            }
+        }
+        attached.through = through;
+    }
+}
+
+/// Rend le widget libre cliquable quand la souris est sur une de ses zones.
+/// Bouton enfoncé, rien ne change : un glissement commencé sur le widget
+/// (un curseur de volume) le garde jusqu'au bout.
+unsafe fn follow_cursor(hwnd: HWND, attached: &mut Attached) {
+    unsafe {
+        use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
+        if GetAsyncKeyState(i32::from(VK_LBUTTON.0)) < 0 && !attached.through {
+            return;
+        }
+        let mut cursor = POINT::default();
+        if GetCursorPos(&mut cursor).is_err() {
+            return;
+        }
+        let _ = windows::Win32::Graphics::Gdi::ScreenToClient(hwnd, &mut cursor);
+        let inside = attached.hits.iter().any(|rect| {
+            cursor.x >= rect.left
+                && cursor.x < rect.right
+                && cursor.y >= rect.top
+                && cursor.y < rect.bottom
+        });
+        if inside == attached.through {
+            set_click_through(hwnd, attached, !inside);
+        }
+    }
+}
+
 unsafe extern "system" fn window_proc(
     hwnd: HWND,
     message: u32,
@@ -768,7 +928,10 @@ unsafe extern "system" fn window_proc(
             WM_NCHITTEST if attached_from(hwnd).is_some_and(|a| a.kind.frameless()) => {
                 LRESULT(HTCLIENT as isize)
             }
-            WM_MOUSEACTIVATE if attached_from(hwnd).is_some_and(|a| a.kind == Kind::Notice) => {
+            WM_MOUSEACTIVATE
+                if attached_from(hwnd)
+                    .is_some_and(|a| matches!(a.kind, Kind::Notice | Kind::Desk)) =>
+            {
                 LRESULT(MA_NOACTIVATE as isize)
             }
             WM_SIZE => {
@@ -793,6 +956,12 @@ unsafe extern "system" fn window_proc(
                     let dpi = (wparam.0 & 0xFFFF) as u32;
                     attached.dpi_scale = f64::from(dpi.max(96)) / 96.0;
 
+                    // Un widget libre est replacé par l'hôte (`anchor`), à
+                    // la fin du déplacement ou dans la seconde passe.
+                    if attached.kind == Kind::Desk {
+                        resize_webview(hwnd, attached);
+                        return LRESULT(0);
+                    }
                     // Le voile couvre tout son écran, quelle que soit son
                     // échelle : la taille proposée par Windows le rognerait.
                     if attached.kind == Kind::Overlay {
@@ -814,6 +983,12 @@ unsafe extern "system" fn window_proc(
                         );
                     }
                     resize_webview(hwnd, attached);
+                }
+                LRESULT(0)
+            }
+            WM_TIMER if wparam.0 == DESK_TIMER => {
+                if let Some(attached) = attached_from(hwnd) {
+                    follow_cursor(hwnd, attached);
                 }
                 LRESULT(0)
             }

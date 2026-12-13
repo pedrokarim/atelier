@@ -202,3 +202,4 @@ select.gm-budget { flex: none; width: auto; min-width: 128px; }
 .gm-line-hk .hk { flex: none; width: 220px; }
 .gm-line-hk .hk-capture { min-height: 48px; }
 .gm-line-hk .hk-key { height: 30px; min-width: 32px; padding: 0 8px; font-size: 13px; }
+.gm-look-pin { display: inline-flex; align-items: center; gap: 10px; flex: none; color: var(--text-2); font-size: 12.5px; cursor: pointer; }
