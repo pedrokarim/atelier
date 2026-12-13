@@ -1,0 +1,179 @@
+/* --- Cartes -------------------------------------------------------------- */
+
+/* Pas de bordure : une ombre douce et un reflet d'un pixel en haut. */
+.card {
+  padding: var(--card-pad);
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-md), var(--highlight);
+}
+/* Deux cartes qui se suivent hors d'une grille. Dans .stack ou .grid-*,
+   l'écart de la grille suffit : une marge en plus le doublerait. */
+.card + .card { margin-top: var(--space-section); }
+:is(.stack, .grid-2, .grid-3) > .card + .card { margin-top: 0; }
+.card-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 20px;
+  margin-bottom: 16px;
+}
+.card-title { font-weight: 600; font-size: 14px; line-height: 20px; }
+.card-sub { color: var(--muted); font-size: 12px; }
+.card-head .spacer { flex: 1; }
+
+/* Colonnes en minmax(0, 1fr) : sans cela, une colonne prend au moins la
+   largeur complète de son contenu (un nom tronqué compte pour sa longueur
+   entière) et sort de son conteneur. */
+.grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-section); }
+.grid-3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-section); }
+.stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-section); }
+.card { min-width: 0; }
+
+/* Chiffres */
+.stat-label { font-size: 12px; color: var(--text-2); }
+/* Les grands chiffres sont fins : la taille fait la hiérarchie, la graisse non. */
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 26px;
+  font-weight: 400;
+  letter-spacing: -0.025em;
+  line-height: 32px;
+}
+.stat-note { font-size: 11.5px; color: var(--muted); margin-top: 2px; }
+.hero {
+  font-family: var(--font-display);
+  font-size: 52px;
+  font-weight: 300;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+.hero .unit, .stat-value .unit {
+  font-size: max(14px, 0.36em);
+  font-weight: 400;
+  letter-spacing: 0;
+  color: var(--muted);
+  margin: 0 0.3em 0 0.12em;
+}
+
+.delta { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; }
+.delta.up { color: var(--critical-text); }
+.delta.down { color: var(--good-text); }
+.delta.flat { color: var(--muted); }
+
+/* Séparateur entre deux informations, valeur absente, intervalle */
+.sep {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin: 0 7px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.55;
+  vertical-align: middle;
+}
+.none { display: inline-flex; color: var(--muted); opacity: 0.7; vertical-align: middle; }
+.range-arrow { display: inline-flex; margin: 0 0.3em; color: var(--muted); vertical-align: middle; }
+.range-arrow svg { display: block; }
+
+/* Pastille d'application */
+.app-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border-radius: 5px;
+  object-fit: contain;
+}
+.app-icon.placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--surface-3);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 700;
+}
+.app-icon.lg { width: 40px; height: 40px; border-radius: 9px; font-size: 17px; }
+.app-icon.md { width: 28px; height: 28px; border-radius: 7px; font-size: 13px; }
+
+/* Lignes de classement */
+.rank { display: grid; gap: 2px; }
+.rank-row {
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1.3fr) minmax(60px, 2fr) 72px;
+  align-items: center;
+  gap: 12px;
+  padding: 7px 8px;
+  margin: 0 -8px;
+  --audit-bleed: 1;
+  border-radius: var(--radius-sm);
+}
+.rank-row.clickable { cursor: pointer; }
+.rank-row.clickable:hover { background: var(--surface-2); }
+.rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
+.rank-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-weight: 400; font-size: 11px; }
+.rank-bar { height: 8px; border-radius: 0 4px 4px 0; background: var(--accent); min-width: 2px; }
+.rank-track { height: 8px; }
+.rank-value { text-align: right; font-variant-numeric: tabular-nums; color: var(--text-2); font-size: 12.5px; }
+
+/* Jauge de budget */
+.meter {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--accent-track);
+  overflow: hidden;
+}
+.meter-fill { height: 100%; border-radius: 999px; background: var(--accent); transition: width 900ms var(--ease-out); }
+.meter.soon { background: color-mix(in srgb, var(--warning) 22%, var(--surface-2)); }
+.meter.soon .meter-fill { background: var(--warning); }
+.meter.over { background: color-mix(in srgb, var(--critical) 18%, var(--surface-2)); }
+.meter.over .meter-fill { background: var(--critical); }
+
+.state {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11.5px;
+  font-weight: 600;
+}
+.state.ok { color: var(--text-2); }
+.state.soon { color: var(--warning-text); }
+.state.over { color: var(--critical-text); }
+
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  color: var(--text-2);
+  font-size: 11px;
+  font-weight: 600;
+}
+.badge.live { color: var(--good-text); }
+.badge.live::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--good);
+}
+
+.empty {
+  display: grid;
+  place-items: center;
+  gap: 6px;
+  padding: 28px 12px;
+  text-align: center;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+.empty svg { color: var(--axis); }
+
+.skeleton {
+  border-radius: var(--radius-sm);
+  background: linear-gradient(90deg, var(--surface-2) 0, var(--surface-3) 40%, var(--surface-2) 80%);
+  background-size: 400px 100%;
+  animation: shimmer 1.2s linear infinite;
+}

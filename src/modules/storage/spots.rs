@@ -3,7 +3,7 @@
 //!
 //! Chacun se reconstruit tout seul. Le prix est un délai : un jeu recompile
 //! ses shaders à son lancement suivant, un `npm install` retélécharge ses
-//! paquets. Les textes qui le disent sont côté page (`ui/modules/storage.js`),
+//! paquets. Les textes qui le disent sont côté page (`ui/modules/storage/texts.js`),
 //! rangés par identifiant.
 
 use std::path::{Path, PathBuf};

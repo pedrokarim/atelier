@@ -430,7 +430,30 @@ impl Module for Performance {
     }
 
     fn script(&self) -> &'static str {
-        include_str!("../../../ui/modules/performance.js")
+        crate::ui_files!(
+            "modules/performance/setup.js",
+            "modules/performance/format.js",
+            "modules/performance/brakes.js",
+            "modules/performance/motion.js",
+            "modules/performance/charts/stream.js",
+            "modules/performance/charts/gauge.js",
+            "modules/performance/charts/ring.js",
+            "modules/performance/templates.js",
+            "modules/performance/pages/live.js",
+            "modules/performance/pages/hardware.js",
+            "modules/performance/module.js",
+            "modules/performance/widgets/shared.js",
+            "modules/performance/widgets/brakes.js",
+            "modules/performance/widgets/gpu.js",
+            "modules/performance/widgets/cpu.js",
+            "modules/performance/widgets/ping.js",
+            "modules/performance/widgets/disks.js",
+            "modules/performance/widgets/overlay.js",
+        )
+    }
+
+    fn style(&self) -> &'static str {
+        crate::ui_files!("modules/performance/style.css")
     }
 
     fn start(&self, context: ModuleContext) {

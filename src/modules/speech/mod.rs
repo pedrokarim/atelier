@@ -628,7 +628,19 @@ impl Module for Speech {
     }
 
     fn script(&self) -> &'static str {
-        include_str!("../../../ui/modules/speech.js")
+        crate::ui_files!(
+            "modules/speech/setup.js",
+            "modules/speech/format.js",
+            "modules/speech/shortcuts.js",
+            "modules/speech/templates.js",
+            "modules/speech/pages/read.js",
+            "modules/speech/module.js",
+            "modules/speech/widgets/reader.js",
+        )
+    }
+
+    fn style(&self) -> &'static str {
+        crate::ui_files!("modules/speech/style.css")
     }
 
     fn default_widgets(&self) -> Vec<(&'static str, &'static str)> {

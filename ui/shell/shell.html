@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="color-scheme" content="light dark" />
+<title>Atelier</title>
+<style>/*@core.css*/</style>
+<style>/*@shell.css*/</style>
+<style>/*@modules.css*/</style>
+</head>
+<body>
+
+<nav class="sidebar" id="sidebar" aria-label="Navigation">
+  <div class="side-head" data-drag id="brand">
+    <svg class="brand-mark" width="32" height="32" aria-hidden="true" viewBox="0 0 256 256"><rect width="256" height="256" rx="56.32" fill="#2a78d6"/><g transform="translate(48.64 43.52) scale(0.62)"><rect x="25" y="25" width="131" height="131" rx="15" fill="#ffffff"/><rect x="175" y="25" width="56" height="56" rx="11" fill="#ffffff"/><rect x="175" y="100" width="56" height="56" rx="11" fill="#ffffff"/><rect x="25" y="175" width="131" height="56" rx="11" fill="#ffffff"/><rect x="182" y="197" width="42" height="12" rx="3" fill="#a9cbf4"/><rect x="197" y="182" width="12" height="42" rx="3" fill="#a9cbf4"/></g></svg>
+    <div class="brand-text">
+      <div class="brand-title">Atelier</div>
+      <div class="brand-sub" id="brandVersion"></div>
+    </div>
+  </div>
+  <div class="side-scroll" id="sideScroll"><div id="nav"></div></div>
+  <div class="side-foot">
+    <div class="sidebar-status" id="sidebarStatus"></div>
+    <div class="status-icon" id="statusIcon"></div>
+    <button class="nav-item" data-route="settings" id="navSettings"></button>
+  </div>
+</nav>
+
+<main class="main">
+  <header class="titlebar" id="titlebar" data-drag>
+    <button class="title-button" id="sidebarToggle" type="button"></button>
+    <div class="title-where" id="titleWhere"></div>
+    <div class="caption">
+      <button type="button" id="winMinimize" aria-label="Réduire" title="Réduire">&#xE921;</button>
+      <button type="button" id="winMaximize" aria-label="Agrandir" title="Agrandir">&#xE922;</button>
+      <button type="button" class="close" id="winClose" aria-label="Fermer" title="Fermer">&#xE8BB;</button>
+    </div>
+  </header>
+  <div class="scroll" id="scroll"><div class="page" id="page"></div></div>
+</main>
+
+<div class="edge top" data-edge="top"></div>
+<div class="edge top-left" data-edge="top-left"></div>
+<div class="edge top-right" data-edge="top-right"></div>
+<div class="side-tip" id="sideTip" role="tooltip"></div>
+
+<script>/*@boot*/</script>
+<script>/*@core.js*/</script>
+<script>/*@modules*/</script>
+<script>/*@shell.js*/</script>
+</body>
+</html>

@@ -672,7 +672,17 @@ impl Module for Games {
     }
 
     fn script(&self) -> &'static str {
-        include_str!("../../../ui/modules/games.js")
+        crate::ui_files!(
+            "modules/games/setup.js",
+            "modules/games/covers.js",
+            "modules/games/format.js",
+            "modules/games/library.js",
+            "modules/games/module.js",
+        )
+    }
+
+    fn style(&self) -> &'static str {
+        crate::ui_files!("modules/games/style.css")
     }
 
     fn start(&self, context: ModuleContext) {

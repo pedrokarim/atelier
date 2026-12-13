@@ -1,0 +1,245 @@
+/* Les cartes s'adaptent à leur propre largeur, pas à celle de la fenêtre. */
+.perf-page { container: perf-page / inline-size; }
+.perf-page .card { container: perf-card / inline-size; }
+.perf-page .card-head .card-sub { min-width: 0; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-page .page-actions .btn svg { color: var(--mod); }
+.perf-num { display: inline-flex; align-items: baseline; }
+.is-warn { color: var(--warning-text); }
+.is-bad { color: var(--critical-text); }
+.is-ok { color: var(--good-text); }
+.is-info { color: var(--text-2); }
+
+.perf-demo { display: flex; align-items: center; gap: 12px; padding-block: 16px; color: var(--text-2); }
+.perf-demo svg { color: var(--mod); }
+.perf-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 0; color: var(--text-2); text-align: center; }
+.perf-empty svg { color: var(--good-text); }
+.perf-empty.sleep svg { color: var(--muted); }
+.perf-empty p { margin: 0; max-width: 420px; }
+
+/* Ce qui freine : deux colonnes quand la carte est large. */
+.perf-brakes { display: grid; grid-template-columns: minmax(0, 1fr); column-gap: 32px; margin-bottom: -12px; }
+.perf-brake { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; padding: 12px 0; border-top: 1px solid var(--border); }
+.perf-brake:first-child { border-top: 0; padding-top: 0; }
+.perf-b-icon svg { margin-top: 1px; }
+.perf-b-title { font-weight: 600; line-height: 20px; overflow-wrap: anywhere; }
+.perf-b-detail { margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; }
+@container perf-card (min-width: 640px) {
+  .perf-brakes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .perf-brake:nth-child(2) { border-top: 0; padding-top: 0; }
+}
+
+/* Grands chiffres et indicateurs. */
+.perf-big { font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 300; letter-spacing: -0.035em; white-space: nowrap; transition: color 300ms ease; }
+.perf-big small, .perf-m-value small { font-size: 15px; font-weight: 400; letter-spacing: 0; color: var(--muted); margin-left: 4px; }
+.perf-metrics { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; min-width: 0; }
+.perf-metric { min-width: 0; }
+.perf-m-label, .perf-m-sub { overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.perf-m-value { margin-top: 8px; font-family: var(--font-display); font-size: 28px; line-height: 32px; font-weight: 300; letter-spacing: -0.03em; white-space: nowrap; transition: color 300ms ease; }
+.perf-m-sub { margin-top: 8px; }
+.perf-m-sub:empty { display: none; }
+.perf-m-track { position: relative; height: 6px; margin-top: 12px; border-radius: 3px; background: var(--surface-2); }
+.perf-m-track > i { display: block; width: 0; height: 100%; border-radius: 3px; background: var(--mod); transition: width 700ms var(--ease-out), background 300ms ease; }
+.perf-mark { position: absolute; top: -3px; bottom: -3px; width: 2px; margin-left: -1px; border-radius: 1px; background: var(--axis); --audit-bleed: 1; }
+.perf-metric.is-warn .perf-m-value { color: var(--warning-text); }
+.perf-metric.is-warn .perf-m-track > i { background: var(--warning-text); }
+.perf-metric.is-bad .perf-m-value { color: var(--critical-text); }
+.perf-metric.is-bad .perf-m-track > i { background: var(--critical-text); }
+
+/* Carte graphique : la jauge de puissance, les chiffres à côté. */
+.perf-gpu-top { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: center; }
+.perf-power { display: flex; flex-direction: column; align-items: center; min-width: 0; }
+.perf-gauge { width: min(100%, 300px); height: auto; overflow: visible; }
+.perf-pg-tick { stroke: var(--surface-3); stroke-width: 3; stroke-linecap: round; transition: stroke 160ms ease, opacity 200ms ease; }
+.perf-pg-tick.on { stroke: var(--mod); }
+.perf-pg-tick.locked { opacity: 0.4; }
+.perf-pg-band { fill: none; stroke: var(--critical-text); stroke-width: 3; stroke-linecap: round; stroke-dasharray: 1 5; opacity: 0.8; }
+.perf-pg-needle { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
+.perf-pg-hub { fill: var(--ink); }
+.perf-pg-limit { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round; }
+.perf-pg-normal { stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 3 3; transition: opacity 300ms ease; }
+.perf-pg-label { font-size: 12px; font-weight: 600; fill: var(--text); transition: opacity 300ms ease; }
+.perf-pg-label .sub { font-weight: 400; fill: var(--muted); }
+.perf-pg-end { font-size: 11px; fill: var(--muted); }
+.perf-power-read { margin-top: 8px; text-align: center; }
+.perf-power-sub { margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 16px; }
+.perf-hold { display: flex; align-items: flex-start; gap: 8px; margin: 24px 0 0; padding-top: 16px; border-top: 1px solid var(--border); color: var(--text-2); }
+.perf-hold > span:first-child { display: flex; flex: none; margin-top: 2px; }
+.perf-hold span { min-width: 0; }
+
+/* Processeur et réseau : les chiffres à gauche, les courbes à droite. */
+.perf-split { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; align-items: start; }
+@container perf-card (min-width: 760px) {
+  .perf-gpu-top { grid-template-columns: 300px minmax(0, 1fr); gap: 32px; }
+  .perf-split { grid-template-columns: 300px minmax(0, 1fr); gap: 32px; }
+  .perf-split > .perf-charts-wrap { margin-top: 0; }
+  .perf-metrics.one { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* Courbes : la grille se règle sur la place qu'on lui laisse. */
+.perf-charts-wrap { container: perf-charts / inline-size; min-width: 0; margin-top: 24px; }
+.perf-split > .perf-charts-wrap { margin-top: 0; }
+.perf-charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px; }
+@container perf-charts (min-width: 520px) { .perf-charts.two { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container perf-charts (min-width: 720px) { .perf-charts.three { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.perf-chart { min-width: 0; }
+.perf-chart-head { display: flex; align-items: baseline; gap: 8px; margin-bottom: 8px; color: var(--text-2); font-size: 12.5px; line-height: 16px; }
+.perf-chart-head span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-chart-head b { color: var(--text); font-weight: 600; white-space: nowrap; }
+.perf-plot { position: relative; height: 120px; color: var(--mod); }
+.perf-lc { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.perf-lc-grid { stroke: var(--grid); stroke-dasharray: 3 3; }
+.perf-lc-base { stroke: var(--axis); }
+.perf-lc-tick { fill: var(--muted); font-size: 11px; }
+.perf-lc-line { fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.perf-lc-limit { fill: none; stroke: var(--text-2); stroke-width: 1.5; stroke-dasharray: 4 3; }
+.perf-lc-head, .perf-lc-dot { fill: currentColor; stroke: var(--surface); stroke-width: 2; }
+.perf-lc-cross { stroke: var(--axis); }
+.perf-lc-bar { fill: currentColor; opacity: 0.85; }
+.perf-lc-bar.lost { fill: var(--warning-text); opacity: 1; }
+.perf-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 8px; color: var(--muted); font-size: 12px; line-height: 16px; }
+.perf-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.perf-legend i { width: 14px; height: 0; border-top: 2px solid var(--mod); }
+.perf-legend i.dashed { border-top: 1.5px dashed var(--text-2); }
+
+/* Disques : une bande d'activité par disque. */
+.perf-disk-rows { margin-bottom: -12px; }
+.perf-disk-row { display: grid; grid-template-columns: 88px minmax(0, 1fr) 48px 76px 76px; gap: 12px; align-items: center; min-height: 52px; border-top: 1px solid var(--border); }
+.perf-disk-row.head { min-height: 0; padding-bottom: 8px; border-top: 0; color: var(--muted); font-size: 12px; line-height: 16px; }
+.perf-disk-row.head span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-disk-row .name { font-weight: 500; }
+.perf-disk-row .n { min-width: 0; overflow: hidden; color: var(--text-2); text-align: right; text-overflow: ellipsis; white-space: nowrap; }
+.perf-disk-row .busy { justify-self: end; font-weight: 600; white-space: nowrap; }
+.perf-strip { position: relative; height: 28px; min-width: 0; color: var(--mod); }
+@container perf-card (min-width: 760px) {
+  .perf-disk-row { grid-template-columns: 120px minmax(0, 1fr) 56px 96px 96px; gap: 16px; }
+}
+
+/* Matériel : une colonne par puce graphique. */
+.perf-adapters { display: grid; grid-template-columns: minmax(0, 1fr); row-gap: 24px; }
+.perf-adapter { min-width: 0; }
+.perf-adapter + .perf-adapter { padding-top: 24px; border-top: 1px solid var(--border); }
+@container perf-card (min-width: 640px) {
+  .perf-adapters { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 32px; }
+  .perf-adapter + .perf-adapter { padding-top: 0; border-top: 0; }
+  .perf-adapter:nth-child(odd) { padding-right: 24px; }
+  .perf-adapter:nth-child(even) { padding-left: 24px; border-left: 1px solid var(--border); }
+}
+.perf-ad-name { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.perf-ad-name > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-ad-meta { min-height: 36px; margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; }
+.perf-ad-gauge { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: center; gap: 16px; min-height: 88px; margin-top: 16px; }
+.perf-ring { width: 88px; height: 88px; }
+.perf-rt { stroke: var(--surface-3); stroke-width: 3; stroke-linecap: round; transition: stroke 200ms ease; }
+.perf-rt.on { stroke: var(--mod); }
+.perf-ad-gauge.is-warn .perf-rt.on { stroke: var(--warning-text); }
+.perf-ad-gauge.is-bad .perf-rt.on { stroke: var(--critical-text); }
+.perf-ad-gauge.is-warn .perf-big { color: var(--warning-text); }
+.perf-ad-gauge.is-bad .perf-big { color: var(--critical-text); }
+.perf-ad-gauge > div { min-width: 0; }
+.perf-ad-sub { margin-top: 4px; overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.perf-procs-title { margin-top: 24px; padding-bottom: 8px; color: var(--muted); font-size: 12px; line-height: 16px; }
+.perf-procs { display: flex; flex-direction: column; gap: 12px; }
+.perf-proc { display: grid; grid-template-columns: 24px minmax(0, 1fr) 52px; align-items: center; gap: 12px; }
+.perf-proc .app-icon { width: 24px; height: 24px; border-radius: 7px; }
+.perf-proc-main { min-width: 0; }
+.perf-proc-name { display: flex; align-items: baseline; gap: 8px; min-width: 0; line-height: 18px; }
+.perf-proc-name b { flex: 0 1 auto; max-width: 60%; min-width: 0; overflow: hidden; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.perf-proc-name span { flex: 1 1 0; min-width: 0; overflow: hidden; color: var(--muted); font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.perf-proc-bar { height: 4px; margin-top: 8px; overflow: hidden; border-radius: 2px; background: var(--surface-2); }
+.perf-proc-bar i { display: block; width: 0; height: 100%; border-radius: 2px; background: var(--mod); transition: width 800ms var(--ease-out); }
+.perf-proc-value { justify-self: end; color: var(--text-2); white-space: nowrap; }
+.perf-procs-empty { color: var(--muted); font-size: 12.5px; line-height: 18px; }
+
+/* Écrans et alimentation, côte à côte quand la page est large. */
+.perf-duo { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-section); }
+@container perf-page (min-width: 900px) { .perf-duo { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.perf-duo > .card { display: flex; flex-direction: column; margin: 0; }
+.perf-duo > .card > .perf-body { display: flex; flex-direction: column; flex: 1; }
+.perf-screens { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.perf-screen { display: flex; flex-direction: column; min-width: 0; }
+.perf-desk { display: flex; align-items: flex-end; justify-content: center; height: 136px; }
+.perf-device { display: flex; flex-direction: column; align-items: center; }
+.perf-panel { position: relative; overflow: hidden; border-radius: 8px; background: var(--surface-2); box-shadow: inset 0 0 0 2px var(--border-strong); }
+.perf-runner { position: absolute; top: 50%; left: 0; width: 14px; height: 14px; margin-top: -7px; border-radius: 4px; background: var(--mod); }
+.perf-lines { position: absolute; top: 12px; left: 12px; right: 12px; display: grid; gap: 4px; }
+.perf-lines i { height: 4px; border-radius: 2px; background: var(--surface-3); }
+.perf-neck { width: 8px; height: 12px; background: var(--border-strong); }
+.perf-foot { width: 48px; height: 4px; border-radius: 2px; background: var(--border-strong); }
+.perf-base { width: calc(100% + 24px); height: 8px; border-radius: 0 0 6px 6px; background: var(--border-strong); --audit-bleed: 1; }
+.perf-screen-name { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 16px; font-weight: 600; line-height: 20px; }
+.perf-screen-name > span:last-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Logo du fabricant : sa place est gardée même sans logo connu, le texte ne bouge pas. */
+.perf-logo { display: inline-flex; flex: none; align-items: center; justify-content: center; width: var(--perf-logo, 18px); height: var(--perf-logo, 18px); }
+.perf-head-brand { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 60%; }
+.perf-page .card-head .perf-head-brand .card-sub { max-width: none; }
+.perf-screen-sub { overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.perf-screen-state { display: inline-flex; align-items: center; gap: 8px; min-width: 0; margin-top: 8px; font-size: 12.5px; line-height: 16px; }
+.perf-screen-state svg { flex: none; }
+.perf-screen-state span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-facts { display: flex; flex-direction: column; flex: 1; justify-content: space-between; }
+.perf-fact { display: grid; grid-template-columns: minmax(min(160px, 50%), 1fr) minmax(0, max-content); align-items: center; gap: 16px; min-height: 52px; padding: 8px 0; border-top: 1px solid var(--border); }
+.perf-fact:first-child { padding-top: 0; border-top: 0; }
+.perf-fact:last-child { padding-bottom: 0; }
+.perf-fact > div { min-width: 0; }
+.perf-f-name { overflow: hidden; font-weight: 500; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
+.perf-f-sub { overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.perf-f-sub:empty { display: none; }
+.perf-f-value { display: flex; align-items: center; justify-content: flex-end; gap: 8px; min-width: 0; white-space: nowrap; }
+.perf-f-value svg { flex: none; }
+.perf-f-value span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.perf-battery { flex: none; width: 28px; height: 14px; }
+.perf-battery .shell { fill: none; stroke: var(--text-2); stroke-width: 1.5; }
+.perf-battery .cap { fill: var(--text-2); }
+.perf-battery .level { fill: var(--good-text); transition: width 900ms var(--ease-out), fill 300ms ease; }
+.perf-battery.low .level { fill: var(--warning-text); }
+.perf-battery.off .level { fill: var(--text-2); }
+.perf-battery .bolt { fill: var(--surface); stroke: var(--surface); stroke-width: 0.6; transition: opacity 200ms ease; }
+
+/* Surveillance : chaque réglage s'enregistre seul. */
+.perf-settings .toggle { padding-top: 0; }
+.perf-host-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; padding-top: 12px; }
+.perf-host-text { flex: 1 1 280px; min-width: 0; }
+.perf-host-row .input { flex: 1 1 200px; max-width: 320px; }
+.perf-host-state { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 8px; color: var(--text-2); font-size: 12.5px; line-height: 16px; }
+.perf-host-state svg { flex: none; color: var(--good-text); }
+.perf-host-state span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Widgets. */
+.perf-w { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; }
+.perf-w-big { font-family: var(--font-display); font-size: 40px; line-height: 44px; font-weight: 300; letter-spacing: -0.035em; white-space: nowrap; transition: color 300ms ease; }
+.perf-w-big small { margin-left: 4px; color: var(--muted); font-size: 16px; font-weight: 400; letter-spacing: 0; }
+.perf-w-sub { min-width: 0; margin-top: 4px; overflow: hidden; color: var(--muted); font-size: 12.5px; line-height: 18px; text-overflow: ellipsis; white-space: nowrap; }
+.perf-w-spark { position: relative; flex: 1 1 0; min-height: 40px; margin: 8px calc(-1 * var(--perf-bx, 20px)) calc(-1 * var(--perf-bb, 20px)); color: var(--mod); --audit-bleed: 1; }
+.perf-w-chart { position: relative; flex: 1 1 0; min-height: 40px; margin-top: 12px; color: var(--mod); }
+.perf-w-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.perf-w-stat { min-width: 0; }
+.perf-w-label { overflow: hidden; color: var(--muted); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.perf-w-value { margin-top: 4px; font-family: var(--font-display); font-size: 24px; line-height: 28px; font-weight: 300; letter-spacing: -0.03em; white-space: nowrap; transition: color 300ms ease; }
+.perf-w-value small { margin-left: 4px; color: var(--muted); font-size: 13px; font-weight: 400; letter-spacing: 0; }
+.perf-w-top { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr); gap: 16px; align-items: end; }
+.perf-w-top > div { min-width: 0; }
+.perf-w .perf-m-track { margin-top: 12px; }
+.perf-w-line { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: auto; padding-top: 8px; font-size: 12px; line-height: 16px; }
+.perf-w-line svg { flex: none; }
+.perf-w-line span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-w-line.is-ok { color: var(--muted); }
+.perf-w-fit { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; overflow: hidden; }
+.perf-w-brake { display: grid; grid-template-columns: 16px minmax(0, 1fr); gap: 8px; align-items: center; font-size: 12.5px; line-height: 18px; cursor: pointer; }
+.perf-w-brake .text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.perf-w-brake .detail { display: block; overflow: hidden; color: var(--muted); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.perf-w-brake svg { display: block; }
+
+/* Ping : une impulsion par seconde, la rangée glisse vers la gauche. */
+.perf-w-pulses { position: relative; flex: 1 1 0; min-height: 32px; margin-top: 12px; overflow: hidden; }
+.perf-pulse-row { position: absolute; inset: 0; display: flex; align-items: flex-end; justify-content: flex-end; gap: 4px; }
+.perf-pulse { flex: none; width: 4px; min-height: 4px; border-radius: 2px; background: var(--mod); opacity: 0.85; transform-origin: bottom; transition: height 300ms var(--ease-out); }
+.perf-pulse.lost { height: 4px !important; background: var(--warning-text); opacity: 1; }
+.perf-ping-line { position: absolute; left: 0; right: 0; border-top: 1px dashed var(--axis); transition: bottom 600ms var(--ease-out); }
+
+/* Ligne « En jeu » : cinq chiffres, la taille suit la largeur. */
+.perf-ov { display: flex; flex-direction: column; flex: 1; min-width: 0; min-height: 0; container: perf-ov / inline-size; }
+.perf-ov-stats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.perf-ov-stats > div { min-width: 0; }
+.perf-ov-label { overflow: hidden; color: var(--muted); font-size: 12px; line-height: 16px; text-overflow: ellipsis; white-space: nowrap; }
+.perf-ov-value { margin-top: 4px; font-family: var(--font-display); font-size: clamp(16px, 3.6cqi, 28px); line-height: 1.25; font-weight: 300; letter-spacing: -0.02em; white-space: nowrap; transition: color 300ms ease; }
+.perf-ov-value small { margin-left: 4px; color: var(--muted); font-size: 12px; font-weight: 400; letter-spacing: 0; }

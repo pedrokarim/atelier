@@ -35,10 +35,10 @@ le binaire de développement passe alors en mode portable.
 | `src/modules/performance/` | Module Performances : compteurs de Windows, NVML, écrans, alimentation, ping, analyse de ce qui freine |
 | `src/modules/storage/` | Module Stockage : mesure de la place occupée, emplacements à vider, dossiers de build, disques virtuels |
 | `src/modules/speech/` | Module Synthèse vocale : raccourcis globaux, presse-papiers, traduction, ouverture dans Edge, reprise de tts-hotkey |
-| `ui/core.css`, `ui/core.js` | Styles, composants et noyau communs |
-| `ui/shell.html` | Fenêtre principale |
+| `ui/core/` | Noyau commun : un fichier par sujet, ses styles dans `ui/core/styles/` |
+| `ui/shell/` | Fenêtre principale : gabarit `shell.html`, scripts, styles dans `ui/shell/styles/` |
 | `ui/widget.html`, `ui/notice.html` | Widget du bureau, notification |
-| `ui/modules/*.js` | Moitié page de chaque module |
+| `ui/modules/<id>/` | Moitié page de chaque module : `module.js`, `style.css`, `pages/`, `widgets/` |
 | `installer/atelier.iss` | Installateur Inno Setup |
 | `scripts/logo/` | Construit le logo et les icônes ; guide d'usage dans `assets/logo/README.md` |
 | `scripts/audit/` | Audit de mise en page et captures du README ([guide](scripts/audit/README.md)) |
@@ -64,7 +64,7 @@ cargo build --release
 
 `--module core` couvre l'accueil, les réglages et la notification. Quand des
 couleurs changent, `--colors` ajoute le thème clair. Un changement du cœur
-(`ui/core.css`, `ui/core.js`, `ui/shell.html`) se mesure sur toute
+(`ui/core/`, `ui/shell/`) se mesure sur toute
 l'application, sans `--module`.
 
 Quand l'audit signale un défaut, on corrige la cause (une taille imposée, une
@@ -86,12 +86,28 @@ guillemets « … », apostrophe typographique dans l'interface.
 
 Dans l'interface, aucun emoji ni caractère Unicode employé comme pictogramme
 (flèches, points, coches) : les icônes viennent de la bibliothèque Lucide,
-déclarée dans `ui/core.js`.
+déclarée dans `ui/core/icons.js`.
+
+## Taille des fichiers et code partagé
+
+- Un fichier de `ui/` (hors `vendor/`) ne dépasse pas 400 lignes. Au-delà, il se coupe à ses
+  en-têtes de section (`/* --- … */`) : une page, une vue, un groupe d'aides.
+- Le CSS d'un module s'écrit dans `ui/modules/<id>/style.css`, jamais dans
+  une chaîne JavaScript.
+- Un motif repris une deuxième fois (ligne de réglage, en-tête de section,
+  état vide, aide de graphique) devient un composant du cœur, et le premier
+  endroit l'appelle aussi. On cherche s'il existe avant d'en écrire un.
+
+`cargo test` le vérifie : le test `ui_files_stay_short` échoue sur un fichier
+trop long, et `module_folders_are_fully_embedded` sur un fichier de module
+absent de `script()` ou `style()`. Les fichiers encore trop longs sont listés
+dans `TOLERATED` (`src/ui.rs`) à leur taille actuelle : ils ne grossissent
+plus, et chacun quitte la liste une fois coupé.
 
 ## Ajouter un module ou un widget
 
 Le contrat est décrit dans [Les modules](src/modules/README.md#ajouter-un-module) ; le code
-de référence est `src/modules/mod.rs` côté Rust et l'en-tête de `ui/core.js`
+de référence est `src/modules/mod.rs` côté Rust et l'en-tête de `ui/core/registry.js`
 côté page. Un module ne modifie pas le cœur : s'il en a besoin, c'est que le
 contrat doit évoluer, et cela mérite une discussion dans une issue d'abord.
 
@@ -103,6 +119,28 @@ contrat doit évoluer, et cela mérite une discussion dans une issue d'abord.
 - **Release** (`.github/workflows/release.yml`) : pousser une étiquette
   `vX.Y.Z` construit l'installateur, l'archive portable et leurs empreintes,
   et publie la release avec les notes de [`CHANGELOG.md`](CHANGELOG.md).
+
+## Numéros de version
+
+Une version s'écrit `MAJEUR.MINEUR.CORRECTIF`, selon le
+[versionnage sémantique](https://semver.org/lang/fr/). C'est la nature du
+changement le plus fort qui décide du numéro, pas le nombre de changements :
+dix corrections font un correctif, un seul module nouveau fait une mineure.
+
+| Ce que la version contient | Avant 1.0 | Exemple |
+| --- | --- | --- |
+| Corrections, textes, traductions, dépendances, code réorganisé sans effet visible | correctif | 0.5.0 vers 0.5.1 |
+| Quelque chose de nouveau ou de changé pour l'utilisateur : module, page, widget, réglage, comportement | mineure | 0.5.1 vers 0.6.0 |
+| Données ou réglages qui ne se relisent plus sans geste de l'utilisateur, fonction retirée | mineure, signalée en tête du journal | 0.6.0 vers 0.7.0 |
+
+À partir de 1.0, la dernière ligne fait monter le numéro majeur, et les deux
+autres gardent leur rang. Une version ne saute jamais de numéro : après
+0.5.0 viennent 0.5.1 ou 0.6.0.
+
+Chaque entrée du journal va sous `[Non publié]` au moment du commit, dans sa
+rubrique (Ajouté, Modifié, Corrigé, Retiré). Au moment de publier, la rubrique
+la plus forte donne le numéro : une rubrique Ajouté ou Modifié qui touche
+l'utilisateur fait une mineure, Corrigé seul fait un correctif.
 
 ## Publier une version
 

@@ -1,0 +1,93 @@
+/*
+  Feuille de style commune : fenêtre principale, widgets du bureau et
+  notifications. Les couleurs des graphiques suivent une palette validée
+  (contraste et daltonisme) en clair comme en sombre : un seul bleu pour les
+  données, et des couleurs d'état réservées aux budgets.
+*/
+:root {
+  /* Échelle d'espacement, en multiples de 4 : 4, 8, 12, 16, 24, 32, 48.
+     Rayons : 9 dans une commande, 12 pour une commande, 20 pour une carte. */
+  --radius-sm: 9px;
+  --radius: 12px;
+  --radius-lg: 20px;
+  --card-pad: 24px;
+  --ring: 0 0 0 3px color-mix(in srgb, var(--accent) 25%, transparent);
+
+  /* Geist est embarquée par l'hôte ; les suivantes ne servent que de repli. */
+  --font: "Geist", "Segoe UI Variable Text", "Segoe UI", system-ui, sans-serif;
+  --font-display: "Geist", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+  --mono: "Geist Mono", "Cascadia Mono", Consolas, monospace;
+  /* Mouvement. core/motion.js lit ces jetons (Atelier.motion) : ne pas les recopier
+     en dur. Sous 250 ms tout ce qui précède une lecture ou un clic ; aucune
+     courbe ne dépasse 1, donc aucun rebond. */
+  /* Écarts verticaux des pages : entre deux blocs, et sous l'en-tête. */
+  --space-section: 16px;
+  --space-head: 24px;
+  --dur-instant: 90ms;   /* survol, appui, infobulle */
+  --dur-fast: 140ms;     /* sorties, menus, fondus courts */
+  --dur-base: 200ms;     /* entrées : page, dialogue, message, panneau */
+  --dur-move: 240ms;     /* déplacements : lignes triées, widgets, barres, barre latérale */
+  --dur-slow: 360ms;     /* un nombre qui défile après une action */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.4, 0, 1, 1);
+  --ease-move: cubic-bezier(0.4, 0, 0.2, 1);
+  --move-sm: 4px;
+  --move-md: 8px;
+}
+
+/* Les couleurs, claires et sombres, sont dans palettes.css. */
+
+/*
+  Débordement voulu (fond de survol qui s'étend, bouton plaqué dans un coin) :
+  l'élément déclare --audit-bleed: 1 et l'audit de mise en page ne le signale
+  pas. La propriété ne s'hérite pas : ses enfants restent contrôlés.
+*/
+@property --audit-bleed {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font);
+  font-size: 13.5px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+  cursor: default;
+  -webkit-font-smoothing: antialiased;
+}
+
+svg { flex: none; display: block; }
+button { font: inherit; color: inherit; }
+.num { font-variant-numeric: tabular-nums; }
+
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb {
+  background: var(--border-strong);
+  border-radius: 10px;
+  border: 3px solid transparent;
+  background-clip: padding-box;
+}
+::-webkit-scrollbar-track { background: transparent; }
+
+@keyframes rise { from { opacity: 0; transform: translateY(var(--move-sm)); } }
+@keyframes drop { from { opacity: 0; transform: translateY(calc(-1 * var(--move-sm))); } }
+@keyframes fade { from { opacity: 0; } }
+@keyframes vanish { to { opacity: 0; } }
+@keyframes from-right { from { opacity: 0; transform: translateX(var(--move-md)); } }
+@keyframes from-left { from { opacity: 0; transform: translateX(calc(-1 * var(--move-md))); } }
+@keyframes shimmer {
+  from { background-position: -200px 0; }
+  to { background-position: 200px 0; }
+}

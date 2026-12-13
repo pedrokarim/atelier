@@ -1,0 +1,48 @@
+/* --- Menus contextuels --------------------------------------------------- */
+
+.popover {
+  position: fixed;
+  z-index: 40;
+  min-width: 200px;
+  padding: 6px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: drop var(--dur-fast) var(--ease-out);
+}
+/* Un menu sort de son bouton : vers le bas, ou vers le haut s'il s'ouvre au-dessus. */
+.popover[data-side="above"] { animation-name: rise; }
+.popover-item {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  font-size: 13px;
+  text-align: left;
+  cursor: pointer;
+}
+.popover-item:hover, .popover-item:focus-visible { outline: none; background: var(--surface-2); }
+.popover-item svg { color: var(--muted); }
+.popover-item.danger { color: var(--critical-text); }
+.popover-item.danger svg { color: currentColor; }
+.popover-item .check { margin-left: auto; color: var(--accent); }
+.popover-sep { height: 1px; margin: 5px 4px; background: var(--border); }
+.popover-label { padding: 6px 10px 4px; color: var(--muted); font-size: 11px; font-weight: 600; }
+.popover-sizes { display: flex; gap: 4px; padding: 2px 6px 6px; }
+.popover-sizes button {
+  flex: 1;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  font-size: 12px;
+  font-weight: 650;
+  cursor: pointer;
+}
+.popover-sizes button:hover { background: var(--surface-2); }
+.popover-sizes button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }

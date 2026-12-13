@@ -1,0 +1,111 @@
+/* --- Réglages ------------------------------------------------------------
+   Une colonne de 760 au plus, des sections espacées de 32 : titre et phrase
+   au-dessus d'une liste de réglages. Un sommaire à droite quand la place le
+   permet ; son repère glisse jusqu'à la section lue. Les réglages de
+   l'assistant (ui/modules/assistant.js) reprennent la liste et les cartes
+   de choix. */
+
+.settings { max-width: 760px; min-width: 0; }
+.set-section { scroll-margin-top: 24px; }
+.set-section + .set-section { margin-top: 32px; }
+.set-head { margin-bottom: 12px; }
+.set-head h2 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
+.set-head p { margin: 4px 0 0; max-width: 70ch; color: var(--text-2); }
+.set-sub { margin: 24px 0 12px; font-size: 13.5px; line-height: 20px; font-weight: 600; color: var(--text-2); }
+
+/* Liste de réglages : titre et description à gauche, la commande à droite,
+   un filet entre deux lignes, en retrait comme le texte. Toute la ligne d'un
+   interrupteur est cliquable. */
+.set-list { border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); overflow: hidden; }
+.set-list > * { position: relative; }
+.set-list > * + *::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--border); }
+.set-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; min-height: 64px; padding: 12px 20px; }
+.set-row.toggle { flex-wrap: nowrap; padding: 12px 20px; border-bottom: 0; }
+label.set-row:hover, button.set-row:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+button.set-row { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+button.set-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.set-text { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; }
+.set-row.toggle .set-text { flex: 1 1 auto; }
+.set-title { font-size: 14px; line-height: 20px; font-weight: 500; }
+.set-desc { margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 18px; }
+.set-path { display: block; margin-top: 4px; color: var(--text-2); font-family: var(--mono); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: text; }
+.set-control { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+/* Logo d'une marque dans une phrase ou un bouton : collé au nom, sur la ligne de base. */
+.set-head .brand-logo, .set-title .brand-logo, .segmented .brand-logo { display: inline-block; margin-right: 4px; vertical-align: -2px; }
+.segmented .brand-logo { margin-right: 6px; }
+.set-mark { flex: none; color: var(--mod, var(--text-2)); }
+.set-row.danger .set-title, .set-error { color: var(--critical-text); }
+.set-ok { color: var(--good-text); }
+.set-chevron { color: var(--muted); transform: rotate(90deg); transition: transform var(--dur-move) var(--ease-out); }
+[aria-expanded="true"] .set-chevron { transform: rotate(-90deg); }
+.set-spin { animation: set-spin 0.9s linear infinite; }
+@keyframes set-spin { to { transform: rotate(360deg); } }
+.save-check { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+
+/* Dépli : une ligne ou un bloc qui s'ouvre sans à-coup. Fermé, il est
+   aussi invisible : son contenu ne se prend plus le focus. */
+.fold { display: grid; grid-template-rows: 0fr; min-width: 0; opacity: 0; visibility: hidden; transition: grid-template-rows 340ms var(--ease-out), opacity 220ms ease, visibility 0s linear 340ms; }
+.fold.open { grid-template-rows: 1fr; opacity: 1; visibility: visible; transition: grid-template-rows 340ms var(--ease-out), opacity 220ms ease, visibility 0s; }
+.fold > * { display: block; min-height: 0; min-width: 0; overflow: hidden; }
+
+/* Cartes de choix : un rond qui se remplit à l'encre, un anneau à l'encre
+   autour de la carte choisie. */
+.picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 176px), 1fr)); gap: 12px; }
+.pick { position: relative; display: flex; flex-direction: column; min-width: 0; padding: 20px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); cursor: pointer; transition: box-shadow var(--dur-fast) ease; }
+.pick:hover { box-shadow: var(--shadow-lg), var(--highlight); }
+.pick:has(input:checked) { box-shadow: 0 0 0 2px var(--ink), var(--shadow-md); }
+.pick:has(input:focus-visible) { box-shadow: 0 0 0 2px var(--ink), var(--shadow-md), var(--ring); }
+.pick input { position: absolute; top: 0; left: 0; opacity: 0; pointer-events: none; }
+.pick-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-width: 0; }
+.pick-title { min-width: 0; font-size: 14px; line-height: 20px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-desc { margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 18px; }
+.pick-meta { min-width: 0; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pick-radio { flex: none; position: relative; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px var(--border-strong); transition: box-shadow var(--dur-fast) ease, background var(--dur-fast) ease; }
+.pick-radio::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: var(--on-ink); transform: scale(0); transition: transform 180ms var(--ease-out); }
+.pick:has(input:checked) .pick-radio { background: var(--ink); box-shadow: none; }
+.pick:has(input:checked) .pick-radio::after { transform: scale(1); }
+
+/* Aperçu d'une palette : son clair et son sombre côte à côte. Chaque volet
+   porte data-palette et data-theme : il prend les couleurs de la palette,
+   pas celles de la page. */
+.look-panes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-bottom: 16px; }
+.look-pane { display: flex; align-items: flex-end; min-width: 0; height: 64px; padding: 12px 12px 0; border-radius: var(--radius); background: var(--bg); box-shadow: inset 0 0 0 1px var(--border-strong); overflow: hidden; }
+.look-card { display: flex; flex-direction: column; gap: 4px; width: 100%; height: 100%; padding: 8px; border-radius: 8px 8px 0 0; background: var(--surface); box-shadow: 0 0 0 1px var(--border); }
+.look-line { display: block; width: 70%; height: 5px; border-radius: 3px; background: var(--text); opacity: 0.85; }
+.look-line + .look-line { width: 46%; opacity: 0.35; }
+.look-button { display: block; width: 32%; height: 8px; margin-top: auto; margin-bottom: 4px; border-radius: 4px; background: var(--accent); }
+.look-icons { display: flex; flex-wrap: wrap; gap: 12px 16px; margin-top: 16px; color: var(--text-2); }
+
+/* Licences, dépliées sous leur ligne. */
+.licenses { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 24px; row-gap: 8px; margin: 0; padding: 0 20px 16px; font-size: 12.5px; line-height: 18px; }
+.licenses dt { color: var(--text-2); font-weight: 500; }
+.licenses dd { margin: 0; min-width: 0; color: var(--muted); overflow-wrap: anywhere; }
+
+/* Sommaire à rail : le repère glisse jusqu'à la section lue. Il n'apparaît
+   que si la colonne de 760 et lui tiennent côte à côte. */
+.settings-wrap { container-type: inline-size; }
+.settings-layout { display: grid; grid-template-columns: minmax(0, 1fr); align-items: start; }
+.settings-toc { display: none; }
+@container (min-width: 1000px) {
+  .settings-layout { grid-template-columns: minmax(0, 760px) 200px; column-gap: 48px; }
+  .settings-toc { position: sticky; top: 24px; display: flex; flex-direction: column; padding-left: 16px; }
+}
+.settings-toc::before { content: ""; position: absolute; left: 4px; top: 8px; bottom: 8px; width: 1px; background: var(--border-strong); }
+.toc-mark { position: absolute; top: 0; left: 3px; width: 3px; height: 32px; border-radius: 2px; background: var(--ink); pointer-events: none; transition: transform 300ms var(--ease-out); }
+.settings-toc a { position: relative; z-index: 1; display: flex; align-items: center; height: 32px; padding: 0 12px; border-radius: 10px; color: var(--text-2); font-size: 13px; text-decoration: none; cursor: pointer; transition: color var(--dur-fast) ease; }
+.settings-toc a:hover, .settings-toc a[aria-current="true"] { color: var(--text); }
+.settings-toc a[aria-current="true"] { font-weight: 600; }
+.settings-toc a:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* Thème : le nouveau thème s'ouvre en cercle depuis le bouton choisi. Toute
+   la fenêtre change d'un bloc : aucun autre calque ne bouge. */
+html:active-view-transition-type(theme) * { view-transition-name: none !important; }
+html:active-view-transition-type(theme)::view-transition-old(root) { display: block; animation: none; mix-blend-mode: normal; }
+html:active-view-transition-type(theme)::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  .fold, .fold.open, .toc-mark, .pick-radio::after, .set-chevron { transition: none; }
+}
+
+/* Icône d'un widget dans le catalogue de l'accueil. */
+.module-icon { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; background: var(--accent-wash); color: var(--accent); }

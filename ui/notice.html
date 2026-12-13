@@ -26,7 +26,7 @@ html, body { background: transparent; }
 
 /*
   Notifications du bureau : la même pile que les toasts de la fenêtre
-  d'Atelier (core.js, toast), dans une fenêtre transparente posée au coin de
+  d'Atelier (core/toast.js), dans une fenêtre transparente posée au coin de
   l'écran. L'hôte envoie la liste entière à chaque changement ; la page en
   fait un toast par notification, la première de la liste devant.
 
@@ -38,7 +38,7 @@ html, body { background: transparent; }
 const A = Atelier;
 const TONES = { info: "info", warning: "warning", critical: "error" };
 // Pourtour transparent de la fenêtre autour de la pile : 20 px en bas pour
-// l'ombre, 32 en haut pour la marge de survol de la pile dépliée (core.css).
+// l'ombre, 32 en haut pour la marge de survol de la pile dépliée (core/styles/toasts.css).
 const PAD = 52;
 const shown = new Map();
 

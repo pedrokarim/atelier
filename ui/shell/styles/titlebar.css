@@ -1,0 +1,79 @@
+/* --- Barre de titre -------------------------------------------------------
+   Celle de Windows est retirée : on déplace la fenêtre par cette barre et
+   par l'en-tête de la barre latérale, on l'agrandit d'un double clic, et
+   le clic droit ouvre le menu système. Les trois boutons reprennent les
+   glyphes et les dimensions de Windows 11 (46 × 32, collés au coin). */
+
+.titlebar {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  height: var(--bar-height);
+  /* Bouton de 34, icône de 18 : l'icône tombe sur le bord du contenu. */
+  padding-left: calc(var(--page-x) - 8px);
+  user-select: none;
+}
+.titlebar::after {
+  content: "";
+  position: absolute;
+  left: var(--page-x);
+  right: var(--page-x);
+  bottom: 0;
+  height: 1px;
+  background: var(--border);
+}
+.title-button {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  flex: none;
+  margin-top: calc(var(--line) - 17px);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  cursor: pointer;
+}
+.title-button:hover { background: var(--surface-2); color: var(--text); }
+.title-button:focus-visible { outline: none; box-shadow: var(--ring); }
+.title-where {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 20px;
+  margin-top: calc(var(--line) - 10px);
+  color: var(--text-2);
+  font-size: 13px;
+}
+.title-where svg { flex: none; color: var(--mod, var(--text-2)); }
+.title-where span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.title-where b { color: var(--text); font-weight: 600; }
+.caption { display: flex; flex: none; height: 32px; }
+.caption button {
+  width: 46px;
+  border: 0;
+  background: transparent;
+  color: var(--text-2);
+  font-family: "Segoe Fluent Icons", "Segoe MDL2 Assets";
+  font-size: 10px;
+  cursor: default;
+  transition: background var(--dur-instant) ease, color var(--dur-instant) ease;
+}
+.caption button:hover { background: var(--surface-2); color: var(--text); }
+.caption button:active { background: var(--surface-3); }
+.caption button:focus-visible { outline: none; box-shadow: inset var(--ring); }
+/* Le rouge du bouton Fermer est celui de Windows, dans les deux thèmes. */
+.caption .close:hover { background: #c42b1c; color: #fff; }
+.caption .close:active { background: #c94133; color: #fff; }
+
+/* Bord haut : Windows n'en dessine plus, la page le prend. */
+.edge { position: fixed; top: 0; z-index: 70; height: 5px; }
+.edge.top { left: 8px; right: 8px; cursor: ns-resize; }
+.edge.top-left { left: 0; width: 8px; cursor: nwse-resize; }
+.edge.top-right { right: 0; width: 8px; cursor: nesw-resize; }
+:root[data-maximized] .edge { display: none; }

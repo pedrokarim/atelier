@@ -1,0 +1,182 @@
+/* --- Barre latérale : un panneau qui flotte -------------------------------
+   Trois étages : l'en-tête (logo, version) et le pied (état du suivi,
+   Réglages) restent en place, seule la liste du milieu défile. Repliée, la
+   barre ne garde que les icônes ; une infobulle sort sur le côté au survol. */
+
+.sidebar {
+  --side-width: 248px;
+  width: var(--side-width);
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  margin: var(--gutter) 0 var(--gutter) var(--gutter);
+  border-radius: var(--radius-lg);
+  background: var(--panel);
+  box-shadow: var(--shadow-sm), var(--highlight);
+  overflow: hidden;
+  view-transition-name: sidebar;
+}
+:root[data-sidebar="compact"] .sidebar { --side-width: 64px; }
+
+.side-head {
+  flex: none;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: calc(var(--bar-height) - var(--gutter));
+  /* Logo de 28 centré sur la colonne des icônes : 12 + 12 + 9 − 14 = 19. */
+  padding: 0 var(--side-x) 0 19px;
+}
+/* Filets en retrait entre les étages, toujours là : ils ferment la bande du haut. */
+.side-head::after, .side-foot::before {
+  content: "";
+  position: absolute;
+  left: var(--side-x);
+  right: var(--side-x);
+  height: 1px;
+  background: var(--border);
+}
+.side-head::after { bottom: 0; }
+.side-foot::before { top: 0; }
+.side-scroll {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  padding: 12px var(--side-x) 16px;
+  scrollbar-width: none;
+}
+/* Une entrée à moitié sortie de la liste s'efface en fondu au lieu d'être
+   coupée net ; le fondu n'existe que s'il reste de quoi défiler. */
+.sidebar.below .side-scroll { mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
+.sidebar.above .side-scroll { mask-image: linear-gradient(to top, #000 calc(100% - 40px), transparent); }
+.sidebar.above.below .side-scroll { mask-image: linear-gradient(to bottom, transparent, #000 40px, #000 calc(100% - 40px), transparent); }
+.side-foot {
+  flex: none;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  /* L'icône de Réglages centrée à 24 du bas du panneau : 6 + 36 / 2. */
+  padding: 12px var(--side-x) 6px;
+}
+
+/* Le logo d'Atelier (assets/logo/atelier-app-icon.svg) : la tuile bleue est
+   dans le dessin. */
+.brand-mark { width: 28px; height: 28px; flex: none; }
+.brand-text { min-width: 0; display: flex; flex-direction: column; }
+.brand-title { font-weight: 650; font-size: 14px; line-height: 18px; letter-spacing: -0.01em; }
+.brand-sub { font-size: 12px; line-height: 16px; color: var(--muted); white-space: nowrap; }
+
+/* Titre de groupe : petit, discret, en casse normale. */
+.nav-group {
+  padding: 24px var(--item-x) 8px;
+  color: var(--muted);
+  font-size: 12px;
+  line-height: 16px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  user-select: none;
+}
+
+/* Chaque module déclare sa couleur (--mod) : son icône la porte. Accueil et
+   Réglages gardent celle du texte. */
+.nav-item {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  height: 36px;
+  padding: 0 var(--item-x);
+  border: 0;
+  border-radius: var(--radius);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 13.5px;
+  font-weight: 400;
+  text-align: left;
+  cursor: pointer;
+  transition: color var(--dur-instant) ease;
+}
+.nav-item + .nav-item { margin-top: 2px; }
+.nav-item svg { color: var(--mod, var(--text-2)); flex: none; }
+.nav-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Dans la liste, le survol est le calque qui glisse (Atelier.motion.trail). */
+.nav-item:hover { color: var(--text); }
+.side-foot .nav-item:hover { background: var(--surface-2); }
+.nav-item:focus-visible { outline: none; box-shadow: var(--ring); }
+.nav-item[aria-current="page"], .nav-item[aria-current="page"]:hover {
+  background: transparent;
+  color: var(--text);
+  font-weight: 600;
+}
+/* L'entrée active est en relief, comme une carte. Un seul élément, déplacé
+   dans le bouton actif : la transition de vue le fait glisser d'une entrée
+   à l'autre. */
+.nav-indicator {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--surface);
+  box-shadow: var(--shadow-md), var(--highlight);
+  pointer-events: none;
+  view-transition-name: nav-current;
+}
+
+.sidebar-status {
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface);
+  box-shadow: var(--shadow-sm), var(--highlight);
+  font-size: 12px;
+}
+.sidebar-status:empty { display: none; }
+.status-icon { display: none; }
+
+/* Repliée : icônes centrées, textes retirés, groupes réduits à un écart. */
+:root[data-sidebar="compact"] .side-head { padding: 0; justify-content: center; }
+:root[data-sidebar="compact"] .brand-text,
+:root[data-sidebar="compact"] .nav-item span { display: none; }
+:root[data-sidebar="compact"] .side-scroll,
+:root[data-sidebar="compact"] .side-foot { padding-left: 10px; padding-right: 10px; }
+:root[data-sidebar="compact"] .nav-item { justify-content: center; padding: 0; }
+:root[data-sidebar="compact"] .nav-group { height: 1px; margin: 12px 8px; padding: 0; background: var(--border); color: transparent; }
+:root[data-sidebar="compact"] .sidebar-status { display: none; }
+:root[data-sidebar="compact"] .status-icon:not(:empty) {
+  display: grid;
+  place-items: center;
+  height: 40px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm), var(--highlight);
+}
+
+/* Infobulle latérale de la barre repliée : un nom, ou la carte d'état
+   entière. */
+.side-tip {
+  position: fixed;
+  z-index: 60;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  pointer-events: none;
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.side-tip.shown { opacity: 1; transform: none; }
+.side-tip.wide { width: 240px; padding: 12px; font-size: 12px; font-weight: 400; }
+.side-tip .tip-sub { color: var(--muted); font-size: 12px; font-weight: 400; }

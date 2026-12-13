@@ -4,7 +4,11 @@
 
 La bibliothèque des jeux et logiciels du PC : où ils sont, par quoi ils se
 lancent et le temps passé dans chacun. Atelier lit ce que les launchers et
-Windows savent déjà ; il ne parcourt pas les disques fichier par fichier.
+Windows savent déjà ; il ne parcourt pas les disques fichier par fichier.
+
+<p align="center">
+  <img src="../../../docs/images/jeux.png" alt="Page Bibliothèque : chaque jeu avec sa jaquette, son launcher et son temps de jeu" width="860" />
+</p>
 
 ## Sources
 

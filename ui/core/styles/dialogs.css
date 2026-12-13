@@ -1,0 +1,37 @@
+/* --- Boîtes de dialogue -------------------------------------------------- */
+
+.backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background: rgb(10 10 8 / 40%);
+  backdrop-filter: blur(3px);
+  animation: fade var(--dur-fast) var(--ease-out);
+}
+.modal {
+  width: 100%;
+  max-width: 460px;
+  max-height: calc(100vh - 48px);
+  display: flex;
+  flex-direction: column;
+  border-radius: var(--radius-lg);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  animation: rise var(--dur-base) var(--ease-out);
+  overflow: hidden;
+}
+.modal.wide { max-width: 640px; }
+.modal-head { padding: 24px 24px 4px; }
+.modal-title { font-weight: 600; font-size: 16px; line-height: 22px; letter-spacing: -0.01em; }
+.modal-sub { color: var(--text-2); font-size: 12.5px; margin-top: 3px; }
+.modal-body { padding: 16px 24px; overflow-y: auto; }
+.modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 8px 24px 24px;
+}
+.modal-actions .spacer { flex: 1; }

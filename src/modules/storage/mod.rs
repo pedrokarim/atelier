@@ -721,7 +721,23 @@ impl Module for Storage {
     }
 
     fn script(&self) -> &'static str {
-        include_str!("../../../ui/modules/storage.js")
+        crate::ui_files!(
+            "modules/storage/setup.js",
+            "modules/storage/texts.js",
+            "modules/storage/format.js",
+            "modules/storage/rows.js",
+            "modules/storage/views/overview.js",
+            "modules/storage/views/folders.js",
+            "modules/storage/views/projects.js",
+            "modules/storage/pages/storage.js",
+            "modules/storage/module.js",
+            "modules/storage/widgets/volumes.js",
+            "modules/storage/widgets/reclaim.js",
+        )
+    }
+
+    fn style(&self) -> &'static str {
+        crate::ui_files!("modules/storage/style.css")
     }
 
     fn start(&self, context: ModuleContext) {

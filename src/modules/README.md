@@ -2,15 +2,17 @@
 
 [Retour au README](../../README.md) · [English](README.en.md)
 
-Chaque module a deux moitiés : un dossier ici, côté Rust, et un script dans `ui/modules/`, côté page.
+Chaque module a deux moitiés : un dossier ici, côté Rust, et un dossier du même nom dans `ui/modules/`, côté page.
 
 | Module | Dossier | Page |
 | --- | --- | --- |
-| [Temps d'écran](screen_time/README.md) | `screen_time/` | `ui/modules/screen-time.js` |
-| [Système](system/README.md) | `system/` | `ui/modules/system.js` |
-| [Performances](performance/README.md) | `performance/` | `ui/modules/performance.js` |
-| [Stockage](storage/README.md) | `storage/` | `ui/modules/storage.js` |
-| [Synthèse vocale](speech/README.md) | `speech/` | `ui/modules/speech.js` |
+| [Temps d'écran](screen_time/README.md) | `screen_time/` | `ui/modules/screen-time/` |
+| [Système](system/README.md) | `system/` | `ui/modules/system/` |
+| [Performances](performance/README.md) | `performance/` | `ui/modules/performance/` |
+| [Stockage](storage/README.md) | `storage/` | `ui/modules/storage/` |
+| [Synthèse vocale](speech/README.md) | `speech/` | `ui/modules/speech/` |
+| [Assistant](assistant/README.md) | `assistant/` | `ui/modules/assistant/` |
+| [Jeux](games/README.md) | `games/` | `ui/modules/games/` |
 
 ## Ajouter un module
 
@@ -32,7 +34,7 @@ impl Module for Markets {
     fn id(&self) -> &'static str { "markets" }
 
     fn script(&self) -> &'static str {
-        include_str!("../../ui/modules/markets.js")
+        crate::ui_files!("modules/markets/module.js")
     }
 
     fn handle(&self, method: &str, params: Value, reply: Responder) {
@@ -52,7 +54,7 @@ impl Module for Markets {
 }
 ```
 
-**2. La moitié page** : `ui/modules/markets.js`
+**2. La moitié page** : `ui/modules/markets/module.js`
 
 ```js
 Atelier.module({ id: "markets", name: "Bourse", icon: "chart", pages: [] });
@@ -73,6 +75,13 @@ Atelier.widget({
 });
 ```
 
+Un module qui grandit se coupe en fichiers, dans son dossier : `style.css`
+pour ses styles (rendus par `style()`), `format.js` pour sa mise en forme,
+`pages/` et `widgets/` pour le reste. `ui_files!` les colle dans l'ordre
+donné et ils partagent la même portée, sans `import`. `module.js`, qui
+déclare les pages et les widgets, vient en dernier. Un fichier ne dépasse
+pas 400 lignes (voir [Contribuer](../../CONTRIBUTING.md#taille-des-fichiers-et-code-partagé)).
+
 **3. L'inscription** : `pub mod markets;` et une ligne dans `registry()`, dans
 `src/modules/mod.rs`.
 
@@ -88,6 +97,6 @@ s'épingle sur le bureau. Un module peut aussi :
 | Poser des widgets au premier lancement | `Module::default_widgets` |
 | Ranger ses données | `paths::module_dir("markets")` |
 
-Contrat complet : en tête de `ui/core.js` côté page, `src/modules/mod.rs` côté
+Contrat complet : en tête de `ui/core/registry.js` côté page, `src/modules/mod.rs` côté
 Rust. Les icônes disponibles sont celles de la bibliothèque Lucide déclarées
-dans `ui/core.js`.
+dans `ui/core/icons.js`.

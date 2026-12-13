@@ -246,7 +246,34 @@ impl Module for ScreenTime {
     }
 
     fn script(&self) -> &'static str {
-        include_str!("../../../ui/modules/screen-time.js")
+        crate::ui_files!(
+            "modules/screen-time/setup.js",
+            "modules/screen-time/catalog.js",
+            "modules/screen-time/format.js",
+            "modules/screen-time/app-charts.js",
+            "modules/screen-time/parts.js",
+            "modules/screen-time/pages/today.js",
+            "modules/screen-time/pages/history.js",
+            "modules/screen-time/pages/apps.js",
+            "modules/screen-time/pages/app.js",
+            "modules/screen-time/pages/budgets.js",
+            "modules/screen-time/pages/settings.js",
+            "modules/screen-time/module.js",
+            "modules/screen-time/widgets/shared.js",
+            "modules/screen-time/widgets/today.js",
+            "modules/screen-time/widgets/now.js",
+            "modules/screen-time/widgets/running.js",
+            "modules/screen-time/widgets/top.js",
+            "modules/screen-time/widgets/week.js",
+            "modules/screen-time/widgets/budgets.js",
+        )
+    }
+
+    fn style(&self) -> &'static str {
+        crate::ui_files!(
+            "modules/screen-time/style.css",
+            "modules/screen-time/widgets/style.css"
+        )
     }
 
     fn default_widgets(&self) -> Vec<(&'static str, &'static str)> {

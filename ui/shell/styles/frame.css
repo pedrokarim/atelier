@@ -1,0 +1,15 @@
+body { display: flex;
+  /* Espacements de la fenêtre, une seule source.
+     - La barre latérale flotte à 8 px des bords (--gutter). Bande du haut :
+       56 px ; l'en-tête de la barre (48) commence à 8, les deux filets
+       tombent à 56. Logo, bouton de repli et fil d'Ariane sont centrés sur
+       la même ligne, à 32 px du haut.
+     - Entrées en retrait de 12, hautes de 36, icône de 18 à 12 du bord.
+     - Contenu à 32 des bords ; l'icône du bouton de repli tombe sur ce bord. */
+  --gutter: 8px;
+  --bar-height: 56px;
+  --line: 32px;
+  --page-x: 32px;
+  --page-top: 24px;
+  --side-x: 12px;
+  --item-x: 12px; }

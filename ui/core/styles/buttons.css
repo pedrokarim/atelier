@@ -1,0 +1,52 @@
+/* --- Boutons ------------------------------------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm), var(--highlight);
+  font-weight: 550;
+  font-size: 13px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background var(--dur-instant) ease, transform 80ms ease;
+}
+.btn:hover { background: var(--surface-2); }
+.btn:active { transform: translateY(1px); }
+.btn:focus-visible { outline: none; box-shadow: var(--shadow-sm), var(--ring); }
+.btn:disabled { opacity: 0.45; cursor: default; transform: none; }
+
+/* L'action principale est à l'encre : presque noir en clair, presque blanc en sombre. */
+.btn-primary {
+  background: var(--ink);
+  color: var(--on-ink);
+  box-shadow: var(--shadow-sm);
+}
+.btn-primary:hover { background: color-mix(in srgb, var(--ink) 86%, var(--surface)); }
+
+.btn-ghost { background: transparent; box-shadow: none; }
+.btn-ghost:hover { background: var(--surface-2); }
+
+.btn-danger { color: var(--critical-text); }
+.btn-danger:hover { background: color-mix(in srgb, var(--critical) 10%, var(--surface)); }
+
+.btn-icon {
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--muted);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+}
+.btn-icon:hover { background: var(--surface-2); color: var(--text); }
+.btn-icon:focus-visible { outline: none; box-shadow: var(--ring); }

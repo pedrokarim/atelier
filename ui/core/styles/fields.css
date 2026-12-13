@@ -1,0 +1,165 @@
+/* --- Champs -------------------------------------------------------------- */
+
+.field { margin-bottom: 16px; }
+.field-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.field-hint {
+  margin-top: 6px;
+  font-size: 11.5px;
+  color: var(--muted);
+  max-width: 60ch;
+}
+
+.input, select.input {
+  width: 100%;
+  height: 36px;
+  padding: 0 12px;
+  border: 1px solid transparent;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font: inherit;
+  user-select: text;
+  cursor: text;
+  transition: border-color 120ms ease, box-shadow 120ms ease;
+}
+select.input { cursor: pointer; }
+/* Champ sur plusieurs lignes : la hauteur suit le texte, avec la même marge
+   intérieure en haut et en bas qu'un champ d'une ligne (34 px pour 20 px de texte). */
+textarea.input { height: auto; min-height: 36px; padding: 7px 12px; line-height: 20px; resize: vertical; }
+.input::placeholder { color: var(--muted); }
+.input:focus { outline: none; border-color: var(--border-strong); background: var(--surface); box-shadow: 0 0 0 3px color-mix(in srgb, var(--ink) 7%, transparent); }
+.input.invalid { border-color: var(--critical); }
+
+.input-group { display: flex; align-items: center; gap: 8px; }
+.input-group .input { width: 84px; text-align: right; }
+.input-suffix { color: var(--text-2); font-size: 12.5px; }
+
+/* Interrupteur */
+/* `position: relative` garde la case cachée dans son interrupteur : sans
+   lui, elle se place par rapport au document, l'allonge, et le focus clavier
+   fait défiler toute la fenêtre. */
+.toggle {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 0;
+  cursor: pointer;
+  border-bottom: 1px solid var(--border);
+}
+.toggle:last-child { border-bottom: 0; }
+.toggle input { position: absolute; opacity: 0; pointer-events: none; }
+.toggle-text { flex: 1; min-width: 0; }
+.toggle-title { display: block; font-size: 12.5px; font-weight: 600; }
+.toggle-desc { display: block; color: var(--text-2); font-size: 11.5px; }
+.track {
+  width: 40px;
+  height: 24px;
+  flex: none;
+  padding: 2px;
+  border-radius: 12px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border);
+  transition: background 140ms ease;
+}
+.thumb {
+  display: block;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 25%);
+  transition: transform 160ms var(--ease-out), width 160ms var(--ease-out);
+}
+/* À l'appui, la pastille s'étire vers où elle va. */
+.toggle:active .thumb { width: 24px; }
+.toggle:active input:checked + .track .thumb { transform: translateX(12px); }
+.toggle input:checked + .track { background: var(--ink); }
+:root[data-theme="dark"] .toggle input:checked + .track .thumb { background: var(--on-ink); }
+.toggle input:checked + .track .thumb { transform: translateX(16px); }
+.toggle input:focus-visible + .track { box-shadow: var(--ring); }
+
+/* Choix segmenté */
+/* Le fond du choix actif glisse d'une option à l'autre (Atelier.glider,
+   posé par core/data-motion.js sur chaque .segmented). Sans script, le bouton actif
+   garde son propre fond. */
+.segmented {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  padding: 4px;
+  gap: 2px;
+  border-radius: var(--radius);
+  background: var(--surface-2);
+}
+.segmented button {
+  position: relative;
+  height: 28px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-2);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color var(--dur-instant) ease;
+}
+.segmented button:hover { color: var(--text); }
+.segmented button[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--text);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm), var(--highlight);
+}
+.segmented.glides button[aria-pressed="true"] { background: transparent; box-shadow: none; }
+.seg-glide {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: var(--shadow-sm), var(--highlight);
+  pointer-events: none;
+  transition: transform var(--dur-move) var(--ease-out), width var(--dur-move) var(--ease-out);
+}
+.seg-glide.jump { transition: none; }
+
+/* Choix exclusifs en cartes */
+.choices { display: grid; gap: 8px; }
+.choice {
+  position: relative;
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius);
+  background: var(--surface);
+  cursor: pointer;
+}
+.choice:hover { border-color: var(--border-strong); }
+.choice input { position: absolute; opacity: 0; pointer-events: none; }
+.choice-dot {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex: none;
+  border: 1.5px solid var(--border-strong);
+  border-radius: 50%;
+}
+.choice:has(input:checked) {
+  border-color: var(--ink);
+  box-shadow: 0 0 0 1px var(--ink);
+}
+.choice:has(input:checked) .choice-dot { border: 5px solid var(--ink); }
+.choice-dot { transition: border-width 160ms var(--ease-out); }
+.choice:has(input:focus-visible) { box-shadow: var(--ring); }
+.choice-title { display: block; font-weight: 600; font-size: 12.5px; }
+.choice-desc { display: block; color: var(--text-2); font-size: 11.5px; }

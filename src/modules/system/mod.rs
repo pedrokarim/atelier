@@ -440,7 +440,25 @@ impl Module for System {
     }
 
     fn script(&self) -> &'static str {
-        include_str!("../../../ui/modules/system.js")
+        crate::ui_files!(
+            "modules/system/setup.js",
+            "modules/system/format.js",
+            "modules/system/names.js",
+            "modules/system/reasons.js",
+            "modules/system/memory.js",
+            "modules/system/actions.js",
+            "modules/system/cpu-chart.js",
+            "modules/system/pages/processes.js",
+            "modules/system/module.js",
+            "modules/system/widgets/shared.js",
+            "modules/system/widgets/memory.js",
+            "modules/system/widgets/clutter.js",
+            "modules/system/widgets/top.js",
+        )
+    }
+
+    fn style(&self) -> &'static str {
+        crate::ui_files!("modules/system/style.css")
     }
 
     fn default_widgets(&self) -> Vec<(&'static str, &'static str)> {

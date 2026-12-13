@@ -1001,7 +1001,7 @@ ${staticColors ? "" : hueKeyframes(`bb-hue-bloom-${key}`, LINE_HUE_RANGE + 10, f
   const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
 
   function documentTheme() {
-    // Même règle que core.js : sombre sauf data-theme="light".
+    // Même règle que le noyau (ui/core/theme.js) : sombre sauf data-theme="light".
     return document.documentElement.dataset.theme === "light" ? "light" : "dark";
   }
 

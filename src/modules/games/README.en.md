@@ -6,6 +6,10 @@ The library of games and apps on the PC, with what launches each one and
 how long it has been played. Atelier reads what the launchers and
 Windows already know; it does not walk the disks file by file.
 
+<p align="center">
+  <img src="../../../docs/images/jeux.png" alt="Library page: each game with its cover, its launcher and its play time" width="860" />
+</p>
+
 ## Sources
 
 A scan runs at startup, whenever a drive is plugged in or removed, and on

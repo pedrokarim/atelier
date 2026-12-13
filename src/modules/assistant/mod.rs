@@ -805,7 +805,22 @@ impl Module for Assistant {
     }
 
     fn script(&self) -> &'static str {
-        include_str!("../../../ui/modules/assistant.js")
+        crate::ui_files!(
+            "modules/assistant/setup.js",
+            "modules/assistant/mascot.js",
+            "modules/assistant/detect.js",
+            "modules/assistant/activity.js",
+            "modules/assistant/markdown.js",
+            "modules/assistant/conversation.js",
+            "modules/assistant/pages/chat.js",
+            "modules/assistant/pages/settings.js",
+            "modules/assistant/panel.js",
+            "modules/assistant/module.js",
+        )
+    }
+
+    fn style(&self) -> &'static str {
+        crate::ui_files!("modules/assistant/style.css")
     }
 
     fn start(&self, context: ModuleContext) {

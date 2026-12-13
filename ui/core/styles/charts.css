@@ -1,0 +1,52 @@
+/* --- Graphiques ---------------------------------------------------------- */
+
+.chart { position: relative; width: 100%; }
+.chart svg { width: 100%; height: auto; overflow: visible; }
+.chart .gridline { stroke: var(--grid); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .baseline { stroke: var(--axis); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .tick { fill: var(--muted); font-size: 10.5px; font-variant-numeric: tabular-nums; }
+.chart .mark { fill: var(--accent); }
+.chart .mark-wash { fill: var(--accent-wash); }
+.chart .mark.dim { fill: var(--accent-track); }
+.chart .hit { fill: transparent; cursor: default; }
+.chart .hit.clickable { cursor: pointer; }
+.chart .slot:hover .mark { fill: var(--accent-strong); }
+.chart .reference-halo { stroke: var(--surface); stroke-width: 4; }
+.chart .reference { stroke: var(--text); stroke-width: 1.5; }
+.chart .reference-label {
+  fill: var(--text-2);
+  font-size: 10.5px;
+  font-weight: 600;
+  /* Liseré de la couleur du fond : l'étiquette reste lisible sur une barre. */
+  paint-order: stroke;
+  stroke: var(--surface);
+  stroke-width: 4px;
+  stroke-linejoin: round;
+}
+.chart .now-line { stroke: var(--critical); stroke-width: 1.5; }
+.chart .value-label { fill: var(--text-2); font-size: 10.5px; font-weight: 600; }
+
+.legend { display: flex; gap: 16px; align-items: center; font-size: 11.5px; color: var(--text-2); }
+.legend-key { display: inline-flex; align-items: center; gap: 6px; }
+.legend-swatch { width: 14px; height: 8px; border-radius: 2px; background: var(--accent); }
+.legend-swatch.wash { background: var(--accent-wash); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 35%, transparent); }
+
+.tooltip {
+  position: fixed;
+  z-index: 50;
+  pointer-events: none;
+  min-width: 140px;
+  max-width: 280px;
+  padding: 10px 12px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow-lg);
+  font-size: 12px;
+  opacity: 0;
+  transition: opacity 90ms ease;
+}
+.tooltip.visible { opacity: 1; }
+.tooltip-title { font-weight: 650; margin-bottom: 3px; }
+.tooltip-row { display: flex; align-items: center; gap: 8px; color: var(--text-2); }
+.tooltip-row .grow { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tooltip-row b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }

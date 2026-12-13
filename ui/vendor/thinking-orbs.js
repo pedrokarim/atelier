@@ -4,7 +4,7 @@
   MIT, (c) 2026 Jakub Antalik : voir ui/vendor/thinking-orbs.LICENSE.txt.
 
   Compilé tel quel par esbuild (--bundle --format=iife --global-name=ThinkingOrbs) ;
-  ne pas modifier à la main. Le composant <atelier-orb> qui le dessine est dans ui/core.js.
+  ne pas modifier à la main. Le composant <atelier-orb> qui le dessine est dans ui/core/orbs.js.
 */
 var ThinkingOrbs = (() => {
   var __defProp = Object.defineProperty;

@@ -5,13 +5,14 @@
 //!
 //! - **Côté Rust** (ce trait) : le travail de fond et les réponses aux
 //!   requêtes de ses pages et de ses widgets.
-//! - **Côté page** (`ui/modules/<id>.js`) : ses pages et ses widgets,
-//!   déclarés par `Atelier.module({…})` et `Atelier.widget({…})`.
+//! - **Côté page** (`ui/modules/<id>/`) : ses pages et ses widgets,
+//!   déclarés par `Atelier.module({…})` et `Atelier.widget({…})`. Ses
+//!   fichiers sont listés dans `script()` et `style()` par `ui_files!`.
 //!
 //! Ajouter un module, par exemple un widget de bourse :
 //!
 //! 1. écrire `src/modules/markets.rs`, qui implémente `Module` ;
-//! 2. écrire `ui/modules/markets.js`, qui déclare le widget ;
+//! 2. écrire `ui/modules/markets/module.js`, qui déclare le widget ;
 //! 3. l'inscrire dans `registry()` ci-dessous.
 //!
 //! Rien d'autre à toucher : la grille d'accueil, le catalogue des widgets,
@@ -44,6 +45,12 @@ pub trait Module: Send + Sync {
 
     /// Script de la moitié « page », embarqué dans le binaire.
     fn script(&self) -> &'static str;
+
+    /// Feuille de style de la moitié « page » : posée après celles de la
+    /// page, dans toutes les fenêtres qui chargent les scripts des modules.
+    fn style(&self) -> &'static str {
+        ""
+    }
 
     /// Widgets posés sur l'accueil au tout premier lancement : (widget, taille).
     fn default_widgets(&self) -> Vec<(&'static str, &'static str)> {

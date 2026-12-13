@@ -35,10 +35,10 @@ the development binary then switches to portable mode.
 | `src/modules/performance/` | Performance module: Windows counters, NVML, monitors, power, ping, analysis of what slows things down |
 | `src/modules/storage/` | Storage module: disk usage, locations to clear, build folders, virtual disks |
 | `src/modules/speech/` | Text to speech module: global hotkeys, clipboard, translation, opening in Edge, migration from tts-hotkey |
-| `ui/core.css`, `ui/core.js` | Shared styles, components and core |
-| `ui/shell.html` | Main window |
+| `ui/core/` | Shared core: one file per topic, its styles in `ui/core/styles/` |
+| `ui/shell/` | Main window: `shell.html` template, scripts, styles in `ui/shell/styles/` |
 | `ui/widget.html`, `ui/notice.html` | Desktop widget, notification |
-| `ui/modules/*.js` | Page half of each module |
+| `ui/modules/<id>/` | Page half of each module: `module.js`, `style.css`, `pages/`, `widgets/` |
 | `installer/atelier.iss` | Inno Setup installer |
 | `scripts/logo/` | Builds the logo and icons; usage guide in `assets/logo/README.md` |
 | `scripts/audit/` | Layout audit and README screenshots ([guide](scripts/audit/README.en.md)) |
@@ -64,7 +64,7 @@ cargo build --release
 
 `--module core` covers the home page, the settings and the notification. When
 colors change, `--colors` adds the light theme. A change to the core
-(`ui/core.css`, `ui/core.js`, `ui/shell.html`) is measured on the whole app,
+(`ui/core/`, `ui/shell/`) is measured on the whole app,
 without `--module`.
 
 When the audit flags a defect, fix the cause (a forced size, a fixed-width
@@ -87,13 +87,29 @@ In French text: a non-breaking space before `: ; ! ?` and `%`, « … » quotes,
 and the typographic apostrophe in the interface.
 
 No emoji or Unicode character used as a pictogram (arrows, dots, check marks)
-in the interface: icons come from the Lucide library, declared in `ui/core.js`.
+in the interface: icons come from the Lucide library, declared in `ui/core/icons.js`.
+
+## File size and shared code
+
+- A file in `ui/` (outside `vendor/`) stays under 400 lines. Past that, it is split at its
+  section headers (`/* --- … */`): a page, a view, a group of helpers.
+- A module's CSS goes in `ui/modules/<id>/style.css`, never in a JavaScript
+  string.
+- A pattern used a second time (settings row, section header, empty state,
+  chart helper) becomes a core component, and the first place calls it too.
+  Look for an existing one before writing it.
+
+`cargo test` checks this: `ui_files_stay_short` fails on a file that is too
+long, and `module_folders_are_fully_embedded` on a module file missing from
+`script()` or `style()`. Files still too long are listed in `TOLERATED`
+(`src/ui.rs`) at their current size: they cannot grow, and each one leaves
+the list once split.
 
 ## Adding a module or a widget
 
 The contract is described in [Modules](src/modules/README.en.md#adding-a-module);
 the reference code is `src/modules/mod.rs` on the Rust side and the top of
-`ui/core.js` on the page side. A module does not modify the core: if it needs
+`ui/core/registry.js` on the page side. A module does not modify the core: if it needs
 to, the contract has to evolve, and that deserves a discussion in an issue
 first.
 
@@ -105,6 +121,27 @@ first.
 - **Release** (`.github/workflows/release.yml`): pushing a `vX.Y.Z` tag builds
   the installer, the portable archive and their hashes, and publishes the
   release with the notes from [`CHANGELOG.md`](CHANGELOG.md).
+
+## Version numbers
+
+A version is written `MAJOR.MINOR.PATCH`, following
+[semantic versioning](https://semver.org/). The strongest change decides the
+number, not how many changes there are: ten fixes make a patch, a single new
+module makes a minor version.
+
+| What the version contains | Before 1.0 | Example |
+| --- | --- | --- |
+| Fixes, text, translations, dependencies, code reorganized with no visible effect | patch | 0.5.0 to 0.5.1 |
+| Something new or changed for the user: module, page, widget, setting, behavior | minor | 0.5.1 to 0.6.0 |
+| Data or settings that can no longer be read without the user doing something, a removed feature | minor, flagged at the top of the changelog | 0.6.0 to 0.7.0 |
+
+From 1.0 on, the last row raises the major number, and the other two keep
+their rank. A version never skips a number: after 0.5.0 come 0.5.1 or 0.6.0.
+
+Each changelog entry goes under `[Non publié]` when it is committed, in its
+section (Ajouté, Modifié, Corrigé, Retiré). At release time, the strongest
+section gives the number: an Added or Changed entry that reaches the user
+makes a minor version, Fixed alone makes a patch.
 
 ## Releasing a version
 
