@@ -19,7 +19,7 @@ use std::time::{Duration, Instant};
 use chrono::{Local, NaiveDate, Timelike};
 use serde::Serialize;
 
-use super::config::{Action, Config, Metric};
+use super::config::{Action, Budget, Config};
 use super::probe;
 use super::store::{AppInfo, Catalog, DAY_SECONDS, DayRecord, DaySecond, Span, app_key};
 use crate::ipc::{HostSender, Notice, NoticeAction};
@@ -85,6 +85,8 @@ struct BudgetProgress {
 struct PendingClose {
     deadline: Instant,
     close_sent: Option<Instant>,
+    /// Le budget épuisé : il dit quels processus fermer.
+    budget: Budget,
 }
 
 pub struct Tracker {
@@ -151,11 +153,29 @@ impl Tracker {
                 log_line!("rallonge de {minutes} min accordée à {app}");
             }
             Command::CloseNow(app) => {
-                let entry = self.pending.entry(app).or_insert(PendingClose {
-                    deadline: Instant::now(),
-                    close_sent: None,
-                });
-                entry.deadline = Instant::now();
+                if let Some(entry) = self.pending.get_mut(&app) {
+                    entry.deadline = Instant::now();
+                    return;
+                }
+                let budget = self
+                    .shared
+                    .lock()
+                    .unwrap()
+                    .config
+                    .budgets
+                    .iter()
+                    .find(|budget| budget.app == app)
+                    .cloned();
+                if let Some(budget) = budget {
+                    self.pending.insert(
+                        app,
+                        PendingClose {
+                            deadline: Instant::now(),
+                            close_sent: None,
+                            budget,
+                        },
+                    );
+                }
             }
             Command::Stop => {}
         }
@@ -435,14 +455,10 @@ impl Tracker {
         let mut notices = Vec::new();
 
         for budget in shared.config.budgets.iter().filter(|budget| budget.enabled) {
-            let usage = shared.day.apps.get(&budget.app);
-            let used = match budget.metric {
-                Metric::Active => usage.map_or(0, |app| app.active),
-                Metric::Open => usage.map_or(0, |app| app.open),
-            };
+            let used = budget.used(&shared.day.apps);
             let extension = shared.day.extensions.get(&budget.app).copied().unwrap_or(0);
             let limit = u64::from(budget.minutes + extension) * 60;
-            let running = open.contains(&budget.app);
+            let running = open.iter().any(|key| budget.covers(key));
 
             let progress = self.progress.entry(budget.app.clone()).or_default();
             if progress.limit != limit {
@@ -455,7 +471,10 @@ impl Tracker {
             }
 
             let info = shared.catalog.apps.get(&budget.app);
-            let name = shared.catalog.name_of(&budget.app);
+            let name = budget
+                .name
+                .clone()
+                .unwrap_or_else(|| shared.catalog.name_of(&budget.app));
             let icon = info.and_then(|info| info.icon.clone());
 
             if used < limit {
@@ -538,6 +557,7 @@ impl Tracker {
                             PendingClose {
                                 deadline: Instant::now() + Duration::from_secs(u64::from(grace)),
                                 close_sent: None,
+                                budget: budget.clone(),
                             },
                         );
                         log_line!("budget épuisé, fermeture de {name} dans {grace} s");
@@ -564,10 +584,10 @@ impl Tracker {
         notices
     }
 
-    fn pids_of(&self, app: &str) -> HashSet<u32> {
+    fn pids_of(&self, budget: &Budget) -> HashSet<u32> {
         self.processes
             .iter()
-            .filter(|(_, info)| info.key.as_deref() == Some(app))
+            .filter(|(_, info)| info.key.as_deref().is_some_and(|key| budget.covers(key)))
             .map(|(pid, _)| *pid)
             .collect()
     }
@@ -579,12 +599,12 @@ impl Tracker {
         let mut finished = Vec::new();
         let pids_by_app: HashMap<String, HashSet<u32>> = self
             .pending
-            .keys()
-            .map(|app| (app.clone(), self.pids_of(app)))
+            .iter()
+            .map(|(app, pending)| (app.clone(), self.pids_of(&pending.budget)))
             .collect();
 
         for (app, pending) in &mut self.pending {
-            if !open.contains(app) {
+            if !open.iter().any(|key| pending.budget.covers(key)) {
                 if pending.close_sent.is_some() {
                     finished.push(app.clone());
                 } else {
@@ -621,7 +641,11 @@ impl Tracker {
                 let (name, icon) = {
                     let shared = self.shared.lock().unwrap();
                     (
-                        shared.catalog.name_of(&app),
+                        pending
+                            .budget
+                            .name
+                            .clone()
+                            .unwrap_or_else(|| shared.catalog.name_of(&app)),
                         shared
                             .catalog
                             .apps

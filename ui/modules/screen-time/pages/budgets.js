@@ -274,6 +274,7 @@ async function renderBudgets(root, ctx) {
   async function draw(entering = null) {
     const result = await ctx.request("budgets");
     await ensureCatalog(ctx.request, result.catalogVersion);
+    nameGroups(result.budgets);
     apply(result.budgets, entering);
   }
 
@@ -281,7 +282,7 @@ async function renderBudgets(root, ctx) {
   async function save(key, patch) {
     const status = statuses.find((candidate) => candidate.app === key);
     if (!status) return;
-    const budget = { app: key, minutes: status.minutes, metric: status.metric, action: status.action, enabled: status.enabled, ...patch };
+    const budget = { app: key, minutes: status.minutes, metric: status.metric, action: status.action, enabled: status.enabled, rules: status.rules, name: status.name, ...patch };
     Object.assign(status, patch);
     const card = cards.get(key);
     if (card) update(card, status);

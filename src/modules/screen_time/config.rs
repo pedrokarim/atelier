@@ -35,6 +35,38 @@ pub struct Budget {
     pub action: Action,
     #[serde(default = "enabled_by_default")]
     pub enabled: bool,
+    /// Budget de groupe : les processus comptés ensemble (le launcher et le
+    /// jeu d'une fiche du module Jeux), au format de `rules::matches`. Vide,
+    /// le budget ne compte que l'application `app`.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub rules: Vec<String>,
+    /// Nom affiché d'un budget de groupe.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub name: Option<String>,
+}
+
+impl Budget {
+    /// Ce processus compte-t-il dans ce budget ?
+    pub fn covers(&self, key: &str) -> bool {
+        if self.rules.is_empty() {
+            key == self.app
+        } else {
+            self.rules
+                .iter()
+                .any(|rule| super::rules::matches(rule, key))
+        }
+    }
+
+    /// Temps compté aujourd'hui, selon la mesure du budget.
+    pub fn used(&self, apps: &std::collections::BTreeMap<String, super::store::AppDay>) -> u64 {
+        apps.iter()
+            .filter(|(key, _)| self.covers(key))
+            .map(|(_, app)| match self.metric {
+                Metric::Active => app.active,
+                Metric::Open => app.open,
+            })
+            .sum()
+    }
 }
 
 fn enabled_by_default() -> bool {
@@ -152,6 +184,30 @@ mod tests {
     }
 
     #[test]
+    fn group_budget_adds_launcher_and_game() {
+        use super::super::store::AppDay;
+        let budget = Budget {
+            app: "game:genshin".into(),
+            minutes: 120,
+            metric: Metric::Active,
+            action: Action::Notify,
+            enabled: true,
+            rules: vec![r"d:\jeux\genshin\*".into(), "hyp.exe".into()],
+            name: Some("Genshin Impact".into()),
+        };
+        let mut apps = std::collections::BTreeMap::new();
+        let day = |active| AppDay {
+            active,
+            ..AppDay::default()
+        };
+        apps.insert(r"d:\jeux\genshin\genshinimpact.exe".to_string(), day(600));
+        apps.insert(r"c:\program files\hoyoplay\hyp.exe".to_string(), day(120));
+        apps.insert(r"c:\windows\explorer.exe".to_string(), day(900));
+        assert_eq!(budget.used(&apps), 720);
+        assert!(!budget.covers(r"c:\windows\explorer.exe"));
+    }
+
+    #[test]
     fn budget_round_trip() {
         let mut config = Config::default();
         config.upsert_budget(Budget {
@@ -160,6 +216,8 @@ mod tests {
             metric: Metric::Active,
             action: Action::Close,
             enabled: true,
+            rules: Vec::new(),
+            name: None,
         });
         config.upsert_budget(Budget {
             app: "genshinimpact.exe".into(),
@@ -167,6 +225,8 @@ mod tests {
             metric: Metric::Open,
             action: Action::Notify,
             enabled: true,
+            rules: Vec::new(),
+            name: None,
         });
         assert_eq!(config.budgets.len(), 1);
 

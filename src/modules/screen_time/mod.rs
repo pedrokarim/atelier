@@ -11,6 +11,7 @@
 mod config;
 pub(crate) mod probe;
 mod report;
+pub mod rules;
 mod store;
 mod tracker;
 
@@ -142,7 +143,7 @@ impl ScreenTime {
                 if budget.minutes == 0 {
                     return Err(anyhow!("un budget doit durer au moins une minute"));
                 }
-                if !shared.catalog.apps.contains_key(&budget.app) {
+                if budget.rules.is_empty() && !shared.catalog.apps.contains_key(&budget.app) {
                     return Err(anyhow!("application inconnue"));
                 }
                 log_line!(

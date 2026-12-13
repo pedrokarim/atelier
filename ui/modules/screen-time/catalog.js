@@ -1,6 +1,12 @@
 /* --- Catalogue des applications (noms et icônes) ------------------------ */
 
-const catalog = { version: -1, apps: {}, loading: null };
+const catalog = { version: -1, apps: {}, groups: {}, loading: null };
+
+/* Les budgets de groupe (un jeu : son launcher et son jeu) n'ont pas de clé
+   dans le catalogue : leur nom vient du budget. */
+function nameGroups(budgets) {
+  for (const budget of budgets || []) if (budget.name) catalog.groups[budget.app] = budget.name;
+}
 
 async function ensureCatalog(request, version) {
   if (version === catalog.version) return;
@@ -14,6 +20,7 @@ async function ensureCatalog(request, version) {
 }
 
 function appName(key) {
+  if (catalog.groups[key]) return catalog.groups[key];
   const info = catalog.apps[key];
   if (info) return info.name;
   const file = key.split("\\").pop().replace(/\.exe$/, "");

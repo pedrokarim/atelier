@@ -21,6 +21,7 @@ mod detect;
 mod engines;
 mod launch;
 mod library;
+mod previews;
 mod shortcuts;
 mod stores;
 
@@ -418,6 +419,7 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
 
         "shortcuts" => Ok(shortcuts::status(shared)),
         "launcher.icons" => Ok(json!(launcher_icons(shared))),
+        "look.preview" => Ok(json!(previews::data_url(&string_param(&params, "id")?))),
         "hotkey.suspend" => {
             shortcuts::suspend(shared, true);
             Ok(Value::Null)
@@ -742,11 +744,15 @@ impl Module for Games {
             "modules/games/setup.js",
             "modules/games/covers.js",
             "modules/games/format.js",
+            "modules/games/drawer-extras.js",
             "modules/games/library.js",
             "modules/games/launcher/goo.js",
             "modules/games/launcher/data.js",
             "modules/games/launcher/views.js",
             "modules/games/launcher/overlay.js",
+            "modules/games/settings/sources.js",
+            "modules/games/settings/looks.js",
+            "modules/games/settings/page.js",
             "modules/games/module.js",
         )
     }

@@ -6,7 +6,7 @@ use chrono::{Duration, Local, NaiveDate};
 use serde::Serialize;
 use serde_json::{Value, json};
 
-use super::config::{Budget, Metric};
+use super::config::Budget;
 use super::store::{DayRecord, DaySummary, History, Totals};
 use super::tracker::Shared;
 
@@ -62,11 +62,7 @@ pub fn budget_statuses(shared: &Shared) -> Vec<BudgetStatus> {
         .budgets
         .iter()
         .map(|budget| {
-            let usage = shared.day.apps.get(&budget.app);
-            let used = match budget.metric {
-                Metric::Active => usage.map_or(0, |app| app.active),
-                Metric::Open => usage.map_or(0, |app| app.open),
-            };
+            let used = budget.used(&shared.day.apps);
             let extension = shared.day.extensions.get(&budget.app).copied().unwrap_or(0);
             let limit = u64::from(budget.minutes + extension) * 60;
             let state = if used >= limit {

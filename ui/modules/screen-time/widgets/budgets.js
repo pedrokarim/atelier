@@ -9,6 +9,7 @@ T.widget({
   async render(el, ctx) {
     const result = await ctx.request("budgets");
     await ensureCatalog(ctx.request, result.catalogVersion);
+    nameGroups(result.budgets);
     const state = ctx.state;
     const rank = { over: 0, soon: 1, ok: 2 };
     const budgets = result.budgets

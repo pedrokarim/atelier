@@ -21,14 +21,6 @@ async function renderLibrary(root, ctx) {
         <div id="gmRows">${T.loading("Lecture de la bibliothèque…")}</div>
       </div>
     </section>
-    <section class="gm-section">
-      <div class="gm-section-head"><h2>Où Atelier cherche les jeux</h2><p id="gmSourcesLede"></p></div>
-      <div class="gm-set-list" id="gmSources"></div>
-    </section>
-    <section class="gm-section">
-      <div class="gm-section-head"><h2>Jaquettes et bannières</h2><p>Atelier essaie les sources dans cet ordre, et chaque image garde la première trouvée. Elles restent sur le disque : rien n’est retéléchargé.</p></div>
-      <div class="gm-set-list" id="gmArt"></div>
-    </section>
 `;
 
   /* --- Données --- */
@@ -43,8 +35,6 @@ async function renderLibrary(root, ctx) {
     ui.time = time || { games: {} };
     ui.settings = settings;
     drawList();
-    drawSources();
-    drawArt();
     drawScan();
     if (ui.open) {
       const typing = drawer.contains(document.activeElement) && document.activeElement.matches("input");
@@ -60,6 +50,7 @@ async function renderLibrary(root, ctx) {
     const saved = await ctx.request("entry.save", { entry });
     const index = ui.data.games.findIndex((game) => game.id === saved.id);
     if (index >= 0) ui.data.games[index] = { ...ui.data.games[index], ...saved, art: ui.data.games[index].art };
+    syncBudget(saved, ui.settings);
     return saved;
   }
 
@@ -186,144 +177,6 @@ async function renderLibrary(root, ctx) {
     reloading = setTimeout(() => load().catch(() => {}), 150);
   });
 
-  /* --- Sources --- */
-
-  function drawSources() {
-    const drives = (ui.data.drives || []).map((drive) => String(drive).replace(/\\$/, ""));
-    $("#gmSourcesLede").textContent = `Lu au démarrage, quand un disque est branché ou débranché, et sur demande. Disques lus${NB}: ${drives.join(", ") || "aucun"}. Un jeu trouvé deux fois n’apparaît qu’une fois.`;
-    const off = new Set(ui.settings.sourcesOff || []);
-    const sources = (ui.data.sources || []).map((source) => `
-      <label class="gm-set-row toggle">
-        <span class="gm-set-text"><span class="gm-set-title">${esc(source.name)}</span><span class="gm-set-desc" title="${esc(source.how)}">${esc(source.how || (off.has(source.id) ? "Coupée" : ""))}</span></span>
-        <span class="gm-set-control">${off.has(source.id) ? "" : `<span class="gm-tag">${source.found} trouvé${source.found > 1 ? "s" : ""}</span>`}
-          <input type="checkbox" data-source="${esc(source.id)}" ${off.has(source.id) ? "" : "checked"}><span class="track"><span class="thumb"></span></span></span>
-      </label>`).join("");
-    const folders = (ui.settings.folders || []).map((folder) => `
-      <div class="gm-set-row">
-        <span class="gm-set-text"><span class="gm-set-title">Dossier ajouté</span><span class="gm-set-desc" title="${esc(folder)}">${esc(folder)}</span></span>
-        <span class="gm-set-control"><button class="btn" type="button" data-unfolder="${esc(folder)}">Retirer</button></span>
-      </div>`).join("");
-    $("#gmSources").innerHTML = sources + folders + `
-      <div class="gm-set-row">
-        <span class="gm-set-text"><span class="gm-set-title">Ajouter un dossier</span><span class="gm-set-desc wrap">Atelier y reconnaît les jeux à leurs fichiers (Unity, Unreal, Godot…), sur deux niveaux de sous-dossiers.</span></span>
-        <span class="gm-set-control"><button class="btn" type="button" id="gmFolder">${T.icon("folder", 15)}Choisir un dossier</button></span>
-      </div>
-      <div class="gm-set-row">
-        <span class="gm-set-text"><span class="gm-set-title">Fiches retirées</span><span class="gm-set-desc wrap">Les jeux retirés de la bibliothèque ne reviennent pas à la recherche suivante.</span></span>
-        <span class="gm-set-control"><button class="btn" type="button" id="gmRemoved">Voir la liste</button></span>
-      </div>`;
-  }
-
-  $("#gmSources").addEventListener("change", async (event) => {
-    const box = event.target.closest("[data-source]");
-    if (!box) return;
-    const off = new Set(ui.settings.sourcesOff || []);
-    if (box.checked) off.delete(box.dataset.source);
-    else off.add(box.dataset.source);
-    try {
-      await saveSettings({ sourcesOff: [...off] });
-    } catch (error) {
-      box.checked = !box.checked;
-      T.toast(T.sentence(error.message || error), "error");
-    }
-  });
-  $("#gmSources").addEventListener("click", async (event) => {
-    const remove = event.target.closest("[data-unfolder]");
-    try {
-      if (remove) {
-        await saveSettings({ folders: (ui.settings.folders || []).filter((folder) => folder !== remove.dataset.unfolder) });
-        drawSources();
-      } else if (event.target.closest("#gmFolder")) {
-        const folder = await ctx.request("pick.folder");
-        if (folder && !(ui.settings.folders || []).includes(folder)) {
-          await saveSettings({ folders: [...(ui.settings.folders || []), folder] });
-          drawSources();
-        }
-      } else if (event.target.closest("#gmRemoved")) {
-        openRemoved();
-      }
-    } catch (error) {
-      T.toast(T.sentence(error.message || error), "error");
-    }
-  });
-
-  async function openRemoved() {
-    const list = await ctx.request("removed");
-    T.dialog({
-      title: "Fiches retirées",
-      subtitle: list.length ? "Rétablir une fiche la remet dans la bibliothèque, telle que la recherche la trouve." : "",
-      build(body, close) {
-        if (!list.length) {
-          body.innerHTML = '<p style="margin:0;color:var(--text-2)">Aucune fiche retirée.</p>';
-          return;
-        }
-        body.innerHTML = `<div class="gm-alts">${list.map((entry) => `
-          <div class="gm-alt"><div><b>${esc(entry.name)}</b><small>${esc(entry.source)}</small></div><button class="btn" type="button" data-restore="${esc(entry.id)}">Rétablir</button></div>`).join("")}</div>`;
-        body.addEventListener("click", async (event) => {
-          const button = event.target.closest("[data-restore]");
-          if (!button) return;
-          try {
-            await ctx.request("entry.reset", { id: button.dataset.restore });
-            button.closest(".gm-alt").remove();
-            if (!body.querySelector(".gm-alt")) close();
-          } catch (error) {
-            T.toast(T.sentence(error.message || error), "error");
-          }
-        });
-      },
-      actions: [{ label: "Fermer", ghost: true }],
-    });
-  }
-
-  /* --- Images --- */
-
-  const ART_TEXT = {
-    "steam-cache": "Steam garde les images des jeux installés dans appcache\\librarycache. Rien à télécharger.",
-    launcher: "HoYoPlay publie le fond, le logo et l’icône de chacun de ses jeux.",
-    "steam-store": "Pour tout jeu vendu sur Steam, même installé ailleurs : jaquette, bannière et logo. Sans compte ni clé.",
-    icon: "En dernier recours, l’icône du programme : la jaquette est composée à partir d’elle.",
-  };
-
-  function drawArt() {
-    const cache = ui.data.cache || {};
-    $("#gmArt").innerHTML = (ui.data.artSources || []).map((source, index) => `
-      <label class="gm-set-row toggle">
-        <span class="gm-order">${index + 1}</span>
-        <span class="gm-set-text"><span class="gm-set-title">${esc(source.name)}</span><span class="gm-set-desc wrap">${esc(ART_TEXT[source.id] || "")}</span></span>
-        <span class="gm-set-control"><input type="checkbox" data-art-source="${esc(source.id)}" ${source.enabled ? "checked" : ""}><span class="track"><span class="thumb"></span></span></span>
-      </label>`).join("") + `
-      <div class="gm-set-row">
-        <span class="gm-order">${T.icon("folder", 14)}</span>
-        <span class="gm-set-text"><span class="gm-set-title">Images gardées</span><span class="gm-set-desc" title="${esc(cache.path || "")}">${T.bytes(cache.bytes || 0)} pour ${cache.files || 0} image${cache.files > 1 ? "s" : ""}, dans ${esc(cache.path || "le dossier du module")}</span></span>
-        <span class="gm-set-control"><button class="btn" type="button" id="gmArtFolder">Ouvrir le dossier</button><button class="btn" type="button" id="gmArtAll">Tout rechercher à nouveau</button></span>
-      </div>`;
-  }
-
-  $("#gmArt").addEventListener("change", async (event) => {
-    const box = event.target.closest("[data-art-source]");
-    if (!box) return;
-    const off = new Set(ui.settings.artOff || []);
-    if (box.checked) off.delete(box.dataset.artSource);
-    else off.add(box.dataset.artSource);
-    try {
-      await saveSettings({ artOff: [...off] });
-    } catch (error) {
-      box.checked = !box.checked;
-      T.toast(T.sentence(error.message || error), "error");
-    }
-  });
-  $("#gmArt").addEventListener("click", async (event) => {
-    try {
-      if (event.target.closest("#gmArtFolder")) await ctx.request("art.folder");
-      if (event.target.closest("#gmArtAll")) {
-        await ctx.request("art.refresh.all");
-        T.toast("Atelier cherche à nouveau toutes les images. Celles choisies à la main restent.", "info");
-      }
-    } catch (error) {
-      T.toast(T.sentence(error.message || error), "error");
-    }
-  });
-
   /* --- Fiche d'un jeu --- */
 
   // Posés sur la page entière, hors de la zone qui défile.
@@ -409,14 +262,16 @@ async function renderLibrary(root, ctx) {
             <span class="gm-line-text">Compter le launcher dans le temps de jeu<small>Pour tous les jeux. Sinon, il compte à part.</small></span>
             <input type="checkbox" id="gmCountLauncher" ${ui.settings.countLauncher ? "checked" : ""}><span class="track"><span class="thumb"></span></span>
           </label>
+          ${budgetRowHtml()}
         </div>
 
         <div class="gm-d-sec">
           <h3>Raccourcis</h3>
           <label class="gm-line toggle">
-            <span class="gm-line-text">Favori<small>En tête de la bibliothèque</small></span>
+            <span class="gm-line-text">Favori<small>En tête de la bibliothèque et du lanceur</small></span>
             <input type="checkbox" id="gmFavorite" ${entry.favorite ? "checked" : ""}><span class="track"><span class="thumb"></span></span>
           </label>
+          ${hotkeyRowHtml()}
         </div>
       </div>
       <div class="gm-d-foot">
@@ -427,6 +282,7 @@ async function renderLibrary(root, ctx) {
         </span>
       </div>`;
     hydrate(drawer);
+    bindDrawerExtras(drawer, entry, { ctx, settings: ui.settings, save: saveEntry });
     drawer.querySelector(".gm-d-body").scrollTop = keepScroll;
     drawer.classList.add("open");
     drawer.setAttribute("aria-hidden", "false");
