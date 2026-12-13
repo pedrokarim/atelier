@@ -9,7 +9,7 @@
 //!   ou non. C'est la réponse à « depuis quand le jeu tourne-t-il ? ».
 
 mod config;
-mod probe;
+pub(crate) mod probe;
 mod report;
 mod store;
 mod tracker;

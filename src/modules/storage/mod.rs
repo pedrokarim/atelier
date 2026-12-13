@@ -14,7 +14,7 @@
 //! la fin. Une taille est toujours la place réellement occupée sur le disque.
 
 mod config;
-mod disks;
+pub(crate) mod disks;
 mod projects;
 mod spots;
 mod walk;

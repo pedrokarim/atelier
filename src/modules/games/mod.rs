@@ -1,0 +1,720 @@
+//! Module « Jeux » : la bibliothèque de tous les jeux du PC, et leur lancement.
+//!
+//! - **Détection** (`detect.rs`, `stores.rs`, `engines.rs`) : les
+//!   boutiques et launchers, ce que Windows a reconnu, et les jeux trouvés
+//!   à leur moteur sur tous les disques, externes compris.
+//! - **Bibliothèque** (`library.rs`) : ce que l'utilisateur a corrigé ou
+//!   ajouté, gardé à part et réappliqué après chaque détection.
+//! - **Lancement** (`launch.rs`) : le launcher d'abord, qui fait les mises
+//!   à jour ; le jeu direct sur demande.
+//! - **Images** (`art.rs`) : jaquettes, bannières, logos, icônes.
+//! - **Temps de jeu** : lu dans le module Temps d'écran, séparé entre le
+//!   launcher et le jeu.
+//!
+//! La détection tourne au démarrage, sur demande et quand un disque est
+//! branché ou débranché. Un jeu d'un disque débranché reste dans la
+//! bibliothèque, marqué hors ligne.
+
+mod art;
+mod config;
+mod detect;
+mod engines;
+mod launch;
+mod library;
+mod stores;
+
+use std::collections::{BTreeMap, HashSet};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+use anyhow::{Context as _, Result, anyhow};
+use serde_json::{Value, json};
+
+use self::art::ArtIndex;
+use self::config::{Config, Settings};
+use self::library::{Entry, Kind, Overrides};
+use super::{Module, ModuleContext};
+use crate::ipc::{HostSender, Responder};
+use crate::logging::log_line;
+
+pub const ID: &str = "games";
+
+/// Intervalle de surveillance des disques branchés.
+const DRIVE_POLL: Duration = Duration::from_secs(10);
+/// Délai avant la première détection : laisser l'application démarrer.
+const FIRST_SCAN_DELAY: Duration = Duration::from_secs(4);
+/// Attente maximale d'une réponse du module Temps d'écran.
+const SCREEN_TIME_TIMEOUT: Duration = Duration::from_secs(5);
+
+fn data_dir() -> Result<PathBuf> {
+    crate::paths::module_dir(ID)
+}
+
+fn now_ms() -> i64 {
+    chrono::Utc::now().timestamp_millis()
+}
+
+struct State {
+    config: Config,
+    overrides: Overrides,
+    /// Dernière détection, gardée sur le disque.
+    detected: Vec<Entry>,
+    reports: Vec<Value>,
+    art: ArtIndex,
+    /// Dernier lancement par Atelier, par fiche.
+    played: BTreeMap<String, i64>,
+    scanned_at: Option<i64>,
+}
+
+struct Shared {
+    state: Mutex<State>,
+    host: Mutex<Option<HostSender>>,
+    scanning: AtomicBool,
+    stopping: AtomicBool,
+    /// Fiches dont les images ont déjà été cherchées depuis le démarrage.
+    art_tried: Mutex<HashSet<String>>,
+    /// Bibliothèque fictive de l'audit, à la place de la détection.
+    demo: Option<Demo>,
+}
+
+/// Relevé fictif de l'audit de mise en page (`demo.json`) : des fiches, les
+/// sources et les temps de jeu, lus à la place de la détection et du module
+/// Temps d'écran. Rien n'est lancé ni téléchargé.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
+#[serde(default)]
+struct Demo {
+    games: Vec<Entry>,
+    sources: Vec<Value>,
+    time: Value,
+    played: BTreeMap<String, i64>,
+}
+
+fn load_demo() -> Option<Demo> {
+    let demo: Demo = read_json("demo.json")?;
+    log_line!("module Jeux en mode démonstration");
+    Some(demo)
+}
+
+pub struct Games {
+    shared: Arc<Shared>,
+}
+
+impl Games {
+    pub fn new() -> Self {
+        Self {
+            shared: Arc::new(Shared {
+                state: Mutex::new(State {
+                    config: Config::load(),
+                    overrides: Overrides::load(),
+                    detected: read_json("detected.json").unwrap_or_default(),
+                    reports: Vec::new(),
+                    art: art::load_index(),
+                    played: read_json("played.json").unwrap_or_default(),
+                    scanned_at: None,
+                }),
+                host: Mutex::new(None),
+                scanning: AtomicBool::new(false),
+                stopping: AtomicBool::new(false),
+                art_tried: Mutex::new(HashSet::new()),
+                demo: load_demo(),
+            }),
+        }
+    }
+}
+
+impl Default for Games {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+fn read_json<T: serde::de::DeserializeOwned>(file: &str) -> Option<T> {
+    let text = std::fs::read_to_string(data_dir().ok()?.join(file)).ok()?;
+    serde_json::from_str(&text).ok()
+}
+
+fn write_json<T: serde::Serialize>(file: &str, value: &T) -> Result<()> {
+    crate::paths::write_atomic(&data_dir()?.join(file), &serde_json::to_vec_pretty(value)?)
+}
+
+impl Shared {
+    fn broadcast(&self, event: &str, payload: Value) {
+        if let Some(host) = self.host.lock().unwrap().as_ref() {
+            host.broadcast(event, payload);
+        }
+    }
+
+    /// La liste affichée : détection, images, corrections de l'utilisateur.
+    fn library(&self) -> Vec<Entry> {
+        let state = self.state.lock().unwrap();
+        let detected: Vec<Entry> = state
+            .detected
+            .iter()
+            .cloned()
+            .map(|mut entry| {
+                if let Some(found) = state.art.get(&entry.id) {
+                    entry.art = found.clone();
+                }
+                entry
+            })
+            .collect();
+        let mut list = library::merge(detected, &state.overrides);
+        for entry in list.iter_mut().filter(|entry| entry.source == "custom") {
+            if let Some(found) = state.art.get(&entry.id) {
+                let mut art = found.clone();
+                // Une image choisie à la main passe devant.
+                for (slot, chosen) in [
+                    (&mut art.cover, &entry.art.cover),
+                    (&mut art.hero, &entry.art.hero),
+                    (&mut art.logo, &entry.art.logo),
+                    (&mut art.icon, &entry.art.icon),
+                ] {
+                    if chosen.is_some() {
+                        slot.clone_from(chosen);
+                    }
+                }
+                entry.art = art;
+            }
+        }
+        list
+    }
+}
+
+/// Lance une détection sur son propre fil, sauf s'il y en a déjà une.
+fn start_scan(shared: &Arc<Shared>) -> bool {
+    if shared.scanning.swap(true, Ordering::SeqCst) {
+        return false;
+    }
+    if let Some(demo) = &shared.demo {
+        let mut state = shared.state.lock().unwrap();
+        state.detected = demo.games.clone();
+        state.reports = demo.sources.clone();
+        state.played = demo.played.clone();
+        state.scanned_at = Some(now_ms());
+        drop(state);
+        shared.scanning.store(false, Ordering::SeqCst);
+        shared.broadcast("games.changed", json!({ "reason": "scan" }));
+        return true;
+    }
+    shared.broadcast("games.scanning", json!({ "scanning": true }));
+    let shared = shared.clone();
+    std::thread::spawn(move || {
+        let started = std::time::Instant::now();
+        let settings = shared.state.lock().unwrap().config.settings.clone();
+        let (found, reports) = detect::scan(&settings);
+        let count = found.len();
+        {
+            let mut state = shared.state.lock().unwrap();
+            let kept = keep_offline(&state.detected, found);
+            state.detected = kept;
+            state.reports = reports.iter().map(|report| json!(report)).collect();
+            state.scanned_at = Some(now_ms());
+            if let Err(error) = write_json("detected.json", &state.detected) {
+                log_line!("jeux détectés non enregistrés : {error:#}");
+            }
+        }
+        log_line!(
+            "jeux : {count} trouvés en {} ms",
+            started.elapsed().as_millis()
+        );
+        shared.scanning.store(false, Ordering::SeqCst);
+        shared.broadcast("games.changed", json!({ "reason": "scan" }));
+        fetch_art(&shared);
+    });
+    true
+}
+
+/// Garde les jeux de la détection précédente dont le disque est débranché.
+fn keep_offline(previous: &[Entry], mut found: Vec<Entry>) -> Vec<Entry> {
+    let present: Vec<String> = detect::drives()
+        .iter()
+        .map(|drive| drive.to_string_lossy().to_lowercase())
+        .collect();
+    for old in previous {
+        if found.iter().any(|entry| entry.id == old.id) {
+            continue;
+        }
+        let Some(folder) = detect::game_folder(old) else {
+            continue;
+        };
+        let drive: String = folder.chars().take(3).collect();
+        if drive.ends_with(":\\") && !present.contains(&drive) {
+            let mut kept = old.clone();
+            kept.offline = true;
+            kept.installed = false;
+            found.push(kept);
+        }
+    }
+    found
+}
+
+/// Cherche les images des fiches qui n'en ont pas, une fois par démarrage.
+fn fetch_art(shared: &Arc<Shared>) {
+    let entries = shared.library();
+    let settings = shared.state.lock().unwrap().config.settings.clone();
+    let mut hoyo = None;
+    let mut changed = 0;
+    for entry in entries {
+        if shared.stopping.load(Ordering::Relaxed) {
+            return;
+        }
+        let known = shared.state.lock().unwrap().art.get(&entry.id).cloned();
+        if !art::incomplete(known.as_ref())
+            || !shared.art_tried.lock().unwrap().insert(entry.id.clone())
+        {
+            continue;
+        }
+        let found = art::fetch(&entry, known.as_ref(), &settings, &mut hoyo);
+        if Some(&found) == known.as_ref() {
+            continue;
+        }
+        {
+            let mut state = shared.state.lock().unwrap();
+            state.art.insert(entry.id.clone(), found);
+            if let Err(error) = art::save_index(&state.art) {
+                log_line!("index des images non enregistré : {error:#}");
+            }
+        }
+        changed += 1;
+        if changed % 4 == 0 {
+            shared.broadcast("games.changed", json!({ "reason": "art" }));
+        }
+    }
+    if changed % 4 != 0 {
+        shared.broadcast("games.changed", json!({ "reason": "art" }));
+    }
+}
+
+/// Surveille les disques : un disque branché ou débranché relance la
+/// détection.
+fn watch_drives(shared: Arc<Shared>) {
+    if shared.demo.is_some() {
+        start_scan(&shared);
+        return;
+    }
+    std::thread::sleep(FIRST_SCAN_DELAY);
+    start_scan(&shared);
+    let mut known = detect::drives();
+    while !shared.stopping.load(Ordering::Relaxed) {
+        std::thread::sleep(DRIVE_POLL);
+        let now = detect::drives();
+        if now != known {
+            log_line!("jeux : disques modifiés, nouvelle détection");
+            known = now;
+            start_scan(&shared);
+        }
+    }
+}
+
+fn string_param(params: &Value, key: &str) -> Result<String> {
+    params
+        .get(key)
+        .and_then(Value::as_str)
+        .map(str::to_string)
+        .ok_or_else(|| anyhow!("paramètre {key} manquant"))
+}
+
+fn find(shared: &Shared, id: &str) -> Result<Entry> {
+    shared
+        .library()
+        .into_iter()
+        .find(|entry| entry.id == id)
+        .ok_or_else(|| anyhow!("jeu inconnu : {id}"))
+}
+
+fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> {
+    match method {
+        "library" => {
+            let games = shared.library();
+            let state = shared.state.lock().unwrap();
+            Ok(json!({
+                "games": games,
+                "played": state.played,
+                "sources": state.reports,
+                "artSources": art::ART_SOURCES.iter().map(|(id, name)| json!({
+                    "id": id,
+                    "name": name,
+                    "enabled": state.config.settings.art_on(id),
+                })).collect::<Vec<_>>(),
+                "scanning": shared.scanning.load(Ordering::SeqCst),
+                "scannedAt": state.scanned_at,
+                "drives": detect::drives(),
+                "cache": art::cache_summary(),
+                "demo": shared.demo.is_some(),
+            }))
+        }
+
+        "scan" => Ok(json!({ "started": start_scan(shared) })),
+
+        "launch" => {
+            let id = string_param(&params, "id")?;
+            let entry = find(shared, &id)?;
+            if entry.offline {
+                return Err(anyhow!("{} est sur un disque débranché", entry.name));
+            }
+            let direct = params
+                .get("direct")
+                .and_then(Value::as_bool)
+                .unwrap_or(false);
+            let alt = params
+                .get("alt")
+                .and_then(Value::as_u64)
+                .map(|index| index as usize);
+            let target = launch::target(&entry, direct, alt)?;
+            if shared.demo.is_none() {
+                launch::run(&target)?;
+            }
+            log_line!("jeux : {} lancé ({})", entry.name, target.via);
+            let mut state = shared.state.lock().unwrap();
+            state.played.insert(id, now_ms());
+            write_json("played.json", &state.played)?;
+            Ok(json!({ "via": target.via }))
+        }
+
+        "entry.save" => {
+            let mut entry: Entry =
+                serde_json::from_value(params.get("entry").cloned().unwrap_or(Value::Null))
+                    .context("fiche invalide")?;
+            entry.name = entry.name.trim().to_string();
+            // Les images trouvées en ligne restent dans l'index, qui suit
+            // leurs mises à jour ; seules celles choisies à la main sont
+            // gardées avec la fiche.
+            if entry.art.source != art::CHOSEN {
+                entry.art = library::Art::default();
+            }
+            if entry.name.is_empty() {
+                return Err(anyhow!("la fiche n’a pas de nom"));
+            }
+            let mut state = shared.state.lock().unwrap();
+            if entry.id.is_empty() {
+                entry.source = "custom".into();
+                entry.installed = true;
+                let base = format!("custom-{}", library::slug(&entry.name));
+                let mut id = base.clone();
+                let mut index = 2;
+                while state.overrides.entries.contains_key(&id)
+                    || state.detected.iter().any(|found| found.id == id)
+                {
+                    id = format!("{base}-{index}");
+                    index += 1;
+                }
+                entry.id = id;
+            }
+            if entry.source == "custom"
+                && entry.kind == Kind::Link
+                && entry
+                    .direct
+                    .as_deref()
+                    .is_none_or(|link| link.trim().is_empty())
+            {
+                return Err(anyhow!("le lien est vide"));
+            }
+            state
+                .overrides
+                .removed
+                .retain(|removed| removed != &entry.id);
+            state
+                .overrides
+                .entries
+                .insert(entry.id.clone(), entry.clone());
+            state.overrides.save()?;
+            drop(state);
+            shared.broadcast("games.changed", json!({ "reason": "edit" }));
+            Ok(json!(entry))
+        }
+
+        "entry.remove" => {
+            let id = string_param(&params, "id")?;
+            let mut state = shared.state.lock().unwrap();
+            let custom = state
+                .overrides
+                .entries
+                .get(&id)
+                .is_some_and(|entry| entry.source == "custom");
+            state.overrides.entries.remove(&id);
+            if !custom && !state.overrides.removed.contains(&id) {
+                state.overrides.removed.push(id);
+            }
+            state.overrides.save()?;
+            drop(state);
+            shared.broadcast("games.changed", json!({ "reason": "edit" }));
+            Ok(json!({ "removed": true }))
+        }
+
+        // Annule les corrections d'une fiche détectée, ou fait revenir une
+        // fiche retirée.
+        "entry.reset" => {
+            let id = string_param(&params, "id")?;
+            let mut state = shared.state.lock().unwrap();
+            if state
+                .overrides
+                .entries
+                .get(&id)
+                .is_some_and(|entry| entry.source == "custom")
+            {
+                return Err(anyhow!(
+                    "une entrée ajoutée se retire, elle ne se rétablit pas"
+                ));
+            }
+            state.overrides.entries.remove(&id);
+            state.overrides.removed.retain(|removed| removed != &id);
+            state.overrides.save()?;
+            drop(state);
+            shared.broadcast("games.changed", json!({ "reason": "edit" }));
+            Ok(json!({ "reset": true }))
+        }
+
+        "removed" => {
+            let state = shared.state.lock().unwrap();
+            let list: Vec<Value> = state
+                .detected
+                .iter()
+                .filter(|entry| state.overrides.removed.contains(&entry.id))
+                .map(|entry| json!({ "id": entry.id, "name": entry.name, "source": entry.source }))
+                .collect();
+            Ok(json!(list))
+        }
+
+        "art.image" => Ok(json!(art::data_url(&string_param(&params, "file")?)?)),
+
+        "art.import" => {
+            let id = string_param(&params, "id")?;
+            let slot = string_param(&params, "slot")?;
+            let path = string_param(&params, "path")?;
+            let mut entry = find(shared, &id)?;
+            let file = art::import(Path::new(&path), &id, &slot)?;
+            match slot.as_str() {
+                "cover" => entry.art.cover = Some(file),
+                "hero" => entry.art.hero = Some(file),
+                "logo" => entry.art.logo = Some(file),
+                "icon" => entry.art.icon = Some(file),
+                _ => return Err(anyhow!("emplacement inconnu : {slot}")),
+            }
+            entry.art.source = art::CHOSEN.into();
+            let mut state = shared.state.lock().unwrap();
+            state.art.insert(id.clone(), entry.art.clone());
+            art::save_index(&state.art)?;
+            if let Some(edited) = state.overrides.entries.get_mut(&id) {
+                edited.art = entry.art.clone();
+                state.overrides.save()?;
+            }
+            drop(state);
+            shared.broadcast("games.changed", json!({ "reason": "art" }));
+            Ok(json!(entry.art))
+        }
+
+        "art.refresh" => {
+            let id = string_param(&params, "id")?;
+            {
+                let mut state = shared.state.lock().unwrap();
+                state.art.remove(&id);
+                art::save_index(&state.art)?;
+            }
+            shared.art_tried.lock().unwrap().remove(&id);
+            let shared = shared.clone();
+            std::thread::spawn(move || fetch_art(&shared));
+            Ok(json!({ "started": true }))
+        }
+
+        // Toutes les images cherchées à nouveau ; celles choisies à la main restent.
+        "art.refresh.all" => {
+            {
+                let mut state = shared.state.lock().unwrap();
+                state.art.retain(|_, art| art.source == art::CHOSEN);
+                art::save_index(&state.art)?;
+            }
+            shared.art_tried.lock().unwrap().clear();
+            let shared = shared.clone();
+            std::thread::spawn(move || fetch_art(&shared));
+            Ok(json!({ "started": true }))
+        }
+
+        "art.folder" => {
+            crate::shell::open(&art::images_dir()?)?;
+            Ok(json!({ "opened": true }))
+        }
+
+        // Sélecteurs de Windows : un programme, une image ou un dossier.
+        "pick.file" => {
+            let kind = params
+                .get("kind")
+                .and_then(Value::as_str)
+                .unwrap_or("program");
+            let (title, filter) = if kind == "image" {
+                (
+                    "Choisir une image",
+                    crate::dialogs::Filter {
+                        label: "Images",
+                        patterns: "*.png;*.jpg;*.jpeg;*.webp;*.gif;*.ico",
+                    },
+                )
+            } else {
+                (
+                    "Choisir un programme",
+                    crate::dialogs::Filter {
+                        label: "Programmes et raccourcis",
+                        patterns: "*.exe;*.lnk;*.url;*.bat;*.cmd",
+                    },
+                )
+            };
+            Ok(json!(crate::dialogs::open_file(title, &[filter])))
+        }
+
+        "pick.folder" => Ok(json!(crate::dialogs::pick_folder(
+            "Choisir un dossier où chercher des jeux"
+        ))),
+
+        "time" => match &shared.demo {
+            Some(demo) => Ok(demo.time.clone()),
+            None => time(shared, &params),
+        },
+
+        "settings" => Ok(json!(shared.state.lock().unwrap().config.settings)),
+
+        "settings.save" => {
+            let settings: Settings =
+                serde_json::from_value(params.get("settings").cloned().unwrap_or(Value::Null))
+                    .context("réglages invalides")?;
+            let mut state = shared.state.lock().unwrap();
+            let rescan = settings.sources_off != state.config.settings.sources_off
+                || settings.folders != state.config.settings.folders;
+            state.config.settings = settings.clamp();
+            state.config.save()?;
+            let saved = state.config.settings.clone();
+            drop(state);
+            if rescan {
+                start_scan(shared);
+            }
+            shared.broadcast("games.settings", json!(saved));
+            Ok(json!(saved))
+        }
+
+        _ => Err(anyhow!("méthode inconnue : {method}")),
+    }
+}
+
+/// Temps de jeu par fiche, aujourd'hui et sur les `days` derniers jours,
+/// séparé entre le jeu et son launcher. Lu dans le module Temps d'écran ;
+/// sans lui, tout vaut zéro.
+fn time(shared: &Shared, params: &Value) -> Result<Value> {
+    let days = params
+        .get("days")
+        .and_then(Value::as_i64)
+        .unwrap_or(7)
+        .clamp(1, 366);
+    let today = screen_time_apps(1);
+    let period = screen_time_apps(days);
+    let available = today.is_some();
+    let (today, period) = (today.unwrap_or_default(), period.unwrap_or_default());
+    let count_launcher = shared.state.lock().unwrap().config.settings.count_launcher;
+
+    let mut result = serde_json::Map::new();
+    for entry in shared.library() {
+        let sum = |apps: &[(String, u64)], rules: &[String]| -> u64 {
+            apps.iter()
+                .filter(|(key, _)| rules.iter().any(|rule| library::track_matches(rule, key)))
+                .map(|(_, active)| active)
+                .sum()
+        };
+        let game_today = sum(&today, &entry.track_game);
+        let launcher_today = sum(&today, &entry.track_launcher);
+        let game_period = sum(&period, &entry.track_game);
+        let launcher_period = sum(&period, &entry.track_launcher);
+        if game_period + launcher_period == 0 {
+            continue;
+        }
+        let total = |game: u64, launcher: u64| {
+            if count_launcher {
+                game + launcher
+            } else {
+                game
+            }
+        };
+        result.insert(
+            entry.id.clone(),
+            json!({
+                "today": { "game": game_today, "launcher": launcher_today, "total": total(game_today, launcher_today) },
+                "period": { "game": game_period, "launcher": launcher_period, "total": total(game_period, launcher_period) },
+            }),
+        );
+    }
+    Ok(json!({ "available": available, "days": days, "games": result }))
+}
+
+/// (clé, secondes au premier plan) de chaque application sur la période.
+fn screen_time_apps(days: i64) -> Option<Vec<(String, u64)>> {
+    let module = crate::app::modules()
+        .iter()
+        .find(|module| module.id() == super::screen_time::ID)?
+        .clone();
+    let (responder, answer) = Responder::channel();
+    module.handle("range", json!({ "days": days }), responder);
+    let range = answer.recv_timeout(SCREEN_TIME_TIMEOUT).ok()?.ok()?;
+    Some(
+        range["apps"]
+            .as_array()?
+            .iter()
+            .filter_map(|app| {
+                Some((
+                    app["key"].as_str()?.to_string(),
+                    app["active"].as_u64().unwrap_or(0),
+                ))
+            })
+            .collect(),
+    )
+}
+
+impl Module for Games {
+    fn id(&self) -> &'static str {
+        ID
+    }
+
+    fn script(&self) -> &'static str {
+        include_str!("../../../ui/modules/games.js")
+    }
+
+    fn start(&self, context: ModuleContext) {
+        *self.shared.host.lock().unwrap() = Some(context.host);
+        let shared = self.shared.clone();
+        std::thread::spawn(move || watch_drives(shared));
+    }
+
+    fn handle(&self, method: &str, params: Value, reply: Responder) {
+        // Une détection ou un téléchargement peut durer : hors du fil de
+        // l'interface.
+        let shared = self.shared.clone();
+        let method = method.to_string();
+        std::thread::spawn(move || reply.result(dispatch(&shared, &method, params)));
+    }
+
+    fn stop(&self) {
+        self.shared.stopping.store(true, Ordering::Relaxed);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn games_on_an_unplugged_drive_stay_in_the_library() {
+        let unplugged = Entry {
+            id: "folder-x".into(),
+            name: "X".into(),
+            installed: true,
+            track_game: vec![r"Q:\Jeux\X\*".into()],
+            ..Entry::default()
+        };
+        let plugged = Entry {
+            id: "folder-y".into(),
+            track_game: vec![r"C:\Jeux\Y\*".into()],
+            ..Entry::default()
+        };
+        let kept = keep_offline(&[unplugged, plugged], Vec::new());
+        assert_eq!(kept.len(), 1, "un jeu disparu d'un disque présent part");
+        assert!(kept[0].offline);
+        assert!(!kept[0].installed);
+    }
+}

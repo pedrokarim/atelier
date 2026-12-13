@@ -17,7 +17,7 @@ CONCEPTS = [
     "check", "x", "chevronLeft", "chevronRight", "external", "layers", "file", "power", "download",
     "pause", "play", "eyeOff", "eye", "info", "alert", "ban", "send", "monitor", "arrowUp", "arrowDown",
     "arrowRight", "minus", "gauge", "cpu", "memory", "move", "keyboard", "refresh", "languages",
-    "clipboard", "hardDrive", "palette", "sidebar", "sparkles",
+    "clipboard", "hardDrive", "palette", "sidebar", "sparkles", "gamepad", "star", "bolt", "image", "link",
 ]
 
 # id du jeu dans Atelier → paquet Iconify et présentation.
@@ -88,4 +88,9 @@ NAMES = {
     "palette": (["pallete-2", "palette"], "palette", "palette", ["paint-board", "colors"]),
     "sidebar": ("sidebar-minimalistic", "panel-left", "sidebar-simple", "sidebar-left"),
     "sparkles": (["magic-stick-3", "stars-minimalistic"], "sparkles", "sparkle", ["sparkles", "ai-magic"]),
+    "gamepad": (["gamepad", "gamepad-minimalistic"], "gamepad-2", "game-controller", ["game-controller-03", "game-controller-01"]),
+    "star": ("star", "star", "star", "star"),
+    "bolt": (["bolt", "bolt-circle"], "zap", "lightning", ["flash", "zap"]),
+    "image": (["gallery", "gallery-minimalistic"], "image", "image", ["image-01", "image-02"]),
+    "link": (["link", "link-minimalistic"], "link", "link", ["link-01", "link-02"]),
 }

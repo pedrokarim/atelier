@@ -31,9 +31,7 @@ use anyhow::{Context as _, Result, anyhow};
 use serde::Serialize;
 use serde_json::{Value, json};
 use windows::Win32::System::Diagnostics::Debug::MessageBeep;
-use windows::Win32::UI::Controls::Dialogs::{GetOpenFileNameW, OFN_FILEMUSTEXIST, OPENFILENAMEW};
 use windows::Win32::UI::WindowsAndMessaging::MB_OK;
-use windows::core::{PCWSTR, PWSTR};
 
 use self::config::{Config, LaunchMode};
 use self::hotkey::Hotkey;
@@ -323,28 +321,13 @@ fn initial_config() -> Config {
 
 /// Sélecteur de fichier pour le chemin du navigateur.
 fn browse_for_browser() -> Option<String> {
-    let mut buffer = [0u16; 520];
-    let filter: Vec<u16> = "Exécutables\0*.exe\0Tous les fichiers\0*.*\0\0"
-        .encode_utf16()
-        .collect();
-    let title = crate::to_wide("Choisir le navigateur");
-
-    let mut options = OPENFILENAMEW {
-        lStructSize: size_of::<OPENFILENAMEW>() as u32,
-        lpstrFilter: PCWSTR(filter.as_ptr()),
-        lpstrFile: PWSTR(buffer.as_mut_ptr()),
-        nMaxFile: buffer.len() as u32,
-        lpstrTitle: PCWSTR(title.as_ptr()),
-        Flags: OFN_FILEMUSTEXIST,
-        ..Default::default()
-    };
-
-    if !unsafe { GetOpenFileNameW(&mut options) }.as_bool() {
-        return None;
-    }
-
-    let end = buffer.iter().position(|value| *value == 0).unwrap_or(0);
-    Some(String::from_utf16_lossy(&buffer[..end]))
+    crate::dialogs::open_file(
+        "Choisir le navigateur",
+        &[crate::dialogs::Filter {
+            label: "Exécutables",
+            patterns: "*.exe",
+        }],
+    )
 }
 
 /// Remplace la combinaison d'un raccourci. Refusée, l'ancienne reste en place

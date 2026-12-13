@@ -690,6 +690,69 @@ def _layout(scenario: str) -> dict:
     return {"board": [], "desktop": desktop, "desktop_hidden": False, "initialized": False}
 
 
+GAME_SOURCES = [
+    ("steam", "Steam"), ("epic", "Epic Games"), ("hoyoplay", "HoYoPlay"), ("known", "Launchers de jeux"),
+    ("xbox", "Microsoft Store et Xbox"), ("windows", "Jeux reconnus par Windows"), ("engines", "Dossiers des disques"),
+]
+
+
+def _game(index: int, name: str, launcher: str | None, *, kind: str = "game", favorite: bool = False,
+          offline: bool = False, alts: int = 0) -> dict:
+    folder = "C:\\Audit\\Jeux\\" + name
+    entry = {
+        "id": f"audit-{index:02d}", "name": name, "kind": kind, "source": "known", "installed": True,
+        "offline": offline, "favorite": favorite, "click": "launcher",
+        "direct": folder + "\\" + name.split(" ")[0] + ".exe",
+        "trackGame": [folder + "\\*"], "trackLauncher": [],
+        "altLaunchers": [{"name": f"Outil {n + 1}", "path": "C:\\Audit\\outil.exe", "args": "--mode test"} for n in range(alts)],
+    }
+    if launcher:
+        entry.update({
+            "launcher": "own", "launcherName": launcher,
+            "launcherPath": "C:\\Audit\\Launchers\\" + launcher + "\\launcher.exe",
+            "trackLauncher": ["launcher.exe"],
+        })
+    return entry
+
+
+def _games(scenario: str) -> dict:
+    """Bibliothèque fictive du module Jeux : rien n'est détecté ni lancé."""
+    if scenario == "vide":
+        return {"games": [], "sources": [
+            {"id": key, "name": name, "how": "Aucun dossier trouvé", "found": 0, "enabled": True}
+            for key, name in GAME_SOURCES
+        ]}
+    names = [
+        ("Jeu de rôle", "Launcher maison", True), ("Jeu d'aventure", "Boutique de jeux", True),
+        ("Jeu de course", None, False), ("Jeu de stratégie", "Boutique de jeux", False),
+        ("Logiciel de dessin", None, False),
+    ]
+    if scenario == "extreme":
+        names = [
+            ("Un jeu au nom particulièrement long pour éprouver la troncature des lignes", "Launcher au nom lui aussi beaucoup trop long pour sa colonne", True),
+            ("JeuSansEspacesNiTiretsPourTesterLaCoupureDesMotsDansLaListeEtLaFiche", None, True),
+        ] + [(f"Jeu numéro {index:02d}", "Boutique de jeux" if index % 3 else None, index % 7 == 0) for index in range(1, 40)]
+    games = []
+    for index, (name, launcher, favorite) in enumerate(names):
+        kind = "app" if name.startswith("Logiciel") else "game"
+        games.append(_game(index, name, launcher, kind=kind, favorite=favorite,
+                           offline=scenario == "extreme" and index == 3, alts=2 if index == 0 else 0))
+    now_ms = int(datetime.now().timestamp() * 1000)
+    played = {game["id"]: now_ms - index * 7_200_000 * 13 for index, game in enumerate(games[:6])}
+    time = {"available": True, "days": 7, "games": {
+        game["id"]: {
+            "today": {"game": 3_000 + index * 600, "launcher": 300, "total": 3_300 + index * 600},
+            "period": {"game": 40_000 - index * 3_000, "launcher": 2_400, "total": 42_400 - index * 3_000},
+        } for index, game in enumerate(games[:8])
+    }}
+    sources = [
+        {"id": key, "name": name, "how": ("C:\\Audit\\" + "dossier très long de démonstration\\" * (4 if scenario == "extreme" else 1)) + key,
+         "found": index * 2, "enabled": True}
+        for index, (key, name) in enumerate(GAME_SOURCES)
+    ]
+    return {"games": games, "sources": sources, "time": time, "played": played}
+
+
 def prepare(scenario: str, data_dir: Path) -> None:
     """Écrit les données du scénario dans `data_dir` (vidé au préalable)."""
     module = data_dir / "modules" / "screen-time"
@@ -704,6 +767,9 @@ def prepare(scenario: str, data_dir: Path) -> None:
     performance = data_dir / "modules" / "performance"
     performance.mkdir(parents=True, exist_ok=True)
     (performance / "demo.json").write_text(json.dumps(_performance(scenario)), encoding="utf-8")
+    games = data_dir / "modules" / "games"
+    games.mkdir(parents=True, exist_ok=True)
+    (games / "demo.json").write_text(json.dumps(_games(scenario)), encoding="utf-8")
 
     if scenario == "vide":
         return

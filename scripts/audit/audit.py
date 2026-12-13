@@ -54,7 +54,7 @@ BASE_PORT = 9333
 SCENARIOS = ["vide", "demo", "extreme"]
 DEFAULT_SCENARIOS = ["extreme", "vide"]
 THEMES = ["sombre", "clair"]
-MODULES = ["core", "screen-time", "system", "performance", "storage", "speech"]
+MODULES = ["core", "screen-time", "system", "performance", "storage", "speech", "games"]
 # Largeur minimale de la fenêtre principale : 860 pixels logiques. Au-delà de
 # 1440, le contenu ne s'élargit plus (1240 px au plus).
 WIDTHS = list(range(860, 1441, 40))
@@ -83,6 +83,7 @@ def routes(scenario: str) -> list[str]:
         "storage/overview?view=folders",
         "speech/read",
         "speech/read?section=settings",
+        "games/library",
         "settings",
     ]
     folder = scenarios.deep_folder(scenario)
@@ -105,6 +106,9 @@ DIALOGS = [
     ("storage/overview?view=projects", "[data-menu]", "menu d'un projet"),
     ("storage/overview?view=folders", "#other", "analyse d'un autre dossier"),
     ("speech/read", "#chooseApp", "applications installées dans Edge"),
+    ("games/library", "#gmAdd", "ajout à la bibliothèque"),
+    ("games/library", ".gm-row .gm-name", "fiche d'un jeu"),
+    ("games/library", "#gmRemoved", "fiches retirées"),
 ]
 
 

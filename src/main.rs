@@ -9,6 +9,7 @@
 mod app;
 mod appearance;
 mod autostart;
+mod dialogs;
 mod http;
 mod install;
 mod ipc;
