@@ -17,7 +17,10 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
   RPG Maker). Un jeu se lance par son launcher ou directement, compte son
   temps de jeu à partir du Temps d'écran, et reçoit sa jaquette du cache de
   Steam, de HoYoPlay ou du magasin Steam. Un jeu installé sur un disque
-  débranché reste dans la liste, marqué comme tel.
+  débranché reste dans la liste, marqué comme tel. Le module n'a encore que
+  la page Bibliothèque : le lanceur plein écran (Ctrl + Alt + G), les
+  widgets Jeux, Média et Île et le choix de leur apparence viennent dans la
+  version suivante.
 
 ### Modifié
 
