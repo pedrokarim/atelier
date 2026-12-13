@@ -30,7 +30,7 @@
 
 Atelier reste dans la zone de notification. Chaque module apporte ses pages et
 ses widgets, qu'on pose sur l'accueil ou qu'on épingle sur le bureau. C'est un
-seul exécutable d'environ 3,4 Mo, et aucune mesure n'est envoyée
+seul exécutable d'environ 3,6 Mo, et aucune mesure n'est envoyée
 ([ce qui sort de l'ordinateur](docs/usage.md#ce-qui-sort-de-lordinateur)).
 
 | Module | Ce qu'il fait |
@@ -40,6 +40,7 @@ seul exécutable d'environ 3,4 Mo, et aucune mesure n'est envoyée
 | [Performances](src/modules/performance/README.md) | Ce qui freine un jeu : carte graphique bridée, chaleur, ping, écran mal réglé |
 | [Stockage](src/modules/storage/README.md) | Ce qui remplit le disque, et ce qui se vide sans rien perdre |
 | [Synthèse vocale](src/modules/speech/README.md) | Un raccourci qui fait lire le presse-papiers à voix haute |
+| [Jeux](src/modules/games/README.md) | Les jeux du PC, quel que soit leur launcher, avec leur temps de jeu et leur jaquette |
 | [Assistant](src/modules/assistant/README.md) | Piloter Atelier en langage courant, par Claude ou Codex ; désactivé tant qu'on ne l'allume pas |
 
 ## Installation

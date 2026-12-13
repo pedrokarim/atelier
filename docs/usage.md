@@ -72,6 +72,7 @@ Aucune mesure, aucun historique n'est envoyé. Seuls sortent :
 - la vérification des mises à jour, une lecture de la page des versions sur GitHub, qui se coupe dans les Réglages ;
 - à la demande, le texte confié à la synthèse vocale, et sa traduction ;
 - le ping du module Performances, quand on lui donne un serveur à viser (par défaut, il vise la box et reste sur le réseau local) ;
+- la recherche des jaquettes du module Jeux sur le magasin Steam, par le nom du jeu, quand ni le cache de Steam ni HoYoPlay n'en ont une ;
 - les messages à l'assistant, s'il est activé : la conversation et ce dont il a besoin pour répondre (noms d'applications, durées, processus) partent au service choisi, Claude ou Codex. Désactivé, il n'envoie rien.
 
 ## Mises à jour

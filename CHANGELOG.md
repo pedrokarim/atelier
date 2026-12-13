@@ -6,6 +6,38 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.6.0] - 2026-12-13
+
+### Ajouté
+
+- Module Jeux : la bibliothèque des jeux et logiciels du PC, trouvés dans
+  Steam, Epic Games, GOG, Ubisoft Connect, Rockstar, Riot, Amazon Games,
+  HoYoPlay et le Microsoft Store, dans une table de launchers connus, et sur
+  les disques par le moteur du jeu (Unity, Unreal, Godot, GameMaker, Ren'Py,
+  RPG Maker). Un jeu se lance par son launcher ou directement, compte son
+  temps de jeu à partir du Temps d'écran, et reçoit sa jaquette du cache de
+  Steam, de HoYoPlay ou du magasin Steam. Un jeu installé sur un disque
+  débranché reste dans la liste, marqué comme tel.
+
+### Modifié
+
+- Les notifications du bureau ont l'allure des toasts de la fenêtre
+  principale : posées en bas à droite dans une fenêtre transparente, elles
+  s'empilent, se déplient au survol et gardent leurs boutons.
+- Pour les contributeurs : l'interface est rangée en fichiers courts. Chaque
+  module a son dossier `ui/modules/<id>/`, avec ses styles dans des `.css` ;
+  le noyau est dans `ui/core/`, la fenêtre principale dans `ui/shell/`.
+  `cargo test` refuse un fichier de plus de 400 lignes et un fichier de
+  module oublié dans `script()` ou `style()`. La règle des numéros de
+  version est écrite dans le guide de contribution.
+
+### Corrigé
+
+- La pile de toasts ne monte et ne redescend plus en boucle quand la souris
+  s'arrête sur le bord d'un toast rangé derrière un autre.
+- La pile dépliée ne se replie plus dès que la souris frôle son bord haut :
+  sa zone de survol déborde de quelques pixels.
+
 ## [0.5.0] - 2026-12-13
 
 ### Ajouté
@@ -320,7 +352,8 @@ Première version.
   installation depuis le programme lui-même.
 - Intégration continue et publication automatique sur GitHub Actions.
 
-[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.5.0...HEAD
+[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/pedrokarim/atelier/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/pedrokarim/atelier/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/pedrokarim/atelier/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/pedrokarim/atelier/compare/v0.3.1...v0.3.2

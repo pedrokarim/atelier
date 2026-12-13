@@ -30,7 +30,7 @@
 
 Atelier sits in the notification area. Each module brings its own pages and
 widgets, which you place on the home page or pin to the desktop. It is a
-single executable of about 3.4 MB, and no measurement is ever sent anywhere
+single executable of about 3.6 MB, and no measurement is ever sent anywhere
 ([what leaves the computer](docs/usage.en.md#what-leaves-the-computer)).
 
 The app itself is in French.
@@ -42,6 +42,7 @@ The app itself is in French.
 | [Performance](src/modules/performance/README.en.md) | What slows a game down: a power-capped graphics card, heat, ping, a monitor running below its refresh rate |
 | [Storage](src/modules/storage/README.en.md) | What fills the disk, and what can be cleared without losing anything |
 | [Text to speech](src/modules/speech/README.en.md) | A hotkey that reads the clipboard aloud |
+| [Games](src/modules/games/README.en.md) | The games on the PC, whatever their launcher, with their play time and cover art |
 | [Assistant](src/modules/assistant/README.en.md) | Drive Atelier in plain language, through Claude or Codex; off until you turn it on |
 
 ## Installation

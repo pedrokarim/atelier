@@ -75,6 +75,8 @@ No measurement and no history is ever sent. What does go out:
 - on request, the text given to text to speech, and its translation;
 - the Performance module's ping, when you give it a server to target (by
   default it targets the router and stays on the local network);
+- the Games module's cover art search on the Steam store, by game name, when
+  neither Steam's cache nor HoYoPlay has one;
 - messages to the assistant, if it is turned on: the conversation and what it
   needs to answer (app names, durations, processes) go to the chosen service,
   Claude or Codex. Turned off, it sends nothing.

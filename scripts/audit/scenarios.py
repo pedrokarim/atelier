@@ -635,7 +635,7 @@ def prepare_showcase(data_dir: Path) -> None:
     (module / "days").mkdir(parents=True, exist_ok=True)
     (data_dir / "layout.json").write_text(json.dumps(_showcase_layout()), encoding="utf-8")
     for name, data in [("system", _showcase_system()), ("storage", _showcase_storage()),
-                       ("performance", _showcase_performance())]:
+                       ("performance", _showcase_performance()), ("games", _showcase_games())]:
         folder = data_dir / "modules" / name
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "demo.json").write_text(json.dumps(data), encoding="utf-8")
@@ -751,6 +751,42 @@ def _games(scenario: str) -> dict:
         for index, (key, name) in enumerate(GAME_SOURCES)
     ]
     return {"games": games, "sources": sources, "time": time, "played": played}
+
+
+def _showcase_games() -> dict:
+    """La bibliothèque de la vitrine : des jeux connus, des chemins plausibles."""
+    library = _games("demo")
+    shelf = [
+        ("Genshin Impact", "HoYoPlay", "hoyoplay", True, "game"),
+        ("Wuthering Waves", "Wuthering Waves Launcher", "known", True, "game"),
+        ("Arknights: Endfield", "Gryphline Launcher", "known", False, "game"),
+        ("Counter-Strike 2", "Steam", "steam", False, "game"),
+        ("Obsidian", None, "windows", False, "app"),
+    ]
+    for game, (name, launcher, source, favorite, kind) in zip(library["games"], shelf):
+        folder = "D:\\Jeux\\" + name.replace(":", "")
+        game.update({"name": name, "source": source, "favorite": favorite, "kind": kind,
+                     "direct": folder + "\\" + name.split(" ")[0].replace(":", "") + ".exe",
+                     "trackGame": [folder + "\\*"], "altLaunchers": []})
+        if launcher:
+            game.update({"launcher": "own", "launcherName": launcher,
+                         "launcherPath": folder + "\\launcher.exe", "trackLauncher": ["launcher.exe"]})
+        else:
+            for key in ("launcher", "launcherName", "launcherPath"):
+                game.pop(key, None)
+            game.update({"click": "direct", "trackLauncher": []})
+    how = {
+        "steam": ("C:\\Program Files (x86)\\Steam, D:\\SteamLibrary", 1),
+        "epic": ("C:\\ProgramData\\Epic\\EpicGamesLauncher", 0),
+        "hoyoplay": ("Registre de HoYoPlay", 1),
+        "known": ("Kuro Games, Gryphline, Yostar", 2),
+        "xbox": ("D:\\XboxGames", 0),
+        "windows": ("Programmes vus par la Game Bar", 1),
+        "engines": ("Disques lus : C:, D:", 0),
+    }
+    for source in library["sources"]:
+        source["how"], source["found"] = how[source["id"]]
+    return library
 
 
 def prepare(scenario: str, data_dir: Path) -> None:
