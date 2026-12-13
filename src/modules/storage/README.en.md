@@ -10,8 +10,10 @@ symbolic links are not followed.
   <img src="../../../docs/images/stockage.png" alt="Disk space page: free space and what can be cleared safely" width="860" />
 </p>
 
-The *Espace disque* (disk space) page shows the free space on each disk, then
-what can be cleared without losing anything, measured when the page first
+The *Espace disque* (disk space) page holds three views: *Vue d'ensemble*
+(overview), *Dossiers lourds* (heavy folders) and *Projets* (projects). The
+overview shows the free space on each disk, then what can be cleared without
+losing anything, measured when the page first
 opens:
 
 | Group | Locations | Cost of clearing it |
@@ -25,7 +27,7 @@ left. It also lists the large files nobody suspects, with how to get the
 space back: WSL and Docker virtual disks, Android emulators, Google Play
 Games, the hibernation file, the page file. Those are not deleted from here.
 
-The *Projets* (projects) page looks for build folders under the chosen project
+The *Projets* view looks for build folders under the chosen project
 folders (the Desktop, Documents and `~\source` on first launch), 8 levels deep:
 
 | Folder | Only offered if, next to it |
@@ -43,7 +45,7 @@ project). pnpm and bun `node_modules` share their files with the package
 manager's cache: deleting them frees less than their size while that cache
 exists.
 
-The *Dossiers lourds* (heavy folders) page measures a whole disk or folder,
+The *Dossiers lourds* view measures a whole disk or folder,
 on several threads, then lets you browse folder by folder: subfolders,
 largest files, and the rest grouped together. It deletes nothing; each row
 opens its location in File Explorer.

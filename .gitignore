@@ -12,3 +12,6 @@
 /audit-report
 
 __pycache__/
+
+# Paquets Iconify téléchargés par scripts/icons/generate.py
+/scripts/icons/.cache

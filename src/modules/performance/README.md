@@ -29,6 +29,10 @@ Matériel montre chaque puce graphique avec les programmes qui s'en
 servent, la date d'installation de son pilote et les écrans qui lui sont
 reliés, puis les écrans et l'alimentation.
 
+<p align="center">
+  <img src="../../../docs/images/materiel.png" alt="Page Matériel : chaque puce graphique et les programmes qui s'en servent" width="860" />
+</p>
+
 Les mesures viennent de Windows (compteurs de performances, DXGI, affichage,
 alimentation) et, pour une carte NVIDIA, de `nvml.dll`, la bibliothèque
 installée avec son pilote, chargée depuis le dossier système seulement.

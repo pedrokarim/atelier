@@ -48,7 +48,9 @@ body { background: var(--surface); }
 .notice.warning .notice-title svg { color: var(--warning-text); }
 .notice.critical .notice-title svg { color: var(--critical-text); }
 .notice-body { color: var(--text-2); font-size: 12.5px; margin-top: 2px; }
-.notice-close { margin: -6px -8px 0 0; --audit-bleed: 1; }
+.notice-close { margin: -4px -6px 0 0; --audit-bleed: 1; }
+/* Pause du compte à rebours tant que la souris est sur la notification. */
+.notice.paused .toast-ring circle { animation-play-state: paused; }
 /* Écart fixe entre le texte et les boutons ; la rangée passe à la ligne si
    le compte à rebours et les boutons ne tiennent pas côte à côte. */
 .notice-bottom { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 14px; }
@@ -73,6 +75,7 @@ const root = document.getElementById("notice");
 let timers = [];
 
 function clearTimers() {
+  // clearInterval arrête aussi un setTimeout : les deux partagent les mêmes numéros.
   timers.forEach(clearInterval);
   timers = [];
 }
@@ -96,6 +99,10 @@ function render(notice) {
   shown = serialized;
   clearTimers();
   root.className = `notice ${notice.tone}`;
+  // Une notification sans durée prévue part seule au bout de 12 s, sauf celle
+  // qui compte les secondes avant une fermeture : elle reste jusqu'au bout.
+  const life = notice.timeout ?? (notice.countdown ? 0 : 12);
+  root.style.setProperty("--duration", `${life}s`);
   const toneIcon = notice.glyph || (notice.tone === "critical" ? "hourglass" : notice.tone === "warning" ? "alert" : "info");
   const visual = notice.icon
     ? `<img class="notice-icon" src="${notice.icon}" alt="" />`
@@ -108,7 +115,10 @@ function render(notice) {
         <div class="notice-title">${notice.icon ? A.icon(toneIcon, 14) : ""}<span title="${A.escape(notice.title)}">${A.escape(notice.title)}</span></div>
         <div class="notice-body" title="${A.escape(notice.body)}">${A.escape(notice.body)}</div>
       </div>
-      <button class="btn-icon notice-close" type="button" aria-label="Fermer">${A.icon("x", 15)}</button>
+      <button class="toast-close notice-close" type="button" aria-label="Fermer" title="Fermer">
+        ${life ? `<svg class="toast-ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" pathLength="100"></circle></svg>` : ""}
+        ${A.icon("x", 12)}
+      </button>
     </div>
     <div class="notice-bottom">
       ${notice.countdown ? '<span class="countdown" id="countdown"></span>' : ""}
@@ -143,9 +153,28 @@ function render(notice) {
 
   fit();
 
-  if (notice.timeout) {
+  if (life) {
     const id = notice.id;
-    timers.push(setTimeout(() => A.request("core", "notice.dismiss", { id }), notice.timeout * 1000));
+    let remaining = life * 1000;
+    let started = Date.now();
+    let timer = 0;
+    const start = () => {
+      started = Date.now();
+      timer = setTimeout(() => A.request("core", "notice.dismiss", { id }), remaining);
+      timers.push(timer);
+    };
+    root.onmouseenter = () => {
+      clearTimeout(timer);
+      remaining -= Date.now() - started;
+      root.classList.add("paused");
+    };
+    root.onmouseleave = () => {
+      root.classList.remove("paused");
+      start();
+    };
+    start();
+  } else {
+    root.onmouseenter = root.onmouseleave = null;
   }
 }
 

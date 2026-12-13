@@ -20,21 +20,27 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/accueil.png" alt="L'accueil d'Atelier : une grille de widgets" width="860" />
+  <img src="docs/images/accueil.png" alt="L'accueil d'Atelier en thème sombre : une grille de widgets" width="860" />
+</p>
+
+<p align="center">
+  <img src="docs/images/accueil-clair.png" alt="Le même accueil en thème clair" width="420" /><br />
+  <sub>Le même accueil en thème clair. Le thème suit Windows, ou se choisit dans les Réglages.</sub>
 </p>
 
 Atelier reste dans la zone de notification. Chaque module apporte ses pages et
 ses widgets, qu'on pose sur l'accueil ou qu'on épingle sur le bureau. C'est un
-seul exécutable d'environ 1,4 Mo, et aucune mesure n'est envoyée
+seul exécutable d'environ 3,4 Mo, et aucune mesure n'est envoyée
 ([ce qui sort de l'ordinateur](docs/usage.md#ce-qui-sort-de-lordinateur)).
 
 | Module | Ce qu'il fait |
 | --- | --- |
 | [Temps d'écran](src/modules/screen_time/README.md) | Le temps passé sur chaque application, et des budgets qui préviennent ou ferment l'application |
-| [Système](src/modules/system/README.md) | Ce qui occupe la mémoire, et les processus qui ont l'air anormaux |
+| [Système](src/modules/system/README.md) | Ce qui occupe la mémoire et le processeur, et les processus qui ont l'air anormaux |
 | [Performances](src/modules/performance/README.md) | Ce qui freine un jeu : carte graphique bridée, chaleur, ping, écran mal réglé |
 | [Stockage](src/modules/storage/README.md) | Ce qui remplit le disque, et ce qui se vide sans rien perdre |
 | [Synthèse vocale](src/modules/speech/README.md) | Un raccourci qui fait lire le presse-papiers à voix haute |
+| [Assistant](src/modules/assistant/README.md) | Piloter Atelier en langage courant, par Claude ou Codex ; désactivé tant qu'on ne l'allume pas |
 
 ## Installation
 
@@ -57,6 +63,21 @@ cargo build --release
 
 ## Licence
 
-[MIT](LICENSE), © 2026 Ascencia. La police [Geist](https://vercel.com/font)
-est sous [SIL Open Font License 1.1](assets/fonts/OFL.txt), les icônes
-reprennent les tracés de [Lucide](https://lucide.dev) (licence ISC).
+[MIT](LICENSE), © 2026 Ascencia. Ce qu'Atelier embarque d'autres auteurs :
+
+- la police [Geist](https://vercel.com/font), sous
+  [SIL Open Font License 1.1](assets/fonts/OFL.txt) ;
+- quatre jeux d'icônes au choix, Solar (CC BY 4.0), Lucide (ISC), Phosphor
+  et Hugeicons (MIT), détaillés dans
+  [`ui/vendor/icon-sets.LICENSES.md`](ui/vendor/icon-sets.LICENSES.md) ;
+- la mascotte de l'assistant (bot-avatars), les orbes de chargement
+  (thinking-orbs) et la bordure lumineuse (border-beam), de Jakub Antalik,
+  sous licence MIT ;
+- les logos des marques citées, tirés de leurs fichiers officiels ou de
+  [Simple Icons](https://simpleicons.org), avec la source de chacun en tête
+  de [`ui/vendor/brands.js`](ui/vendor/brands.js) et de
+  [`ui/vendor/hardware-vendors.js`](ui/vendor/hardware-vendors.js). Ces marques
+  appartiennent à leurs propriétaires.
+
+La pile de toasts reprend le comportement de
+[Sonner](https://github.com/emilkowalski/sonner) (MIT), réécrit sans dépendance.

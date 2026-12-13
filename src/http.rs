@@ -55,12 +55,56 @@ fn split_url(url: &str) -> Result<(&str, &str)> {
 /// Télécharge `url` en entier, redirections suivies. Au-delà de `limit`
 /// octets, la réponse est refusée.
 pub fn get(url: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
+    let host = split_url(url)?.0.to_string();
+    let response = send(
+        "GET",
+        url,
+        &format!("Accept: {accept}\r\n"),
+        None,
+        limit,
+        TIMEOUT_MS,
+    )?;
+    if response.status != 200 {
+        return Err(anyhow!("{host} a répondu {}", response.status));
+    }
+    Ok(response.body)
+}
+
+/// Réponse brute : le code HTTP et le corps, quel que soit le code.
+pub struct Response {
+    pub status: u32,
+    pub body: Vec<u8>,
+}
+
+/// Envoie un corps JSON et rend la réponse telle quelle, erreurs HTTP
+/// comprises : l'appelant lit le message d'erreur du service. `headers` est
+/// une suite de lignes `Nom: valeur\r\n`.
+pub fn post_json(
+    url: &str,
+    headers: &str,
+    body: &[u8],
+    limit: usize,
+    timeout_ms: i32,
+) -> Result<Response> {
+    let headers =
+        format!("Content-Type: application/json\r\nAccept: application/json\r\n{headers}");
+    send("POST", url, &headers, Some(body), limit, timeout_ms)
+}
+
+fn send(
+    verb: &str,
+    url: &str,
+    headers: &str,
+    body: Option<&[u8]>,
+    limit: usize,
+    timeout_ms: i32,
+) -> Result<Response> {
     let (host, path) = split_url(url)?;
     let agent = to_wide(&format!("Atelier/{}", env!("CARGO_PKG_VERSION")));
     let host_wide = to_wide(host);
     let path_wide = to_wide(path);
-    let verb = to_wide("GET");
-    let headers: Vec<u16> = format!("Accept: {accept}\r\n").encode_utf16().collect();
+    let verb = to_wide(verb);
+    let headers: Vec<u16> = headers.encode_utf16().collect();
 
     unsafe {
         let session = Handle::new(
@@ -73,7 +117,7 @@ pub fn get(url: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
             ),
             "ouverture de la session réseau",
         )?;
-        WinHttpSetTimeouts(session.0, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS, TIMEOUT_MS)?;
+        WinHttpSetTimeouts(session.0, TIMEOUT_MS, TIMEOUT_MS, timeout_ms, timeout_ms)?;
 
         let connection = Handle::new(
             WinHttpConnect(
@@ -98,7 +142,11 @@ pub fn get(url: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
             "préparation de la requête",
         )?;
 
-        WinHttpSendRequest(request.0, Some(&headers), None, 0, 0, 0)
+        let (data, length) = match body {
+            Some(bytes) => (Some(bytes.as_ptr() as *const c_void), bytes.len() as u32),
+            None => (None, 0),
+        };
+        WinHttpSendRequest(request.0, Some(&headers), data, length, length, 0)
             .map_err(|error| anyhow!("{host} injoignable ({error})"))?;
         WinHttpReceiveResponse(request.0, std::ptr::null_mut())
             .map_err(|error| anyhow!("{host} n’a pas répondu ({error})"))?;
@@ -113,9 +161,6 @@ pub fn get(url: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
             &mut size,
             std::ptr::null_mut(),
         )?;
-        if status != 200 {
-            return Err(anyhow!("{host} a répondu {status}"));
-        }
 
         let mut body = Vec::new();
         loop {
@@ -139,7 +184,7 @@ pub fn get(url: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
             body.truncate(start + read as usize);
         }
 
-        Ok(body)
+        Ok(Response { status, body })
     }
 }
 

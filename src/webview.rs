@@ -6,6 +6,10 @@
 //! fenêtre garde l'ombre et les coins arrondis que Windows 11 dessine autour
 //! des fenêtres redimensionnables.
 //!
+//! La fenêtre principale ne perd que sa barre de titre, dessinée par la page :
+//! les bords gauche, droit et bas restent ceux du système (redimensionnement,
+//! ancrage), et le bord haut passe par `begin_resize`.
+//!
 //! La fenêtre ne se détruit jamais d'elle-même : à la fermeture, elle prévient
 //! l'hôte, qui libère la vue web puis la fenêtre, dans cet ordre.
 
@@ -23,7 +27,7 @@ use windows::Win32::Graphics::Dwm::{
 };
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Controls::MARGINS;
-use windows::Win32::UI::HiDpi::GetDpiForWindow;
+use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
 use windows::Win32::UI::WindowsAndMessaging::*;
 use windows::core::PCWSTR;
@@ -271,8 +275,20 @@ impl WebWindow {
             (249, 249, 247, 255)
         };
 
+        // La page passe par un protocole à nous plutôt que par `with_html` :
+        // WebView2 refuse une page envoyée d'un bloc au-delà de 2 Mo
+        // (E_INVALIDARG), et la coquille, avec ses modules, ses polices et ses
+        // logos, dépasse cette taille.
+        let page: std::sync::Arc<[u8]> = spec.html.into_bytes().into();
         let builder = WebViewBuilder::new_with_web_context(context)
-            .with_html(spec.html)
+            .with_custom_protocol("atelier".into(), move |_, _| {
+                wry::http::Response::builder()
+                    .header("Content-Type", "text/html; charset=utf-8")
+                    .header("Cache-Control", "no-store")
+                    .body(std::borrow::Cow::Owned(page.to_vec()))
+                    .unwrap_or_default()
+            })
+            .with_url("atelier://localhost/")
             .with_background_color(background)
             .with_devtools(cfg!(debug_assertions))
             .with_ipc_handler(move |request| {
@@ -310,6 +326,9 @@ impl WebWindow {
                     false,
                     WINDOW_EX_STYLE::default(),
                 );
+                // La barre de titre est dans la page : la zone cliente commence
+                // au bord haut de la fenêtre.
+                outer.top = 0;
             }
 
             let outer_width = outer.right - outer.left;
@@ -343,7 +362,7 @@ impl WebWindow {
                 y,
                 outer_width,
                 outer_height,
-                SWP_NOZORDER | SWP_NOACTIVATE,
+                SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
             );
         }
     }
@@ -429,6 +448,93 @@ impl WebWindow {
         }
     }
 
+    /// Commence un redimensionnement par un bord que la page dessine (le
+    /// bord haut et ses coins, sous la barre de titre).
+    pub fn begin_resize(&self, edge: &str) {
+        let hit = match edge {
+            "top" => HTTOP,
+            "top-left" => HTTOPLEFT,
+            "top-right" => HTTOPRIGHT,
+            _ => return,
+        };
+        if self.is_maximized() {
+            return;
+        }
+        unsafe {
+            let _ = ReleaseCapture();
+            let _ = SendMessageW(
+                self.hwnd,
+                WM_NCLBUTTONDOWN,
+                Some(WPARAM(hit as usize)),
+                Some(LPARAM(0)),
+            );
+        }
+    }
+
+    pub fn minimize(&self) {
+        unsafe {
+            let _ = ShowWindow(self.hwnd, SW_MINIMIZE);
+        }
+    }
+
+    pub fn is_maximized(&self) -> bool {
+        unsafe { IsZoomed(self.hwnd).as_bool() }
+    }
+
+    pub fn toggle_maximized(&self) {
+        let command = if self.is_maximized() {
+            SW_RESTORE
+        } else {
+            SW_MAXIMIZE
+        };
+        unsafe {
+            let _ = ShowWindow(self.hwnd, command);
+        }
+    }
+
+    pub fn close(&self) {
+        unsafe {
+            let _ = PostMessageW(Some(self.hwnd), WM_CLOSE, WPARAM(0), LPARAM(0));
+        }
+    }
+
+    /// Le menu système (Restaurer, Déplacer, Réduire…), au pointeur : celui
+    /// que Windows ouvre d'un clic droit sur une barre de titre.
+    pub fn show_system_menu(&self) {
+        unsafe {
+            let menu = GetSystemMenu(self.hwnd, false);
+            if menu.is_invalid() {
+                return;
+            }
+            let maximized = self.is_maximized();
+            let state = |enabled: bool| if enabled { MF_ENABLED } else { MF_GRAYED };
+            let _ = EnableMenuItem(menu, SC_RESTORE, MF_BYCOMMAND | state(maximized));
+            let _ = EnableMenuItem(menu, SC_MOVE, MF_BYCOMMAND | state(!maximized));
+            let _ = EnableMenuItem(menu, SC_SIZE, MF_BYCOMMAND | state(!maximized));
+            let _ = EnableMenuItem(menu, SC_MAXIMIZE, MF_BYCOMMAND | state(!maximized));
+
+            let mut cursor = windows::Win32::Foundation::POINT::default();
+            let _ = GetCursorPos(&mut cursor);
+            let command = TrackPopupMenu(
+                menu,
+                TPM_RETURNCMD | TPM_RIGHTBUTTON,
+                cursor.x,
+                cursor.y,
+                None,
+                self.hwnd,
+                None,
+            );
+            if command.0 != 0 {
+                let _ = PostMessageW(
+                    Some(self.hwnd),
+                    WM_SYSCOMMAND,
+                    WPARAM(command.0 as usize),
+                    LPARAM(0),
+                );
+            }
+        }
+    }
+
     pub fn eval(&self, script: &str) {
         if let Some(webview) = &self.attached.webview
             && let Err(error) = webview.evaluate_script(script)
@@ -498,6 +604,23 @@ unsafe extern "system" fn window_proc(
                 let create = lparam.0 as *const CREATESTRUCTW;
                 SetWindowLongPtrW(hwnd, GWLP_USERDATA, (*create).lpCreateParams as isize);
                 DefWindowProcW(hwnd, message, wparam, lparam)
+            }
+            // Fenêtre principale : seule la barre de titre disparaît. Agrandie,
+            // Windows la déborde de l'écran de l'épaisseur du cadre : on rend
+            // cette épaisseur en haut, sinon la page serait coupée.
+            WM_NCCALCSIZE
+                if wparam.0 != 0 && attached_from(hwnd).is_some_and(|a| a.kind == Kind::Main) =>
+            {
+                let params = lparam.0 as *mut NCCALCSIZE_PARAMS;
+                let top = (*params).rgrc[0].top;
+                let result = DefWindowProcW(hwnd, message, wparam, lparam);
+                (*params).rgrc[0].top = top;
+                if IsZoomed(hwnd).as_bool() {
+                    let dpi = GetDpiForWindow(hwnd).max(96);
+                    (*params).rgrc[0].top += GetSystemMetricsForDpi(SM_CYFRAME, dpi)
+                        + GetSystemMetricsForDpi(SM_CXPADDEDBORDER, dpi);
+                }
+                result
             }
             // Sans cadre : toute la fenêtre est zone cliente.
             WM_NCCALCSIZE

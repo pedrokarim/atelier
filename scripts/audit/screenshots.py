@@ -2,7 +2,7 @@
 
 Lance le vrai programme en mode portable sur la vitrine (`scenarios.prepare_showcase` :
 des applications connues, des durées inventées) et écrit les images dans
-`docs/images`. La fenêtre est en thème sombre, à 1200 × 820 pixels logiques ;
+`docs/images`. La fenêtre est en thème sombre (l'accueil a aussi une image claire), à 1200 × 820 pixels logiques ;
 les images ont la définition de l'écran (× 1,25 sur un écran réglé à 125 %).
 
 L'image du bureau est composée : chaque widget épinglé et la notification sont
@@ -21,7 +21,7 @@ import json
 import shutil
 import sys
 import time
-from datetime import datetime
+from datetime import date, timedelta
 from pathlib import Path
 
 from PIL import Image, ImageDraw, ImageFilter
@@ -36,17 +36,25 @@ OUT = ROOT / "docs" / "images"
 PORT = 9633
 WIDTH, HEIGHT = 1200, 820
 
-# Nom de l'image, route, hauteur de la fenêtre (pixels logiques).
+# La journée inventée finit à 23 h 25 : la page Journée montre la veille, où
+# cette journée est recopiée, pour ne pas couper ses sessions par la ligne
+# « maintenant ».
+YESTERDAY = (date.today() - timedelta(days=1)).isoformat()
+
+# Nom de l'image, route, hauteur de la fenêtre (pixels logiques), thème.
+# Toutes en sombre, sauf une image claire de l'accueil.
 PAGES = [
-    ("accueil", "home"),
-    ("journee", "screen-time/today"),
-    ("historique", "screen-time/history?days=30"),
-    ("applications", "screen-time/apps"),
-    ("fiche", "screen-time/app?key=" + scenarios._showcase_key("Genshin Impact")),
-    ("budgets", "screen-time/budgets"),
-    ("systeme", "system/overview"),
-    ("performances", "performance/live", 1180),
-    ("stockage", "storage/overview"),
+    ("accueil", "home", HEIGHT, "sombre"),
+    ("accueil-clair", "home", HEIGHT, "clair"),
+    ("journee", f"screen-time/today?date={YESTERDAY}", HEIGHT, "sombre"),
+    ("historique", "screen-time/history?days=30", HEIGHT, "sombre"),
+    ("applications", "screen-time/apps", HEIGHT, "sombre"),
+    ("budgets", "screen-time/budgets", HEIGHT, "sombre"),
+    ("processus", "system/processes", HEIGHT, "sombre"),
+    ("performances", "performance/live", 1180, "sombre"),
+    ("materiel", "performance/hardware", HEIGHT, "sombre"),
+    ("stockage", "storage/overview", HEIGHT, "sombre"),
+    ("lecture", "speech/read", HEIGHT, "sombre"),
 ]
 
 # Les widgets épinglés que montre l'image du bureau.
@@ -131,9 +139,6 @@ def main() -> int:
                         help=f"seulement ces images, parmi : {', '.join(IMAGES)}")
     args = parser.parse_args()
     wanted = set(args.only or IMAGES)
-    if "journee" in wanted and datetime.now().hour * 60 + datetime.now().minute < 23 * 60 + 30:
-        print("La journée inventée finit à 23 h 25 : avant 23 h 30, la page Journée montre la ligne "
-              "« maintenant » au milieu des sessions. Relancer le soir, ou retirer journee de --only.")
     exe = ROOT / "target" / "release" / "atelier.exe"
     if not exe.is_file():
         print(f"Exécutable introuvable : {exe}. Lancer d'abord cargo build --release.")
@@ -143,6 +148,8 @@ def main() -> int:
     (run_dir / "data").mkdir(parents=True)
     shutil.copy2(exe, run_dir / "atelier.exe")
     scenarios.prepare_showcase(run_dir / "data")
+    days = run_dir / "data" / "modules" / "screen-time" / "days"
+    shutil.copy2(days / f"{date.today().isoformat()}.json", days / f"{YESTERDAY}.json")
     OUT.mkdir(parents=True, exist_ok=True)
     icons = json.loads((Path(__file__).parent / "showcase-icons.json").read_text(encoding="utf-8"))
 
@@ -156,14 +163,18 @@ def main() -> int:
             audit.resize(shell, WIDTH, HEIGHT)
             scale = shell.evaluate("devicePixelRatio")
 
-            for name, route, *height in PAGES:
+            for name, route, height, theme in PAGES:
                 if name not in wanted:
                     continue
+                audit.set_theme(shell, theme)
                 hide_real_apps(shell)
                 # Le bas du menu montre l'application réellement au premier
                 # plan : il ne sort pas de la machine.
-                shell.add_style_tag(content="#sidebarStatus { visibility: hidden; }")
-                audit.resize(shell, WIDTH, height[0] if height else HEIGHT)
+                # Les raccourcis de la synthèse vocale sont déjà pris par
+                # l'Atelier de la machine : leur refus n'a pas sa place ici.
+                shell.add_style_tag(content="#sidebarStatus { visibility: hidden; } "
+                                            ".sp-hk-error, .sp-tone-bad { display: none !important; }")
+                audit.resize(shell, WIDTH, height)
                 shell.evaluate(f"Atelier.navigate({json.dumps(route)})")
                 audit.settle(shell)
                 # Les courbes du module Performances se dessinent à la seconde.
@@ -171,6 +182,7 @@ def main() -> int:
                 shell.screenshot(path=str(OUT / f"{name}.png"))
                 print(f"  {name}.png  ({route})")
 
+            audit.set_theme(shell, "sombre")
             if "bureau" not in wanted:
                 browser.close()
                 return 0

@@ -120,6 +120,13 @@ pub enum HostEvent {
     DismissNotice(String),
     /// Ouvre la fenêtre principale sur une page : `module/page`.
     Open(String),
+    /// Méthode de l'hôte appelée par l'assistant (disposition de l'accueil) :
+    /// la réponse revient par `reply`.
+    Call {
+        method: String,
+        params: Value,
+        reply: Sender<Result<Value, String>>,
+    },
 }
 
 /// Expédie des événements à l'hôte depuis n'importe quel fil.
@@ -155,6 +162,24 @@ impl HostSender {
     pub fn open(&self, page: &str) {
         self.send(HostEvent::Open(page.to_string()));
     }
+
+    /// Appelle une méthode de l'hôte et attend sa réponse.
+    pub fn call(
+        &self,
+        method: &str,
+        params: Value,
+        timeout: std::time::Duration,
+    ) -> Result<Value, String> {
+        let (reply, answer) = std::sync::mpsc::channel();
+        self.send(HostEvent::Call {
+            method: method.to_string(),
+            params,
+            reply,
+        });
+        answer
+            .recv_timeout(timeout)
+            .map_err(|_| "Atelier n'a pas répondu".to_string())?
+    }
 }
 
 /// Réponse due à une requête de page.
@@ -165,6 +190,8 @@ pub struct Responder {
     window: WindowId,
     request: u64,
     sender: Option<HostSender>,
+    /// Réponse attendue par du code Rust (l'assistant) plutôt que par une page.
+    channel: Option<Sender<Result<Value, String>>>,
 }
 
 impl Responder {
@@ -173,11 +200,26 @@ impl Responder {
             window,
             request,
             sender: Some(sender),
+            channel: None,
         }
     }
 
+    /// Un répondeur dont la réponse arrive dans le canal rendu.
+    pub fn channel() -> (Self, std::sync::mpsc::Receiver<Result<Value, String>>) {
+        let (sender, receiver) = std::sync::mpsc::channel();
+        let responder = Self {
+            window: 0,
+            request: 0,
+            sender: None,
+            channel: Some(sender),
+        };
+        (responder, receiver)
+    }
+
     fn finish(mut self, result: Result<Value, String>) {
-        if let Some(sender) = self.sender.take() {
+        if let Some(channel) = self.channel.take() {
+            let _ = channel.send(result);
+        } else if let Some(sender) = self.sender.take() {
             sender.send(HostEvent::Reply {
                 window: self.window,
                 request: self.request,
@@ -206,7 +248,9 @@ impl Responder {
 
 impl Drop for Responder {
     fn drop(&mut self) {
-        if let Some(sender) = self.sender.take() {
+        if let Some(channel) = self.channel.take() {
+            let _ = channel.send(Err("requête restée sans réponse".to_string()));
+        } else if let Some(sender) = self.sender.take() {
             sender.send(HostEvent::Reply {
                 window: self.window,
                 request: self.request,

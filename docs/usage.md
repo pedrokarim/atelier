@@ -27,7 +27,10 @@ tourne.
 Les widgets existent en quatre tailles. Ils se réorganisent par
 glisser-déposer, et chacun peut s'épingler sur le bureau, où il se déplace en
 le saisissant par son titre. Les notifications apparaissent dans le coin de
-l'écran, sans prendre le focus.
+l'écran, sans prendre le focus, et repartent seules au bout de 12 secondes ;
+l'anneau autour de la croix montre le temps qui reste, et le survol l'arrête.
+Seule la fermeture d'une application par un budget reste jusqu'à la fin de
+son compte à rebours.
 
 <p align="center">
   <img src="images/bureau.png" alt="Widgets épinglés sur le bureau et notification de budget" width="860" />
@@ -43,17 +46,33 @@ l'écran, sans prendre le focus.
 | Le garder au-dessus des fenêtres | Clic droit sur le widget, **Toujours au premier plan** |
 | Masquer tous les widgets du bureau | Clic droit sur l'icône de notification |
 
-Une case de la grille mesure 172 pixels ; les tailles couvrent une case, deux
+Une case de la grille mesure 196 pixels ; les tailles couvrent une case, deux
 cases côte à côte, un carré de quatre cases, ou une bande de quatre cases. Un
 widget a les mêmes dimensions sur l'accueil et sur le bureau.
 
+## Apparence et modules
+
+Les choix d'apparence, dans les Réglages :
+
+| Réglage | Choix |
+| --- | --- |
+| Thème | comme Windows, clair ou sombre |
+| Palette | Atelier, Ardoise ou Prune, chacune en clair et en sombre |
+| Icônes | Solar, Lucide, Phosphor ou Hugeicons, appliquées partout |
+
+La carte Modules active ou désactive chaque module. Un module désactivé ne
+démarre pas : aucun suivi, aucune page, aucun widget. Ses données et ses
+widgets restent en place pour son retour. Le choix s'applique au redémarrage
+suivant, que la page propose.
+
 ## Ce qui sort de l'ordinateur
 
-Aucune mesure, aucun historique n'est envoyé. Trois choses seulement sortent :
+Aucune mesure, aucun historique n'est envoyé. Seuls sortent :
 
 - la vérification des mises à jour, une lecture de la page des versions sur GitHub, qui se coupe dans les Réglages ;
 - à la demande, le texte confié à la synthèse vocale, et sa traduction ;
-- le ping du module Performances, quand on lui donne un serveur à viser (par défaut, il vise la box et reste sur le réseau local).
+- le ping du module Performances, quand on lui donne un serveur à viser (par défaut, il vise la box et reste sur le réseau local) ;
+- les messages à l'assistant, s'il est activé : la conversation et ce dont il a besoin pour répondre (noms d'applications, durées, processus) partent au service choisi, Claude ou Codex. Désactivé, il n'envoie rien.
 
 ## Mises à jour
 
@@ -86,6 +105,8 @@ remplacer `atelier.exe` par celui de la nouvelle archive.
 ```
 %APPDATA%\atelier\
   layout.json                    widgets de l'accueil et du bureau
+  appearance.json                thème, palette, jeu d'icônes
+  modules.json                   modules désactivés
   update.json                    vérification des mises à jour
   atelier.log                    journal
   webview\                       profil du moteur de rendu
@@ -101,6 +122,9 @@ remplacer `atelier.exe` par celui de la nouvelle archive.
     config.json                  dossiers de projets, projets ignorés
   modules\speech\
     config.json                  raccourci, ouverture dans Edge, réglages de lecture
+  modules\assistant\
+    config.json                  service choisi, mascotte, clés d'API chiffrées par Windows
+    conversation.json            la conversation en cours
 ```
 
 **Mode portable** : si un dossier `data` existe à côté de l'exécutable, tout y

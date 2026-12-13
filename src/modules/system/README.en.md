@@ -14,14 +14,17 @@ looks abnormal:
 | **Left behind** | a command-line program without a window whose terminal or script closed more than 10 minutes ago |
 
 <p align="center">
-  <img src="../../../docs/images/systeme.png" alt="Clutter page: memory and the processes to deal with" width="860" />
+  <img src="../../../docs/images/processus.png" alt="Processes page: memory, the processor, then the processes to deal with" width="860" />
 </p>
 
-For the whole computer, the **Encombrement** (clutter) page breaks memory
-down (apps, kernel, shared, available) and warns when the kernel swells, when
-available memory runs low or when committed memory nears its limit. The
-**Processus** page lists each app with the sum of its processes, sortable and
-expandable.
+Everything is on the **Processus** (processes) page. At the top, the whole
+computer's memory, as one bar where each large app has its own block, then
+the other apps, the kernel, shared memory and what is available. A warning
+shows up when the kernel swells, when available memory runs low or when
+committed memory nears its limit. Next to it, the processor: its total, its
+curve over the last 90 seconds and the three busiest apps. Then come *À
+traiter* (to deal with), and every process, each app with the sum of its
+own, sortable, searchable and expandable.
 
 Actions:
 
@@ -40,6 +43,6 @@ Windows processes (services, `svchost.exe`, `csrss.exe`…) and Atelier's own ar
 snapshot every 10 seconds and, unless turned off, sends a notification when a
 process piles up handles or hogs memory without any open window.
 
-Widgets: *Mémoire* (memory), *Ce qui encombre* (what clutters, with a two-click
-stop right there), *Les plus gourmandes* (the greediest). If the Screen time
+Widgets: *Mémoire* (memory), *Processus à traiter* (processes to deal with,
+with a two-click stop right there), *Les plus gourmandes* (the greediest). If the Screen time
 module is present, its app names and icons are reused.

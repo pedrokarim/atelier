@@ -208,6 +208,7 @@ fn dispatch(state: &Mutex<State>, method: &str, params: Value) -> Result<Value> 
                 "memory": report.memory,
                 "breakdown": report.breakdown,
                 "groups": report.groups,
+                "cpuHistory": state.monitor.cpu_history(),
                 "ignored": state.ignored(),
                 "demo": state.monitor.is_demo(),
             }))

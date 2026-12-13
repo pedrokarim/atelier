@@ -4,6 +4,8 @@
 //! (`sampler.rs`, ou `demo.json` pour l'audit), et le diagnostic se teste sur
 //! des relevés écrits à la main.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
@@ -249,7 +251,11 @@ pub struct Point {
     pub ping: Option<f64>,
     pub received: Option<f64>,
     pub sent: Option<f64>,
+    /// Le disque le plus occupé, en %.
     pub disk: Option<f64>,
+    /// L'occupation de chaque disque, en %, par nom : la bande d'activité
+    /// de chacun sur la page En direct.
+    pub disks: BTreeMap<String, f64>,
 }
 
 impl Point {
@@ -273,6 +279,11 @@ impl Point {
                 .iter()
                 .map(|disk| disk.active)
                 .reduce(f64::max),
+            disks: snapshot
+                .disks
+                .iter()
+                .map(|disk| (disk.name.clone(), disk.active))
+                .collect(),
         }
     }
 }
@@ -700,5 +711,25 @@ mod tests {
             },
         ];
         assert_eq!(Point::of(&snapshot).disk, Some(64.0));
+    }
+
+    #[test]
+    fn the_point_keeps_each_disk_by_name() {
+        let mut snapshot = gaming_laptop();
+        snapshot.disks = vec![
+            Disk {
+                name: "0 C:".into(),
+                active: 12.0,
+                ..Default::default()
+            },
+            Disk {
+                name: "1 D:".into(),
+                active: 64.0,
+                ..Default::default()
+            },
+        ];
+        let point = Point::of(&snapshot);
+        assert_eq!(point.disks.get("0 C:"), Some(&12.0));
+        assert_eq!(point.disks.get("1 D:"), Some(&64.0));
     }
 }

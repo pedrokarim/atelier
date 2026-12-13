@@ -6,15 +6,78 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.5.0] - 2026-12-13
+
+### Ajouté
+
+- Module Assistant : piloter Atelier en langage courant, par Claude Code,
+  Codex, l'API d'Anthropic ou celle d'OpenAI. Il lit le temps d'écran, la
+  mémoire, les processus, les performances et les disques, crée ou prolonge
+  un budget, arrête un processus, réorganise l'accueil et ouvre une page.
+  Chaque modification demande une confirmation (un arrêt de processus,
+  toujours), et le réglage Lecture seule coupe tout ce qui n'est pas une
+  lecture. Désactivé au premier lancement, il n'envoie alors rien. Les clés
+  d'API sont chiffrées par Windows. La conversation s'ouvre aussi dans un
+  panneau latéral, depuis un bouton présent sur chaque page, et sa mascotte
+  se choisit dans ses réglages.
+- Réglages d'apparence : le thème (comme Windows, clair ou sombre), trois
+  palettes (Atelier, Ardoise, Prune) et quatre jeux d'icônes (Solar, Lucide,
+  Phosphor, Hugeicons).
+- Réglages › Modules : chaque module s'active ou se désactive. Désactivé, il
+  ne démarre pas ; ses données et ses widgets restent pour son retour.
+- Les logos de 90 marques de matériel (processeurs, cartes graphiques,
+  disques, écrans, cartes réseau et son, fabricants d'ordinateurs),
+  reconnus dans les noms que Windows donne aux puces et aux écrans, et
+  ceux des outils dont le module Stockage vide les caches. Chaque logo vient
+  du fichier officiel de la marque ou de Simple Icons, avec sa source en tête
+  de `ui/vendor/hardware-vendors.js` et `ui/vendor/brands.js`.
+
 ### Modifié
 
-- Les captures du README sont refaites sur une vitrine (applications connues,
-  durées inventées) par `scripts/audit/screenshots.py`. Les modules Système,
-  Performances et Stockage y ont chacun la leur.
-- Le README tient sur un écran : chaque module a sa page dans son dossier
+- Nouvelle présentation de toute l'application : barre latérale flottante,
+  barre de titre dessinée par la page, cartes en relief, grands chiffres qui
+  roulent quand ils changent, courbes qui défilent, listes qui se réordonnent
+  en glissant. Tout mouvement s'arrête avec « réduire les animations » de
+  Windows.
+- Temps d'écran : les cinq pages et les six widgets sont redessinés. Le
+  détail d'une application s'ouvre sous sa ligne, dans la page Applications ;
+  la page Journée montre « Hier » pour la veille.
+- Système : la mémoire et les processus tiennent sur une seule page,
+  Processus, avec le processeur et sa courbe des 90 dernières secondes. Le
+  widget Ce qui encombre devient Processus à traiter.
+- Stockage : une seule page, Espace disque, avec trois vues (Vue d'ensemble,
+  Dossiers lourds, Projets). Les anciennes adresses mènent à la bonne vue.
+- Performances : les pages En direct et Matériel et les six widgets sont
+  redessinés ; chaque disque a sa bande d'activité.
+- Synthèse vocale : la page Lecture montre une onde pendant la lecture.
+- Les toasts s'empilent en bas à droite, à la manière de Sonner : le plus
+  récent devant, la pile se déplie au survol. Chacun se ferme seul (4 s, 7 s
+  pour une erreur), avec un anneau qui montre le temps restant, et se ferme
+  aussi à la croix ou d'un glissé vers la droite.
+- Les notifications du bureau sans durée prévue repartent seules au bout de
+  12 s, avec le même anneau ; le survol arrête le compte. Seule la fermeture
+  d'une application par un budget reste jusqu'à la fin de son compte à
+  rebours.
+- Les cases de l'accueil passent de 172 à 196 pixels.
+- Le README tient sur un écran : chaque module a sa page dans son dossier
   (`src/modules/<module>/README.md`), l'usage est dans `docs/usage.md`,
   l'audit dans `scripts/audit/README.md` et l'organisation du code dans
-  `CONTRIBUTING.md`.
+  `CONTRIBUTING.md`. Le README et la documentation existent aussi en anglais.
+- Les captures du README sont refaites sur une vitrine (applications connues,
+  durées inventées) par `scripts/audit/screenshots.py`, en thème sombre, avec
+  une image de l'accueil en thème clair.
+
+### Corrigé
+
+- Des toasts pouvaient rester affichés indéfiniment : leur départ attendait
+  la fin d'une animation, qui ne finit pas quand la fenêtre ne se dessine
+  plus.
+- La page de l'application dépassait 2 Mo, la taille que WebView2 accepte
+  pour une page passée d'un bloc : la fenêtre ne s'ouvrait plus. Les pages
+  passent maintenant par un protocole interne, sans limite de taille.
+- Le widget Mémoire était coupé sur l'accueil.
+- La dernière entrée du menu latéral, quand il défile, était coupée net :
+  elle s'efface en fondu, et le menu défile jusqu'à la page ouverte.
 
 ## [0.4.0] - 2026-12-12
 
@@ -257,7 +320,8 @@ Première version.
   installation depuis le programme lui-même.
 - Intégration continue et publication automatique sur GitHub Actions.
 
-[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.4.0...HEAD
+[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/pedrokarim/atelier/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/pedrokarim/atelier/compare/v0.3.2...v0.4.0
 [0.3.2]: https://github.com/pedrokarim/atelier/compare/v0.3.1...v0.3.2
 [0.3.1]: https://github.com/pedrokarim/atelier/compare/v0.3.0...v0.3.1

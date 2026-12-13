@@ -260,7 +260,7 @@ pub fn apps(shared: &Shared, history: &mut History) -> Value {
         let summary = summary(shared, history, date);
         for (key, totals) in &summary.apps {
             let entry = stats.entry(key.clone()).or_insert_with(|| {
-                json!({ "key": key, "today": 0, "week": 0, "total": 0, "open": 0, "launches": 0, "days": 0, "lastUsed": null })
+                json!({ "key": key, "today": 0, "week": 0, "weekDays": [0, 0, 0, 0, 0, 0, 0], "total": 0, "open": 0, "launches": 0, "days": 0, "lastUsed": null })
             });
             let add = |entry: &mut Value, field: &str, value: u64| {
                 entry[field] = json!(entry[field].as_u64().unwrap_or(0) + value);
@@ -273,6 +273,12 @@ pub fn apps(shared: &Shared, history: &mut History) -> Value {
             }
             if date >= week_start {
                 add(entry, "week", totals.active);
+                // Les sept jours un par un, du plus ancien à aujourd'hui : la
+                // semaine dessinée dans chaque ligne de la page Applications.
+                let index = (date - week_start).num_days() as usize;
+                if let Some(slot) = entry["weekDays"].get_mut(index) {
+                    *slot = json!(slot.as_u64().unwrap_or(0) + totals.active);
+                }
             }
             if totals.active > 0 || totals.open > 0 {
                 add(entry, "days", 1);
@@ -284,7 +290,7 @@ pub fn apps(shared: &Shared, history: &mut History) -> Value {
     // Les applications vues mais jamais comptées figurent aussi.
     for key in shared.catalog.apps.keys() {
         stats.entry(key.clone()).or_insert_with(|| {
-            json!({ "key": key, "today": 0, "week": 0, "total": 0, "open": 0, "launches": 0, "days": 0, "lastUsed": null })
+            json!({ "key": key, "today": 0, "week": 0, "weekDays": [0, 0, 0, 0, 0, 0, 0], "total": 0, "open": 0, "launches": 0, "days": 0, "lastUsed": null })
         });
     }
 

@@ -248,6 +248,8 @@ def _performance(scenario: str) -> dict:
             "sent": 3_000 + rng.uniform(0, 200_000),
             "disk": 99.0 if extreme else 6 + rng.uniform(0, 30),
         })
+        # L'occupation de chaque disque : le premier porte le maximum, le second s'éveille parfois.
+        history[-1]["disks"] = {"0 C:": history[-1]["disk"], "1 D:": 4.0 if index % 41 == 0 else 0.0}
 
     integrated_processes = [_gpu_process(30, "Jeu de rôle.exe", 52.0), _gpu_process(61, "Terminal.exe", 31.0),
                             _gpu_process(4, "dwm.exe", 12.0)]
@@ -307,7 +309,8 @@ def _performance(scenario: str) -> dict:
     }
     if extreme:
         for point in history:
-            point.update(cpuUsage=99.0, cpuPerformance=41.0, ping=None if point["at"] % 3 else 1500.0)
+            point.update(cpuUsage=99.0, cpuPerformance=41.0, ping=None if point["at"] % 3 else 1500.0,
+                         disks={disk["name"]: disk["active"] for disk in disks})
     return {"snapshot": snapshot, "history": history}
 
 

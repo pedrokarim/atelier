@@ -20,12 +20,17 @@
 </p>
 
 <p align="center">
-  <img src="docs/images/accueil.png" alt="Atelier's home page: a grid of widgets" width="860" />
+  <img src="docs/images/accueil.png" alt="Atelier's home page in the dark theme: a grid of widgets" width="860" />
+</p>
+
+<p align="center">
+  <img src="docs/images/accueil-clair.png" alt="The same home page in the light theme" width="420" /><br />
+  <sub>The same home page in the light theme. The theme follows Windows, or is set in Settings.</sub>
 </p>
 
 Atelier sits in the notification area. Each module brings its own pages and
 widgets, which you place on the home page or pin to the desktop. It is a
-single executable of about 1.4 MB, and no measurement is ever sent anywhere
+single executable of about 3.4 MB, and no measurement is ever sent anywhere
 ([what leaves the computer](docs/usage.en.md#what-leaves-the-computer)).
 
 The app itself is in French.
@@ -33,10 +38,11 @@ The app itself is in French.
 | Module | What it does |
 | --- | --- |
 | [Screen time](src/modules/screen_time/README.en.md) | Time spent in each app, with daily budgets that warn you or close the app |
-| [System](src/modules/system/README.en.md) | What fills up memory, and processes that look abnormal |
+| [System](src/modules/system/README.en.md) | What takes up memory and the processor, and processes that look abnormal |
 | [Performance](src/modules/performance/README.en.md) | What slows a game down: a power-capped graphics card, heat, ping, a monitor running below its refresh rate |
 | [Storage](src/modules/storage/README.en.md) | What fills the disk, and what can be cleared without losing anything |
 | [Text to speech](src/modules/speech/README.en.md) | A hotkey that reads the clipboard aloud |
+| [Assistant](src/modules/assistant/README.en.md) | Drive Atelier in plain language, through Claude or Codex; off until you turn it on |
 
 ## Installation
 
@@ -59,6 +65,21 @@ cargo build --release
 
 ## License
 
-[MIT](LICENSE), © 2026 Ascencia. The [Geist](https://vercel.com/font) font is
-under the [SIL Open Font License 1.1](assets/fonts/OFL.txt), and the icons
-reuse paths from [Lucide](https://lucide.dev) (ISC license).
+[MIT](LICENSE), © 2026 Ascencia. What Atelier ships from other authors:
+
+- the [Geist](https://vercel.com/font) font, under the
+  [SIL Open Font License 1.1](assets/fonts/OFL.txt);
+- four icon sets to choose from, Solar (CC BY 4.0), Lucide (ISC), Phosphor
+  and Hugeicons (MIT), listed in
+  [`ui/vendor/icon-sets.LICENSES.md`](ui/vendor/icon-sets.LICENSES.md);
+- the assistant's mascot (bot-avatars), the loading orbs (thinking-orbs) and
+  the glowing border (border-beam), by Jakub Antalik, under the MIT license;
+- the logos of the brands Atelier names, taken from their official files or
+  from [Simple Icons](https://simpleicons.org), with each source at the top of
+  [`ui/vendor/brands.js`](ui/vendor/brands.js) and
+  [`ui/vendor/hardware-vendors.js`](ui/vendor/hardware-vendors.js). These
+  brands belong to their owners.
+
+The toast stack follows the behavior of
+[Sonner](https://github.com/emilkowalski/sonner) (MIT), rewritten without a
+dependency.

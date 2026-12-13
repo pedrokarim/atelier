@@ -26,8 +26,14 @@ raccourci du menu Démarrer, démarrage automatique). Ses réglages et son
 journal restent en place.
 
 La page **Lecture** montre l'état des raccourcis, lit ou traduit le
-presse-papiers ou un texte saisi, et rappelle la dernière lecture. La page
-**Réglages** reprend tout ce que réglait l'ancien programme, et la traduction :
+presse-papiers ou un texte saisi, et rappelle la dernière lecture. Pendant
+la lecture, une onde suit la voix.
+
+<p align="center">
+  <img src="../../../docs/images/lecture.png" alt="Page Lecture : un texte à lire, puis les raccourcis" width="860" />
+</p>
+
+La page **Réglages** reprend tout ce que réglait l'ancien programme, et la traduction :
 
 | Réglage | Effet |
 | --- | --- |

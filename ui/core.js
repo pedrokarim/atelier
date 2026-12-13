@@ -33,6 +33,9 @@ const Atelier = (() => {
   const modules = new Map();
   const widgets = new Map();
   const failures = [];
+  // Modules désactivés dans Réglages : connus pour la liste, absents ailleurs.
+  const disabledIds = new Set(boot.disabled || []);
+  const dormantModules = new Map();
   let nextRequest = 1;
 
   /* --- Dialogue avec l'hôte --------------------------------------------- */
@@ -69,15 +72,35 @@ const Atelier = (() => {
   /* --- Registre ---------------------------------------------------------- */
 
   function module(definition) {
-    modules.set(definition.id, { pages: [], ...definition });
+    const entry = { pages: [], ...definition };
+    (disabledIds.has(definition.id) ? dormantModules : modules).set(definition.id, entry);
   }
 
   function widget(definition) {
+    if (disabledIds.has(definition.module || String(definition.id).split(".")[0])) return;
     widgets.set(definition.id, {
       sizes: ["m"],
       refresh: 0,
       ...definition,
     });
+  }
+
+  /* Ce que l'assistant propose sur une page : `{ suggestions, context }`.
+     Un module le déclare dans sa définition (`assist`, au niveau du module ou
+     d'une page) ; les pages de l'application passent par `assist(route, …)`. */
+  const assists = new Map();
+
+  function assist(route, definition) {
+    assists.set(route, definition);
+  }
+
+  function assistFor(route) {
+    const path = String(route || "home").split("?")[0];
+    if (assists.has(path)) return assists.get(path);
+    const [moduleId, pageId] = path.split("/");
+    const owner = modules.get(moduleId);
+    const page = owner && owner.pages.find((candidate) => candidate.id === pageId);
+    return (page && page.assist) || (owner && owner.assist) || null;
   }
 
   function moduleFailed(id, error) {
@@ -217,63 +240,155 @@ const Atelier = (() => {
     </div>`;
   }
 
+  /*
+    Réglages enregistrés dès qu'ils changent, sans bouton « Enregistrer » :
+    case, choix et liste tout de suite, champ de texte après une pause de
+    frappe (700 ms) ou à la sortie du champ, mot de passe à la sortie
+    seulement. `save()` lit le formulaire et l'envoie. Une erreur créée par
+    invalidInput() (saisie à corriger, champ déjà marqué) reste dans l'état
+    de l'en-tête ; les autres partent aussi en toast. Les éléments sous
+    [data-autosave="off"] gardent leur propre traitement. L'état s'affiche
+    dans le .save-state que saveState() pose dans l'en-tête de la page.
+  */
+  function saveState() {
+    return '<span class="save-state" aria-live="polite"></span>';
+  }
+
+  function invalidInput(message) {
+    const error = new Error(message);
+    error.invalid = true;
+    return error;
+  }
+
+  function autosave(root, save) {
+    let timer = 0;
+    let dirty = false;
+    let queue = Promise.resolve();
+    const typed = (target) => target.matches('textarea, input:not([type]), input[type="text"], input[type="number"], input[type="search"], input[type="url"]');
+    const skipped = (target) => Boolean(target.closest('[data-autosave="off"]'));
+
+    function show(text, kind = "", detail = "") {
+      const node = root.querySelector(".save-state");
+      if (!node) return;
+      node.dataset.kind = kind;
+      node.title = detail;
+      node.innerHTML = `${kind === "ok" ? icon("check", 14) : kind === "error" ? icon("alert", 14) : ""}<span>${escape(text)}</span>`;
+    }
+
+    function flush() {
+      clearTimeout(timer);
+      dirty = false;
+      queue = queue.then(async () => {
+        show("Enregistrement…");
+        try {
+          await save();
+          show("Enregistré", "ok");
+        } catch (error) {
+          const message = sentence(error.message || error);
+          show(error.invalid ? `À corriger${NBSP}: ${message}` : "Non enregistré", "error", message);
+          if (!error.invalid) toast(message, "error");
+        }
+      });
+      return queue;
+    }
+
+    root.addEventListener("input", (event) => {
+      if (skipped(event.target) || !typed(event.target)) return;
+      dirty = true;
+      clearTimeout(timer);
+      timer = setTimeout(flush, 700);
+    });
+    root.addEventListener("change", (event) => {
+      if (skipped(event.target)) return;
+      // Un champ de texte déjà enregistré après la pause n'a rien de neuf à sa sortie.
+      if (typed(event.target) && !dirty) return;
+      flush();
+    });
+    return { flush };
+  }
+
   /* --- Icônes ------------------------------------------------------------ */
 
-  const ICON_PATHS = {
-    home: '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-5.999a2 2 0 0 1 2.582 0l7 5.999A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',
-    grid: '<rect width="7" height="7" x="3" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="3" rx="1.5"/><rect width="7" height="7" x="14" y="14" rx="1.5"/><rect width="7" height="7" x="3" y="14" rx="1.5"/>',
-    settings: '<path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/>',
-    clock: '<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
-    calendar: '<path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/>',
-    chart: '<path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M18 17V9"/><path d="M13 17V5"/><path d="M8 17v-3"/>',
-    apps: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/><path d="M14 4h7"/><path d="M14 9h7"/><path d="M14 15h7"/><path d="M14 20h7"/>',
-    target: '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
-    hourglass: '<path d="M5 22h14"/><path d="M5 2h14"/><path d="M17 22v-4.172a2 2 0 0 0-.586-1.414L12 12l-4.414 4.414A2 2 0 0 0 7 17.828V22"/><path d="M7 2v4.172a2 2 0 0 0 .586 1.414L12 12l4.414-4.414A2 2 0 0 0 17 6.172V2"/>',
-    sliders: '<line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/>',
-    plus: '<path d="M5 12h14"/><path d="M12 5v14"/>',
-    more: '<circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/>',
-    pin: '<path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
-    trash: '<path d="M3 6h18"/><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
-    edit: '<path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/>',
-    check: '<path d="M20 6 9 17l-5-5"/>',
-    x: '<path d="M18 6 6 18"/><path d="m6 6 12 12"/>',
-    chevronLeft: '<path d="m15 18-6-6 6-6"/>',
-    chevronRight: '<path d="m9 18 6-6-6-6"/>',
-    external: '<path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
-    layers: '<path d="M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65"/><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
-    folder: '<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z"/>',
-    file: '<path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/>',
-    power: '<path d="M12 2v10"/><path d="M18.4 6.6a9 9 0 1 1-12.77.04"/>',
-    download: '<path d="M12 15V3"/><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="m7 10 5 5 5-5"/>',
-    pause: '<rect x="14" y="4" width="4" height="16" rx="1"/><rect x="6" y="4" width="4" height="16" rx="1"/>',
-    play: '<path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/>',
-    eyeOff: '<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>',
-    eye: '<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>',
-    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
-    alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4"/><path d="M12 17h.01"/>',
-    ban: '<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
-    search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
-    activity: '<path d="M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2"/>',
-    monitor: '<rect width="20" height="14" x="2" y="3" rx="2"/><path d="M8 21h8"/><path d="M12 17v4"/>',
-    arrowUp: '<path d="m5 12 7-7 7 7"/><path d="M12 19V5"/>',
-    arrowDown: '<path d="M12 5v14"/><path d="m19 12-7 7-7-7"/>',
-    arrowRight: '<path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>',
-    minus: '<path d="M5 12h14"/>',
-    gauge: '<path d="m12 14 4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/>',
-    cpu: '<rect width="16" height="16" x="4" y="4" rx="2"/><rect width="6" height="6" x="9" y="9" rx="1"/><path d="M15 2v2"/><path d="M15 20v2"/><path d="M2 15h2"/><path d="M2 9h2"/><path d="M20 15h2"/><path d="M20 9h2"/><path d="M9 2v2"/><path d="M9 20v2"/>',
-    memory: '<path d="M6 19v-3"/><path d="M10 19v-3"/><path d="M14 19v-3"/><path d="M18 19v-3"/><path d="M8 11V9"/><path d="M16 11V9"/><path d="M12 11V9"/><path d="M2 15h20"/><path d="M2 7a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v1.1a2 2 0 0 0 0 3.837V17a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-5.1a2 2 0 0 0 0-3.837Z"/>',
-    move: '<path d="M12 2v20"/><path d="m15 19-3 3-3-3"/><path d="m19 9 3 3-3 3"/><path d="M2 12h20"/><path d="m5 9-3 3 3 3"/><path d="m9 5 3-3 3 3"/>',
-    speaker: '<path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.364 18.364a9 9 0 0 0 0-12.728"/>',
-    keyboard: '<path d="M10 8h.01"/><path d="M12 12h.01"/><path d="M14 8h.01"/><path d="M16 12h.01"/><path d="M18 8h.01"/><path d="M6 8h.01"/><path d="M7 16h10"/><path d="M8 12h.01"/><rect width="20" height="16" x="2" y="4" rx="2"/>',
-    refresh: '<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/>',
-    languages: '<path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/>',
-    clipboard: '<rect width="8" height="4" x="8" y="2" rx="1" ry="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>',
-    hardDrive: '<line x1="22" x2="2" y1="12" y2="12"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/><line x1="6" x2="6.01" y1="16" y2="16"/><line x1="10" x2="10.01" y1="16" y2="16"/>',
-    package: '<path d="M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z"/><path d="M12 22V12"/><polyline points="3.29 7 12 12 20.71 7"/><path d="m7.5 4.27 9 5.15"/>',
-  };
+  /*
+    Les icônes viennent du jeu choisi dans Réglages › Apparence, généré par
+    scripts/icons/generate.py dans ui/vendor/icon-sets.js. Le code demande un
+    concept (« trash »), jamais un nom de bibliothèque. Chaque <svg> garde son
+    concept dans data-icon : un changement de jeu les redessine sur place,
+    dans toutes les fenêtres, sans recharger la page.
+  */
+  const NO_ICONS = { default: "", sets: {} };
 
+  function iconSets() {
+    return window.ATELIER_ICONS || NO_ICONS;
+  }
+
+  function activeIconSet() {
+    const { sets, default: fallback } = iconSets();
+    const chosen = document.documentElement.dataset.icons;
+    return sets[chosen] ? chosen : fallback;
+  }
+
+  function shapeOf(setId, name) {
+    const set = iconSets().sets[setId];
+    if (!set || !set.icons[name]) return null;
+    return { body: set.icons[name], viewBox: set.frames[name] || set.viewBox };
+  }
+
+  function svg(shape, size, attributes) {
+    const { body, viewBox } = shape || { body: "", viewBox: "0 0 24 24" };
+    return `<svg width="${size}" height="${size}" viewBox="${viewBox}" fill="none" focusable="false"${attributes}>${body}</svg>`;
+  }
+
+  /* Un concept absent du jeu choisi se dessine dans le jeu par défaut. */
   function icon(name, size = 16, extra = "") {
-    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${ICON_PATHS[name] || ""}</svg>`;
+    const shape = shapeOf(activeIconSet(), name) || shapeOf(iconSets().default, name);
+    const hidden = /aria-label|role=/.test(extra) ? "" : ' aria-hidden="true"';
+    return svg(shape, size, ` data-icon="${name}"${hidden}${extra ? ` ${extra}` : ""}`);
+  }
+
+  /* Une icône d'un jeu donné, pour l'aperçu des réglages : elle ne suit pas le jeu actif. */
+  function iconFrom(setId, name, size = 16) {
+    return svg(shapeOf(setId, name), size, ' aria-hidden="true"');
+  }
+
+  /* Le logo d'une marque (ui/vendor/brands.js), avec son nom pour les lecteurs d'écran. */
+  function brand(id, size = 20) {
+    const logo = (window.ATELIER_BRANDS || {})[id];
+    if (!logo) return "";
+    return `<svg class="brand-logo" width="${size}" height="${size}" viewBox="${logo.viewBox}" fill="${logo.fill}" role="img" aria-label="${logo.label}" focusable="false">${logo.body}</svg>`;
+  }
+
+  /*
+    Marque d'un matériel d'après son nom (« NVIDIA GeForce RTX 4070 Laptop
+    GPU », « Samsung SSD 990 PRO », « VG249Q3R »…) : la table est dans
+    vendor/hardware-vendors.js. `vendorOf` rend la fiche ou null, `vendor`
+    le logo prêt à poser (vide si la marque est inconnue).
+  */
+  function vendorOf(text) {
+    const name = String(text || "");
+    if (!name) return null;
+    return (window.ATELIER_VENDORS || []).find((entry) => entry.match.some((pattern) => pattern.test(name))) || null;
+  }
+
+  function vendor(text, size = 16) {
+    const entry = vendorOf(text);
+    if (!entry) return "";
+    if (entry.image) {
+      return `<img class="brand-logo" src="${entry.image}" width="${size}" height="${size}" alt="${escape(entry.label)}" draggable="false">`;
+    }
+    return `<svg class="brand-logo" width="${size}" height="${size}" viewBox="${entry.viewBox}" fill="${entry.fill}" role="img" aria-label="${escape(entry.label)}" focusable="false">${entry.body}</svg>`;
+  }
+
+  function setIcons(id) {
+    if (!iconSets().sets[id]) id = iconSets().default;
+    if (document.documentElement.dataset.icons === id) return;
+    document.documentElement.dataset.icons = id;
+    document.querySelectorAll("svg[data-icon]").forEach((element) => {
+      const shape = shapeOf(id, element.dataset.icon) || shapeOf(iconSets().default, element.dataset.icon);
+      if (!shape) return;
+      element.setAttribute("viewBox", shape.viewBox);
+      element.innerHTML = shape.body;
+    });
   }
 
   /*
@@ -282,7 +397,8 @@ const Atelier = (() => {
     marque d'une valeur absente.
   */
   const sep = '<span class="sep" aria-hidden="true"></span>';
-  const none = `<span class="none" aria-label="aucune donnée">${icon("minus", 14)}</span>`;
+  // Calculée à chaque lecture : au chargement du noyau, les icônes ne sont pas encore là.
+  const noneMark = () => `<span class="none" aria-label="aucune donnée">${icon("minus", 14)}</span>`;
 
   /* --- Noms et icônes des applications ----------------------------------- */
 
@@ -417,6 +533,7 @@ const Atelier = (() => {
     if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 4);
     node.style.left = `${Math.max(8, left)}px`;
     node.style.top = `${top}px`;
+    node.dataset.side = top < rect.top ? "above" : "below";
 
     anchor.setAttribute("aria-expanded", "true");
     openPopover = { node, anchor };
@@ -466,9 +583,16 @@ const Atelier = (() => {
     const body = backdrop.querySelector(".modal-body");
     const footer = backdrop.querySelector(".modal-actions");
 
+    // Le dialogue s'efface là où il était ; l'action confirmée n'attend pas.
+    let closed = false;
     const close = () => {
-      backdrop.remove();
+      if (closed) return;
+      closed = true;
       document.removeEventListener("keydown", onKey, true);
+      Promise.all([
+        leave(backdrop.firstElementChild, "rise"),
+        leave(backdrop, "fade"),
+      ]).then(() => backdrop.remove());
     };
     const onKey = (event) => {
       if (event.key === "Escape") { event.stopPropagation(); close(); }
@@ -510,19 +634,583 @@ const Atelier = (() => {
     });
   }
 
-  function toast(text, kind = "info") {
-    let host = document.querySelector(".toasts");
-    if (!host) {
-      host = document.createElement("div");
-      host.className = "toasts";
-      document.body.appendChild(host);
+  /* --- Mouvement ---------------------------------------------------------
+
+    Toutes les animations lancées en JS passent par ici. Chacune explique un
+    changement : d'où vient un élément, où il va, quelle valeur a changé.
+    Durées et courbes : les jetons --dur-*, --ease-*, --move-* de core.css.
+    Animations réduites ou fenêtre cachée : l'état final, tout de suite. La
+    règle CSS « prefers-reduced-motion » ne touche ni element.animate() ni
+    les transitions de vue : d'où still() dans chaque fonction.
+    Plan complet : ANIMATIONS.local.md (hors dépôt).
+  */
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+  const tokenCache = new Map();
+
+  function token(name) {
+    if (!tokenCache.has(name)) {
+      const raw = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      tokenCache.set(name, raw.endsWith("ms") ? parseFloat(raw) : raw);
     }
+    return tokenCache.get(name);
+  }
+
+  function still() {
+    return reducedMotion.matches || document.visibilityState === "hidden";
+  }
+
+  const wait = (ms) => new Promise((done) => setTimeout(done, ms));
+
+  /* Résolue dès que `element` reçoit un premier enfant. */
+  function filled(element) {
+    if (element.firstChild) return Promise.resolve();
+    return new Promise((done) => {
+      const watcher = new MutationObserver(() => { watcher.disconnect(); done(); });
+      watcher.observe(element, { childList: true });
+    });
+  }
+
+  function frames(kind) {
+    const start = {
+      rise: { transform: `translateY(${token("--move-sm")})` },
+      drop: { transform: `translateY(-${token("--move-sm")})` },
+      side: { transform: `translateX(${token("--move-md")})` },
+      shrink: { transform: "scale(0.96)" },
+    }[kind];
+    return start
+      ? [{ opacity: 0, ...start }, { opacity: 1, transform: "none" }]
+      : [{ opacity: 0 }, { opacity: 1 }];
+  }
+
+  /* Entrée : depuis `kind` jusqu'à l'état normal de l'élément. */
+  function enter(element, kind = "rise", duration = token("--dur-base")) {
+    if (!element || still()) return Promise.resolve();
+    return element.animate(frames(kind), { duration, easing: token("--ease-out") }).finished.catch(() => {});
+  }
+
+  /* Sortie : plus aucun clic, l'entrée jouée à l'envers, invisible jusqu'au retrait. */
+  function leave(element, kind = "rise", duration = token("--dur-fast")) {
+    if (!element) return Promise.resolve();
+    element.inert = true;
+    if (still()) return Promise.resolve();
+    return element.animate(frames(kind).reverse(), { duration, easing: token("--ease-in"), fill: "forwards" })
+      .finished.catch(() => {});
+  }
+
+  /* Depuis un état donné ({ transform: "…" }) jusqu'au style actuel. */
+  function from(element, keyframe, duration = token("--dur-move"), easing = token("--ease-move")) {
+    if (!element || still()) return;
+    element.animate([{ ...keyframe, offset: 0 }], { duration, easing });
+  }
+
+  /*
+    Suivi d'un rendu à l'autre : les éléments à clé (`items`, par défaut
+    [data-key]) glissent de leur ancienne place à la nouvelle. À prendre
+    juste avant d'écrire, après l'attente des données.
+  */
+  function snapshot(root, { items = "[data-key]" } = {}) {
+    if (!root || still()) return null;
+    const rows = new Map();
+    for (const node of root.querySelectorAll(items)) {
+      if (node.dataset.key && !rows.has(node.dataset.key)) rows.set(node.dataset.key, node.getBoundingClientRect());
+    }
+    return { rows, items };
+  }
+
+  function play(root, before, { enter: entering = "fade" } = {}) {
+    if (!before || !root || still()) return;
+    // shortcut: 60 animations au plus par rendu, hors écran ignoré ; revoir si une liste visible dépasse 60 lignes.
+    let budget = 60;
+    for (const node of root.querySelectorAll(before.items)) {
+      const box = node.getBoundingClientRect();
+      if (budget <= 0 || box.bottom < 0 || box.top > innerHeight) continue;
+      const old = before.rows.get(node.dataset.key);
+      if (!old) {
+        if (entering && before.rows.size) { enter(node, entering, token("--dur-fast")); budget -= 1; }
+        continue;
+      }
+      const dx = old.left - box.left;
+      const dy = old.top - box.top;
+      if (Math.abs(dx) >= 1 || Math.abs(dy) >= 1) {
+        from(node, { transform: `translate(${dx}px, ${dy}px)` });
+        budget -= 1;
+      }
+    }
+  }
+
+  /* Redessine `root` par `update()` (synchrone ou non), puis anime ce qui a bougé. */
+  async function swap(root, update, options = {}) {
+    const before = snapshot(root, options);
+    await update();
+    play(root, before, options);
+  }
+
+  /*
+    Transition de vue autour d'un changement du DOM (fenêtre principale).
+    L'affichage reste figé tant que `update` n'a pas fini : aucune requête
+    attendue dedans, 150 ms au plus. `types` choisit l'animation dans le CSS.
+  */
+  let activeTransition = null;
+
+  function transition(update, types = []) {
+    if (!document.startViewTransition || still()) return Promise.resolve().then(update);
+    activeTransition?.skipTransition();
+    const current = document.startViewTransition({ update, types });
+    activeTransition = current;
+    current.ready.catch(() => {});
+    current.finished.catch(() => {}).finally(() => {
+      if (activeTransition === current) activeTransition = null;
+    });
+    return current.updateCallbackDone;
+  }
+
+  /* --- Mouvements des données (maquettes validées en décembre 2026) -----
+
+    Un widget ou une page qui se rafraîchit ne réécrit pas ses valeurs : il
+    les fait bouger. Les fonctions ci-dessous changent un élément déjà en
+    place ; le gabarit, lui, n'est écrit qu'une fois.
+  */
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+  /* Anime un nombre de sa valeur affichée vers `to` ; `format` rend le HTML. */
+  function tween(element, to, { format = (value) => Math.round(value), duration = 700, from: start } = {}) {
+    const origin = start ?? Number(element.dataset.value ?? to);
+    element.dataset.value = to;
+    cancelAnimationFrame(element._tween);
+    if (still() || origin === to) {
+      element.innerHTML = format(to);
+      return;
+    }
+    const t0 = performance.now();
+    const step = (now) => {
+      const t = Math.min(1, (now - t0) / duration);
+      element.innerHTML = format(origin + (to - origin) * easeOut(t));
+      if (t < 1) element._tween = requestAnimationFrame(step);
+    };
+    element._tween = requestAnimationFrame(step);
+  }
+
+  /*
+    Chiffres qui roulent : chaque chiffre est une colonne 0–9 qui glisse
+    jusqu'au bon. Les autres caractères (h, espace, virgule) restent fixes.
+    Le gabarit n'est refait que si la forme du texte change.
+  */
+  function roll(element, text) {
+    const chars = [...String(text)];
+    const digit = (c) => /\d/.test(c);
+    const old = element._roll || [];
+    if (old.length !== chars.length || old.some((c, i) => digit(c) !== digit(chars[i]) || (!digit(c) && c !== chars[i]))) {
+      element.classList.add("rolling");
+      element.innerHTML = chars.map((c) => digit(c)
+        ? `<span class="roll" aria-hidden="true"><span class="roll-col">${"0123456789".split("").map((d) => `<span>${d}</span>`).join("")}</span></span>`
+        : `<span class="roll-fix" aria-hidden="true">${c === " " ? "&#8239;" : escape(c)}</span>`).join("");
+      // Première pose : les colonnes sont placées sans glisser.
+      element.querySelectorAll(".roll-col").forEach((col) => { col.style.transition = "none"; });
+      requestAnimationFrame(() => element.querySelectorAll(".roll-col").forEach((col) => { col.style.transition = ""; }));
+    }
+    element.setAttribute("aria-label", text);
+    element.setAttribute("role", "img");
+    const cols = element.querySelectorAll(".roll-col");
+    let index = 0;
+    for (const c of chars) {
+      if (digit(c)) cols[index++].style.transform = `translateY(${-Number(c) * 10}%)`;
+    }
+    element._roll = chars;
+  }
+
+  /* Lance `fn` la première fois que l'élément entre à l'écran. */
+  function onEnter(element, fn, threshold = 0.25) {
+    if (!("IntersectionObserver" in window) || still()) return fn();
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        observer.disconnect();
+        fn();
+      }
+    }, { threshold });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }
+
+  /*
+    Boucle d'animation, arrêtée quand la fenêtre est cachée ou réduite.
+    Retourne la fonction qui l'arrête : à passer à onCleanup.
+  */
+  function loop(fn, interval = 0) {
+    let last = 0;
+    let raf = 0;
+    let running = true;
+    const frame = (now) => {
+      if (!running) return;
+      if (!interval || now - last >= interval) {
+        fn(now, now - last);
+        last = now;
+      }
+      raf = requestAnimationFrame(frame);
+    };
+    const visibility = () => {
+      cancelAnimationFrame(raf);
+      if (document.visibilityState === "visible" && running) raf = requestAnimationFrame(frame);
+    };
+    document.addEventListener("visibilitychange", visibility);
+    raf = requestAnimationFrame(frame);
+    return () => {
+      running = false;
+      cancelAnimationFrame(raf);
+      document.removeEventListener("visibilitychange", visibility);
+    };
+  }
+
+  /* Réordonne des éléments (`apply` déplace les nœuds) en les faisant glisser. */
+  function reorder(items, apply) {
+    const before = new Map([...items].map((element) => [element, element.getBoundingClientRect()]));
+    apply();
+    if (still()) return;
+    for (const element of items) {
+      const a = before.get(element);
+      const b = element.getBoundingClientRect();
+      const dx = a.left - b.left;
+      const dy = a.top - b.top;
+      if (!dx && !dy) continue;
+      element.animate([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+        { duration: 420, easing: token("--ease-out") });
+    }
+  }
+
+  /* Trace un chemin SVG du début à la fin. */
+  function draw(path, duration = 900, delay = 0) {
+    const length = path.getTotalLength();
+    path.style.strokeDasharray = length;
+    path.style.strokeDashoffset = 0;
+    if (still()) return;
+    path.animate([{ strokeDashoffset: length }, { strokeDashoffset: 0 }],
+      { duration, delay, easing: "cubic-bezier(0.65, 0, 0.35, 1)", fill: "backwards" });
+  }
+
+  /* Fait entrer des éléments l'un après l'autre (montée de 8 px, fondu). */
+  function stagger(nodes, { step = 40, duration = 420, y = 8 } = {}) {
+    if (still()) return;
+    [...nodes].forEach((node, index) => node.animate(
+      [{ opacity: 0, transform: `translateY(${y}px)` }, { opacity: 1, transform: "none" }],
+      { duration, delay: index * step, easing: token("--ease-out"), fill: "backwards" },
+    ));
+  }
+
+  /* Pose un calque absolu sur `item`, dans le repère de `container`. */
+  function placeOn(marker, item, container) {
+    const box = item.getBoundingClientRect();
+    const base = container.getBoundingClientRect();
+    marker.style.transform = `translate(${box.left - base.left + container.scrollLeft}px, ${box.top - base.top + container.scrollTop}px)`;
+    marker.style.width = `${box.width}px`;
+    marker.style.height = `${box.height}px`;
+  }
+
+  /*
+    Fond qui suit la souris : un seul calque glisse d'une entrée (`selector`)
+    à l'autre au lieu d'un fond qui s'allume sur chacune. `container` est
+    positionné ; ses entrées passent au-dessus du calque (z-index: 1).
+  */
+  function trail(container, selector) {
+    const marker = document.createElement("span");
+    marker.className = "trail";
+    marker.setAttribute("aria-hidden", "true");
+    container.prepend(marker);
+    container.addEventListener("pointerover", (event) => {
+      const item = event.target.closest(selector);
+      if (!item || !container.contains(item) || item.matches("[aria-current='page']")) {
+        marker.classList.remove("on");
+        return;
+      }
+      marker.classList.toggle("jump", !marker.classList.contains("on"));
+      placeOn(marker, item, container);
+      marker.classList.add("on");
+    });
+    container.addEventListener("pointerleave", () => marker.classList.remove("on"));
+    // La liste change de taille ou défile : le fond, posé sur l'ancienne
+    // ligne, garderait une largeur périmée. Il s'efface et se replie.
+    const reset = () => {
+      marker.classList.remove("on");
+      marker.style.width = marker.style.height = "0px";
+    };
+    new ResizeObserver(reset).observe(container);
+    container.closest(".scroll")?.addEventListener("scroll", reset, { passive: true });
+    return marker;
+  }
+
+  /*
+    Choix segmenté : le fond du bouton actif glisse vers le bouton choisi.
+    Posé tout seul sur chaque .segmented qui entre dans la page ; il suit
+    les changements d'aria-pressed.
+  */
+  function glide(segmented) {
+    if (segmented._glide) return;
+    const marker = document.createElement("span");
+    marker.className = "seg-glide";
+    marker.setAttribute("aria-hidden", "true");
+    segmented.prepend(marker);
+    segmented.classList.add("glides");
+    const place = (jump) => {
+      const active = segmented.querySelector('button[aria-pressed="true"]');
+      marker.hidden = !active;
+      if (!active) return;
+      marker.classList.toggle("jump", jump || still());
+      marker.style.transform = `translate(${active.offsetLeft}px, ${active.offsetTop}px)`;
+      marker.style.width = `${active.offsetWidth}px`;
+      marker.style.height = `${active.offsetHeight}px`;
+    };
+    new MutationObserver(() => place(false))
+      .observe(segmented, { subtree: true, attributes: true, attributeFilter: ["aria-pressed"] });
+    new ResizeObserver(() => place(true)).observe(segmented);
+    segmented._glide = place;
+    place(true);
+  }
+
+  new MutationObserver((records) => {
+    for (const record of records) {
+      for (const node of record.addedNodes) {
+        if (node.nodeType !== 1) continue;
+        if (node.matches(".segmented")) glide(node);
+        else if (node.firstElementChild) node.querySelectorAll(".segmented").forEach(glide);
+      }
+    }
+  }).observe(document.documentElement, { childList: true, subtree: true });
+
+  /*
+    Une ligne qui part glisse un peu, s'efface, puis sa hauteur se referme ;
+    elle est ensuite retirée. La promesse se résout une fois la ligne retirée.
+    Un délai de secours la retire même si la fenêtre ne dessine plus et que
+    l'animation ne finit jamais.
+  */
+  function collapse(element, delay = 0) {
+    return new Promise((done) => {
+      if (!element) return done();
+      let finished = false;
+      const finish = () => {
+        if (finished) return;
+        finished = true;
+        element.remove();
+        done();
+      };
+      if (still()) return finish();
+      const computed = getComputedStyle(element);
+      const height = `${element.offsetHeight}px`;
+      const box = { paddingTop: computed.paddingTop, paddingBottom: computed.paddingBottom, marginTop: computed.marginTop, marginBottom: computed.marginBottom };
+      element.style.overflow = "hidden";
+      element.style.pointerEvents = "none";
+      element.animate([
+        { height, opacity: 1, transform: "none", ...box },
+        { height, opacity: 0, transform: "translateX(12px)", ...box, offset: 0.45 },
+        { height: "0px", opacity: 0, transform: "translateX(12px)", paddingTop: "0px", paddingBottom: "0px", marginTop: "0px", marginBottom: "0px" },
+      ], { duration: 460, delay, easing: token("--ease-move"), fill: "forwards" }).onfinish = finish;
+      setTimeout(finish, delay + 600);
+    });
+  }
+
+  /* Une ligne qui arrive s'ouvre depuis une hauteur nulle, puis apparaît. */
+  function grow(element) {
+    if (!element || still()) return;
+    const height = `${element.offsetHeight}px`;
+    element.style.overflow = "hidden";
+    element.animate([
+      { height: "0px", opacity: 0 },
+      { height, opacity: 0, offset: 0.5 },
+      { height, opacity: 1 },
+    ], { duration: 420, easing: token("--ease-out") }).onfinish = () => { element.style.overflow = ""; };
+  }
+
+  const motion = {
+    still, token, wait, filled, enter, leave, from, snapshot, play, swap, transition,
+    tween, roll, onEnter, loop, reorder, draw, stagger, trail, glide, placeOn, collapse, grow,
+  };
+
+  /*
+    Toasts, à la manière de Sonner (github.com/emilkowalski/sonner, MIT) :
+    empilés en éventail en bas à droite, le plus récent devant ; la pile se
+    déplie au survol ou au focus. Chaque toast se ferme seul (4 s, 7 s pour
+    une erreur) ; l'anneau autour de la croix montre le temps qui reste, et
+    le compte s'arrête tant que la souris est sur la pile ou que la fenêtre
+    est cachée. Fermeture aussi à la croix, ou en le glissant vers la droite.
+    Aucun départ n'attend la fin d'une animation : un toast part même si la
+    fenêtre ne dessine plus.
+
+    toast(text, kind = "info" | "success" | "error", { duration, action: { label, run } })
+    rend { dismiss() }.
+  */
+  const TOAST_GAP = 8;
+  const TOAST_PEEK = 14;
+  const TOAST_VISIBLE = 3;
+  const toastList = [];
+  let toastHost = null;
+  let toastsExpanded = false;
+  let toastsPaused = false;
+
+  function toastContainer() {
+    if (toastHost?.isConnected) return toastHost;
+    toastHost = document.createElement("section");
+    toastHost.className = "toasts";
+    toastHost.setAttribute("aria-label", "Notifications");
+    toastHost.setAttribute("aria-live", "polite");
+    document.body.appendChild(toastHost);
+    const expand = (on) => {
+      if (toastsExpanded === on) return;
+      toastsExpanded = on;
+      toastHost.classList.toggle("expanded", on);
+      layoutToasts();
+      syncToastTimers();
+    };
+    toastHost.addEventListener("pointerover", () => expand(true));
+    toastHost.addEventListener("pointerout", (event) => {
+      if (!toastHost.contains(event.relatedTarget)) expand(false);
+    });
+    toastHost.addEventListener("focusin", () => expand(true));
+    toastHost.addEventListener("focusout", (event) => {
+      if (!toastHost.contains(event.relatedTarget)) expand(false);
+    });
+    document.addEventListener("visibilitychange", syncToastTimers);
+    return toastHost;
+  }
+
+  /* Place chaque toast : en éventail derrière le plus récent, ou les uns au-dessus des autres. */
+  function layoutToasts() {
+    if (!toastHost) return;
+    const live = toastList.filter((item) => !item.leaving);
+    const front = live[live.length - 1];
+    const frontHeight = front ? front.height : 0;
+    let offset = 0;
+    let height = 0;
+    live.slice().reverse().forEach((item, index) => {
+      const node = item.node;
+      node.dataset.index = index;
+      node.classList.toggle("behind", index > 0);
+      node.hidden = false;
+      if (toastsExpanded) {
+        node.style.setProperty("--y", `${-offset}px`);
+        node.style.setProperty("--s", "1");
+        node.style.height = `${item.height}px`;
+        node.style.opacity = "1";
+        offset += item.height + TOAST_GAP;
+        height = offset - TOAST_GAP;
+      } else {
+        node.style.setProperty("--y", `${-index * TOAST_PEEK}px`);
+        node.style.setProperty("--s", String(1 - index * 0.05));
+        node.style.height = `${index ? frontHeight : item.height}px`;
+        node.style.opacity = index < TOAST_VISIBLE ? "1" : "0";
+        height = frontHeight + Math.min(index, TOAST_VISIBLE - 1) * TOAST_PEEK;
+      }
+      node.style.zIndex = String(100 - index);
+      node.style.pointerEvents = index < TOAST_VISIBLE || toastsExpanded ? "" : "none";
+    });
+    toastHost.style.height = `${height}px`;
+  }
+
+  function syncToastTimers() {
+    const paused = toastsExpanded || document.visibilityState === "hidden";
+    if (paused === toastsPaused) return;
+    toastsPaused = paused;
+    toastHost?.classList.toggle("paused", paused);
+    const now = performance.now();
+    for (const item of toastList) {
+      if (item.leaving) continue;
+      if (paused) {
+        clearTimeout(item.timer);
+        item.remaining -= now - item.started;
+      } else {
+        item.started = now;
+        item.timer = setTimeout(() => dismissToast(item), Math.max(0, item.remaining));
+      }
+    }
+  }
+
+  function dismissToast(item, direction = "down") {
+    if (item.leaving) return;
+    item.leaving = true;
+    clearTimeout(item.timer);
+    item.node.classList.add("leaving", `leaving-${direction}`);
+    item.node.inert = true;
+    layoutToasts();
+    setTimeout(() => {
+      item.node.remove();
+      toastList.splice(toastList.indexOf(item), 1);
+      if (!toastList.length) {
+        toastsExpanded = false;
+        toastHost?.classList.remove("expanded");
+        syncToastTimers();
+      }
+      layoutToasts();
+    }, still() ? 0 : 320);
+  }
+
+  /* Glisser vers la droite ferme le toast ; relâché trop tôt, il revient. */
+  function swipeToast(item) {
+    const node = item.node;
+    node.addEventListener("pointerdown", (event) => {
+      if (event.button !== 0 || event.target.closest("button, a")) return;
+      const startX = event.clientX;
+      const startTime = performance.now();
+      let dx = 0;
+      node.setPointerCapture(event.pointerId);
+      node.classList.add("swiping");
+      const move = (moveEvent) => {
+        // Vers la gauche, il résiste.
+        const raw = moveEvent.clientX - startX;
+        dx = raw > 0 ? raw : raw / 6;
+        node.style.setProperty("--x", `${dx}px`);
+      };
+      const up = () => {
+        node.removeEventListener("pointermove", move);
+        node.classList.remove("swiping");
+        const speed = dx / Math.max(1, performance.now() - startTime);
+        if (dx > 60 || speed > 0.45) dismissToast(item, "right");
+        else node.style.setProperty("--x", "0px");
+      };
+      node.addEventListener("pointermove", move);
+      node.addEventListener("pointerup", up, { once: true });
+      node.addEventListener("pointercancel", up, { once: true });
+    });
+  }
+
+  function toast(text, kind = "info", options = {}) {
+    const host = toastContainer();
+    const duration = options.duration ?? (kind === "error" ? 7000 : 4000);
     const node = document.createElement("div");
     node.className = `toast ${kind}`;
-    node.innerHTML = `${icon(kind === "error" ? "alert" : kind === "success" ? "check" : "info", 16)}<div class="toast-body"></div>`;
+    node.setAttribute("role", kind === "error" ? "alert" : "status");
+    node.style.setProperty("--duration", `${duration}ms`);
+    node.innerHTML = `
+      <div class="toast-content">
+        <span class="toast-icon">${icon(kind === "error" ? "alert" : kind === "success" ? "check" : "info", 16)}</span>
+        <div class="toast-body"></div>
+        ${options.action ? `<button class="btn toast-action" type="button"></button>` : ""}
+        <button class="toast-close" type="button" aria-label="Fermer" title="Fermer">
+          <svg class="toast-ring" viewBox="0 0 28 28" aria-hidden="true"><circle cx="14" cy="14" r="12" pathLength="100"></circle></svg>
+          ${icon("x", 12)}
+        </button>
+      </div>`;
     node.querySelector(".toast-body").textContent = text;
+    const item = { node, height: 0, remaining: duration, started: performance.now(), timer: 0, leaving: false };
+    if (options.action) {
+      const button = node.querySelector(".toast-action");
+      button.textContent = options.action.label;
+      button.addEventListener("click", () => {
+        options.action.run?.();
+        dismissToast(item);
+      });
+    }
+    node.querySelector(".toast-close").addEventListener("click", () => dismissToast(item));
+    swipeToast(item);
+
+    // Mesure de la hauteur naturelle, puis entrée par le bas.
+    node.classList.add("entering");
     host.appendChild(node);
-    setTimeout(() => node.remove(), kind === "error" ? 8000 : 4500);
+    item.height = node.offsetHeight;
+    toastList.push(item);
+    // Au-delà de six, le plus ancien part tout de suite.
+    const live = toastList.filter((entry) => !entry.leaving);
+    if (live.length > 6) dismissToast(live[0]);
+    layoutToasts();
+    requestAnimationFrame(() => requestAnimationFrame(() => node.classList.remove("entering")));
+    if (toastsPaused) item.remaining = duration;
+    else item.timer = setTimeout(() => dismissToast(item), duration);
+    return { dismiss: () => dismissToast(item) };
   }
 
   /*
@@ -584,6 +1272,9 @@ const Atelier = (() => {
 
     title.textContent = definition.title;
     title.title = definition.title;
+    // Les tracés d'un widget prennent la couleur de son module (var(--mod)).
+    const color = modules.get(definition.module)?.color;
+    if (color) frame.style.setProperty("--mod", `var(--hue-${color})`);
     const head = frame.querySelector(".widget-head");
     head.querySelector(".widget-glyph")?.remove();
     head.insertAdjacentHTML("afterbegin",
@@ -591,8 +1282,14 @@ const Atelier = (() => {
     let destroyed = false;
     let busy = false;
 
+    /* `state` survit aux rafraîchissements : un widget animé y garde ses
+       éléments au premier rendu, puis ne change que les valeurs. */
+    const cleanups = [];
     const ctx = {
       instance,
+      state: {},
+      // Arrête une boucle ou un abonnement quand le widget est retiré.
+      onCleanup: (fn) => (destroyed ? fn() : cleanups.push(fn)),
       size: instance.size,
       settings: instance.settings || {},
       request: (method, params) => request(definition.module, method, params),
@@ -611,6 +1308,8 @@ const Atelier = (() => {
       try {
         await definition.render(body, ctx);
       } catch (error) {
+        // Le gabarit est effacé : le prochain rendu repart de zéro.
+        for (const key of Object.keys(ctx.state)) delete ctx.state[key];
         body.innerHTML = `<div class="widget-error">${escape(error.message || error)}</div>`;
       } finally {
         busy = false;
@@ -629,6 +1328,7 @@ const Atelier = (() => {
         destroyed = true;
         if (timer) clearInterval(timer);
         unsubscribers.forEach((unsubscribe) => unsubscribe());
+        cleanups.splice(0).forEach((fn) => { try { fn(); } catch (error) { console.error(error); } });
       },
     };
   }
@@ -757,7 +1457,9 @@ const Atelier = (() => {
     // flottent volontairement par-dessus le reste.
     const skip = (element) =>
       (element.closest("svg") && element.tagName.toLowerCase() !== "svg") ||
-      element.closest(".tooltip:not(.visible)");
+      element.closest(".tooltip:not(.visible)") ||
+      // Les chiffres cachés d'un nombre qui roule sont masqués par construction.
+      element.closest(".roll-col");
 
     const floating = (element) => ["absolute", "fixed"].includes(getComputedStyle(element).position);
 
@@ -937,8 +1639,132 @@ const Atelier = (() => {
     return issues;
   }
 
+  /* --- Orbes de chargement ---------------------------------------------- */
+
+  /*
+    <atelier-orb state="searching" size="64" label="Lecture des processus…">
+    dessine une des neuf orbes de thinking-orbs (ui/vendor/thinking-orbs.js).
+    Le moteur a deux réglages, 64 et 20 px ; une autre taille prend le plus
+    proche et l'agrandit. L'encre suit le thème d'Atelier. Toutes les orbes
+    partagent une horloge et une seule boucle d'animation, qui s'arrête quand
+    aucune n'est visible ; « réduire les animations » donne une image fixe.
+  */
+  const ORB_STATES = {
+    working: "Travail en cours…",
+    searching: "Recherche en cours…",
+    solving: "Analyse en cours…",
+    listening: "Écoute en cours…",
+    connecting: "Connexion en cours…",
+    weaving: "Assemblage en cours…",
+    composing: "Rédaction en cours…",
+    breathing: "Réflexion en cours…",
+    shaping: "Préparation en cours…",
+  };
+  const orbsOnScreen = new Set();
+  let orbFrame = 0;
+
+  function orbTick() {
+    orbFrame = 0;
+    if (!orbsOnScreen.size) return;
+    const seconds = performance.now() / 1000;
+    for (const orb of orbsOnScreen) orb.paint(seconds);
+    if (!reducedMotion.matches) orbFrame = requestAnimationFrame(orbTick);
+  }
+
+  function orbWake() {
+    if (!orbFrame && orbsOnScreen.size && document.visibilityState !== "hidden") {
+      orbFrame = requestAnimationFrame(orbTick);
+    }
+  }
+  document.addEventListener("visibilitychange", orbWake);
+  reducedMotion.addEventListener("change", orbWake);
+
+  const orbVisibility = new IntersectionObserver((entries) => {
+    for (const entry of entries) {
+      if (entry.isIntersecting) orbsOnScreen.add(entry.target);
+      else orbsOnScreen.delete(entry.target);
+    }
+    orbWake();
+  });
+
+  class OrbElement extends HTMLElement {
+    static get observedAttributes() { return ["state", "size", "label"]; }
+
+    connectedCallback() {
+      if (!this.canvas) {
+        this.canvas = document.createElement("canvas");
+        this.appendChild(this.canvas);
+      }
+      this.setup();
+      orbVisibility.observe(this);
+    }
+
+    disconnectedCallback() {
+      orbVisibility.unobserve(this);
+      orbsOnScreen.delete(this);
+    }
+
+    attributeChangedCallback() {
+      if (this.canvas) this.setup();
+    }
+
+    setup() {
+      const state = ORB_STATES[this.getAttribute("state")] ? this.getAttribute("state") : "working";
+      const size = Math.max(12, Number(this.getAttribute("size")) || 20);
+      const ratio = Math.min(2, devicePixelRatio || 1);
+      const engine = window.ThinkingOrbs;
+      this.setAttribute("role", "img");
+      this.setAttribute("aria-label", this.getAttribute("label") || ORB_STATES[state]);
+      this.style.width = this.style.height = `${size}px`;
+      this.canvas.width = this.canvas.height = Math.round(size * ratio);
+      this.ratio = ratio;
+      this.size = size;
+      if (!engine) return;
+      const preset = engine.resolvePreset(state, size >= 40 ? 64 : 20);
+      this.draw = engine.MODE_DRAWS[preset.mode];
+      this.speed = preset.speed;
+      this.opts = preset.opts;
+      // Une image tout de suite, même hors de l'écran ou animations réduites.
+      this.paint(reducedMotion.matches ? 0.6 / this.speed : performance.now() / 1000);
+    }
+
+    paint(seconds) {
+      if (!this.draw) return;
+      const context = this.canvas.getContext("2d");
+      context.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+      context.clearRect(0, 0, this.size, this.size);
+      const dark = document.documentElement.dataset.theme !== "light";
+      this.draw(context, this.size, seconds * this.speed, dark, this.opts);
+    }
+  }
+  customElements.define("atelier-orb", OrbElement);
+
+  /** Une orbe, en HTML, à poser dans un gabarit. */
+  function orb(state = "working", size = 20, label = "") {
+    return `<atelier-orb state="${escape(state)}" size="${Number(size) || 20}"${label ? ` label="${escape(label)}"` : ""}></atelier-orb>`;
+  }
+
+  /**
+   * Un chargement de bloc : orbe et phrase. N'apparaît qu'après 150 ms, pour
+   * qu'un chargement rapide ne clignote pas.
+   */
+  function loading(text = "Chargement…", state = "working", size = 64) {
+    return `<div class="loading" role="status">${orb(state, size, text)}<span>${escape(text)}</span></div>`;
+  }
+
+  /* Palette et jeu d'icônes, choisis dans Réglages › Apparence ; l'hôte les
+     pousse à toutes les fenêtres ouvertes. */
+  function setAppearance({ palette, icons, compactSidebar } = {}) {
+    if (palette) document.documentElement.dataset.palette = palette;
+    if (icons) setIcons(icons);
+    if (typeof compactSidebar === "boolean") document.documentElement.dataset.sidebar = compactSidebar ? "compact" : "full";
+    emit("appearance", { palette: document.documentElement.dataset.palette, icons: activeIconSet() });
+  }
+
   function setTheme(dark) {
     document.documentElement.dataset.theme = dark ? "dark" : "light";
+    // Une orbe arrêtée (animations réduites) se repeint dans le nouveau thème.
+    document.querySelectorAll("atelier-orb").forEach((element) => element.setup());
     emit("theme", dark);
   }
 
@@ -950,7 +1776,11 @@ const Atelier = (() => {
     emit,
     module,
     widget,
+    motion,
     modules,
+    dormantModules,
+    assist,
+    assistFor,
     widgets,
     failures,
     moduleFailed,
@@ -969,9 +1799,12 @@ const Atelier = (() => {
     percent,
     sentence,
     pageHead,
+    saveState,
+    invalidInput,
+    autosave,
     icon,
     sep,
-    none,
+    get none() { return noneMark(); },
     ensureApps,
     appName,
     appIcon,
@@ -990,6 +1823,16 @@ const Atelier = (() => {
     audit,
     routeString,
     setTheme,
+    setAppearance,
+    iconFrom,
+    brand,
+    vendor,
+    vendorOf,
+    iconSets,
+    activeIconSet,
+    orb,
+    loading,
+    ORB_STATES,
     NBSP,
     /* Remplacée par la fenêtre principale. */
     navigate() {},

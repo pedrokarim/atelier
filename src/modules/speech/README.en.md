@@ -23,8 +23,14 @@ page says so and offers to remove it (stop, install, Start menu shortcut,
 startup). Its settings and log stay in place.
 
 The *Lecture* page shows the state of the hotkeys, reads or translates the
-clipboard or typed text, and recalls the last reading. The *Réglages*
-(settings) page has everything the old program had, plus translation:
+clipboard or typed text, and recalls the last reading. While it reads, a wave
+follows the voice.
+
+<p align="center">
+  <img src="../../../docs/images/lecture.png" alt="Lecture page: a text to read, then the hotkeys" width="860" />
+</p>
+
+The *Réglages* (settings) page has everything the old program had, plus translation:
 
 | Setting | Effect |
 | --- | --- |

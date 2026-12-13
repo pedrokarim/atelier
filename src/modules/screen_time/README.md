@@ -34,16 +34,14 @@ précédente. Un clic sur un jour l'ouvre en détail.
 
 ## Chaque application
 
-<table>
-  <tr>
-    <td><img src="../../../docs/images/applications.png" alt="Toutes les applications" /></td>
-    <td><img src="../../../docs/images/fiche.png" alt="Fiche d'une application" /></td>
-  </tr>
-  <tr>
-    <td align="center">Toutes les applications, triables</td>
-    <td align="center">La fiche : 30 jours, sessions, budget, depuis quand elle tourne</td>
-  </tr>
-</table>
+Toutes les applications vues par Atelier, triables par colonne et
+cherchables. Un clic sur une ligne ouvre son détail juste dessous : les 30
+derniers jours, les sessions du jour, le budget, depuis quand elle tourne, et
+de quoi la renommer ou la masquer.
+
+<p align="center">
+  <img src="../../../docs/images/applications.png" alt="Page Applications" width="860" />
+</p>
 
 ## Budgets
 

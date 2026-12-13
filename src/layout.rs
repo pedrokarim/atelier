@@ -17,8 +17,8 @@ pub const SIZES: &[(&str, i32, i32)] = &[("s", 1, 1), ("m", 2, 1), ("l", 2, 2), 
 /// Côté d'une case et espacement, en pixels logiques. La grille de l'accueil
 /// et les fenêtres du bureau utilisent les mêmes mesures : un widget a la
 /// même allure aux deux endroits.
-pub const CELL: i32 = 172;
-pub const GAP: i32 = 14;
+pub const CELL: i32 = 196;
+pub const GAP: i32 = 16;
 
 /// Taille logique d'un widget sur le bureau.
 pub fn pixel_size(size: &str) -> (i32, i32) {

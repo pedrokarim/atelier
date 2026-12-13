@@ -12,6 +12,21 @@ use crate::modules::Module;
 
 const CORE_CSS: &str = include_str!("../ui/core.css");
 const CORE_JS: &str = include_str!("../ui/core.js");
+/// Moteur des orbes de chargement, thinking-orbs de Jakub Antalik, sous
+/// licence MIT (`ui/vendor/thinking-orbs.LICENSE.txt`).
+const ORBS_JS: &str = include_str!("../ui/vendor/thinking-orbs.js");
+/// Avatars de l'assistant (bot-avatars) et liseré lumineux (border-beam),
+/// portés de Libraries.dev sous licence MIT : fenêtre principale seulement.
+const BOTS_JS: &str = concat!(
+    include_str!("../ui/vendor/bot-avatars.js"),
+    "\n",
+    include_str!("../ui/vendor/bot-avatars.element.js")
+);
+const BEAM_JS: &str = include_str!("../ui/vendor/border-beam.js");
+const ICONS_JS: &str = include_str!("../ui/vendor/icon-sets.js");
+const BRANDS_JS: &str = include_str!("../ui/vendor/brands.js");
+const VENDORS_JS: &str = include_str!("../ui/vendor/hardware-vendors.js");
+const PALETTES_CSS: &str = include_str!("../ui/palettes.css");
 const SHELL: &str = include_str!("../ui/shell.html");
 const WIDGET: &str = include_str!("../ui/widget.html");
 const NOTICE: &str = include_str!("../ui/notice.html");
@@ -61,7 +76,13 @@ fn wrap_module(id: &str, script: &str) -> String {
     )
 }
 
-pub fn render(page: Page, modules: &[Arc<dyn Module>], dark: bool, boot: &Value) -> String {
+pub fn render(
+    page: Page,
+    modules: &[Arc<dyn Module>],
+    dark: bool,
+    appearance: &crate::appearance::Appearance,
+    boot: &Value,
+) -> String {
     let template = match page {
         Page::Shell => SHELL,
         Page::Widget => WIDGET,
@@ -77,24 +98,37 @@ pub fn render(page: Page, modules: &[Arc<dyn Module>], dark: bool, boot: &Value)
     };
 
     let html = template
-        .replacen("/*@core.css*/", &format!("{}{CORE_CSS}", font_faces()), 1)
+        .replacen(
+            "/*@core.css*/",
+            &format!("{}{CORE_CSS}\n{PALETTES_CSS}", font_faces()),
+            1,
+        )
         .replacen("/*@boot*/", &format!("window.ATELIER_BOOT = {};", boot), 1)
-        .replacen("/*@core.js*/", CORE_JS, 1)
+        // Le moteur des orbes après le noyau : le « use strict » du noyau doit
+        // rester la première instruction du script.
+        .replacen(
+            "/*@core.js*/",
+            &match page {
+                Page::Shell => {
+                    format!("{CORE_JS}\n{ORBS_JS}\n{ICONS_JS}\n{BRANDS_JS}\n{VENDORS_JS}\n{BOTS_JS}\n{BEAM_JS}")
+                }
+                _ => format!("{CORE_JS}\n{ORBS_JS}\n{ICONS_JS}\n{BRANDS_JS}\n{VENDORS_JS}"),
+            },
+            1,
+        )
         .replacen("/*@modules*/", &scripts, 1);
 
     // Le thème est posé par l'hôte plutôt que laissé à la seule requête de
     // média : WebView2 ne suit pas toujours le réglage de Windows.
-    if dark {
-        html.replacen(
-            "<html lang=\"fr\">",
-            "<html lang=\"fr\" data-theme=\"dark\">",
-            1,
-        )
-    } else {
-        html.replacen(
-            "<html lang=\"fr\">",
-            "<html lang=\"fr\" data-theme=\"light\">",
-            1,
-        )
-    }
+    // La palette et le jeu d'icônes aussi, pour qu'aucune fenêtre ne
+    // s'affiche d'abord dans ceux par défaut.
+    let theme = if dark { "dark" } else { "light" };
+    html.replacen(
+        "<html lang=\"fr\">",
+        &format!(
+            "<html lang=\"fr\" data-theme=\"{theme}\" {}>",
+            appearance.attributes()
+        ),
+        1,
+    )
 }

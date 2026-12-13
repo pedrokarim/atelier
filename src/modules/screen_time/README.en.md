@@ -34,16 +34,13 @@ period. Clicking a day opens it in detail.
 
 ## Each app
 
-<table>
-  <tr>
-    <td><img src="../../../docs/images/applications.png" alt="All apps" /></td>
-    <td><img src="../../../docs/images/fiche.png" alt="An app's page" /></td>
-  </tr>
-  <tr>
-    <td align="center">Every app, sortable</td>
-    <td align="center">An app's page: 30 days, sessions, budget, how long it has been running</td>
-  </tr>
-</table>
+Every app Atelier has seen, sortable by column and searchable. Clicking a row
+opens its details right below it: the last 30 days, today's sessions, the
+budget, how long it has been running, and ways to rename or hide it.
+
+<p align="center">
+  <img src="../../../docs/images/applications.png" alt="Apps page" width="860" />
+</p>
 
 ## Budgets
 

@@ -28,7 +28,10 @@ while Atelier is running.
 
 Widgets come in four sizes. They are rearranged by drag and drop, and each one
 can be pinned to the desktop, where you move it by dragging its title.
-Notifications appear in the corner of the screen without taking focus.
+Notifications appear in the corner of the screen without taking focus, and
+leave on their own after 12 seconds; the ring around the close button shows
+the time left, and hovering pauses it. Only a budget closing an app stays
+until its countdown ends.
 
 <p align="center">
   <img src="images/bureau.png" alt="Widgets pinned to the desktop and a budget notification" width="860" />
@@ -44,9 +47,24 @@ Notifications appear in the corner of the screen without taking focus.
 | Keep it above other windows | Right click on the widget, **Toujours au premier plan** |
 | Hide all desktop widgets | Right click on the notification area icon |
 
-A grid cell is 172 pixels; the sizes cover one cell, two cells side by side, a
+A grid cell is 196 pixels; the sizes cover one cell, two cells side by side, a
 square of four cells, or a strip of four cells. A widget has the same
 dimensions on the home page and on the desktop.
+
+## Appearance and modules
+
+Appearance choices, in *Réglages* (Settings):
+
+| Setting | Choices |
+| --- | --- |
+| Thème (theme) | like Windows, light or dark |
+| Palette | Atelier, Ardoise or Prune, each in light and dark |
+| Icônes (icons) | Solar, Lucide, Phosphor or Hugeicons, used everywhere |
+
+The *Modules* card turns each module on or off. A module turned off does not
+start: no tracking, no pages, no widgets. Its data and widgets stay in place
+for when it comes back. The choice applies at the next restart, which the
+page offers.
 
 ## What leaves the computer
 
@@ -56,7 +74,10 @@ No measurement and no history is ever sent. What does go out:
   off in the settings;
 - on request, the text given to text to speech, and its translation;
 - the Performance module's ping, when you give it a server to target (by
-  default it targets the router and stays on the local network).
+  default it targets the router and stays on the local network);
+- messages to the assistant, if it is turned on: the conversation and what it
+  needs to answer (app names, durations, processes) go to the chosen service,
+  Claude or Codex. Turned off, it sends nothing.
 
 ## Updates
 
@@ -89,6 +110,8 @@ the one from the new archive.
 ```
 %APPDATA%\atelier\
   layout.json                    home and desktop widgets
+  appearance.json                theme, palette, icon set
+  modules.json                   modules turned off
   update.json                    update check
   atelier.log                    log
   webview\                       rendering engine profile
@@ -104,6 +127,9 @@ the one from the new archive.
     config.json                  project folders, ignored projects
   modules\speech\
     config.json                  hotkey, opening in Edge, reading settings
+  modules\assistant\
+    config.json                  chosen service, mascot, API keys encrypted by Windows
+    conversation.json            the current conversation
 ```
 
 **Portable mode**: if a `data` folder exists next to the executable,

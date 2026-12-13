@@ -34,6 +34,7 @@ from __future__ import annotations
 import argparse
 import html
 import json
+import msvcrt
 import os
 import shutil
 import subprocess
@@ -73,21 +74,20 @@ def routes(scenario: str) -> list[str]:
         "screen-time/apps",
         "screen-time/budgets",
         "screen-time/settings",
-        "system/overview",
         "system/processes",
         "system/processes?focus=c%3A%5Caudit%5Cnavigateur.exe",
         "performance/live",
         "performance/hardware",
         "storage/overview",
-        "storage/projects",
-        "storage/explore",
+        "storage/overview?view=projects",
+        "storage/overview?view=folders",
         "speech/read",
-        "speech/settings",
+        "speech/read?section=settings",
         "settings",
     ]
     folder = scenarios.deep_folder(scenario)
     if folder:
-        pages.append("storage/explore?path=" + quote(folder, safe=""))
+        pages.append("storage/overview?view=folders&path=" + quote(folder, safe=""))
     key = scenarios.first_app_key(scenario)
     if key:
         pages.insert(7, "screen-time/app?" + "key=" + key.replace("\\", "%5C").replace(":", "%3A").replace(" ", "%20"))
@@ -98,13 +98,13 @@ def routes(scenario: str) -> list[str]:
 DIALOGS = [
     ("home", "#addWidget", "catalogue des widgets"),
     ("screen-time/budgets", "#add", "nouveau budget"),
-    ("system/overview", "[data-stop]", "arrêt d'un processus"),
+    ("system/processes", ".sys-suspect [data-stop]", "arrêt d'un processus"),
     ("system/processes", "[data-group-menu]", "menu d'une application"),
     ("storage/overview", "[data-clear]", "vider un emplacement"),
-    ("storage/projects", "#add-root", "ajout d'un dossier de projets"),
-    ("storage/projects", "[data-menu]", "menu d'un projet"),
-    ("storage/explore", "#other", "analyse d'un autre dossier"),
-    ("speech/settings", "#chooseApp", "applications installées dans Edge"),
+    ("storage/overview?view=projects", "#add-root", "ajout d'un dossier de projets"),
+    ("storage/overview?view=projects", "[data-menu]", "menu d'un projet"),
+    ("storage/overview?view=folders", "#other", "analyse d'un autre dossier"),
+    ("speech/read", "#chooseApp", "applications installées dans Edge"),
 ]
 
 
@@ -123,7 +123,50 @@ def selected_routes(scenario: str, modules: list[str] | None) -> list[str]:
     return chosen
 
 
+# Une seule copie de test d'Atelier à la fois sur la machine, quel que soit
+# le script qui la lance (audit, captures, vérifications) : chaque copie
+# ouvre une dizaine de processus WebView2, et plusieurs sessions en parallèle
+# ont saturé le PC le 13/12/2026. Le verrou est un fichier tenu par le
+# processus Python : Windows le libère si le script meurt.
+LOCK_PATH = ROOT / "audit-report" / ".instance.lock"
+_lock_file = None
+
+
+def _acquire_instance_lock() -> None:
+    global _lock_file
+    if _lock_file is not None:
+        return
+    LOCK_PATH.parent.mkdir(parents=True, exist_ok=True)
+    handle = open(LOCK_PATH, "a+b")
+    waited = False
+    while True:
+        try:
+            handle.seek(0)
+            msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            break
+        except OSError:
+            if not waited:
+                print("Une autre copie de test d'Atelier tourne : attente de sa fin…", flush=True)
+                waited = True
+            time.sleep(2)
+    _lock_file = handle
+
+
+def _release_instance_lock() -> None:
+    global _lock_file
+    if _lock_file is None:
+        return
+    try:
+        _lock_file.seek(0)
+        msvcrt.locking(_lock_file.fileno(), msvcrt.LK_UNLCK, 1)
+    except OSError:
+        pass
+    _lock_file.close()
+    _lock_file = None
+
+
 def launch(run_dir: Path, port: int) -> subprocess.Popen:
+    _acquire_instance_lock()
     env = dict(os.environ)
     env["WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS"] = f"--remote-debugging-port={port}"
     return subprocess.Popen([str(run_dir / "atelier.exe"), "--open", "home"], cwd=run_dir, env=env)
@@ -131,9 +174,10 @@ def launch(run_dir: Path, port: int) -> subprocess.Popen:
 
 def stop(process: subprocess.Popen) -> None:
     """Arrête le programme et les processus WebView2 qu'il a lancés : ils
-    garderaient sinon le port de débogage ouvert."""
+    garderaient sinon le port de débogage ouvert. Libère ensuite le verrou."""
     subprocess.run(["taskkill", "/PID", str(process.pid), "/T", "/F"], capture_output=True)
     process.wait()
+    _release_instance_lock()
 
 
 def connect(playwright, port: int, timeout: float = 30):
@@ -179,6 +223,12 @@ def settle(page: Page) -> None:
             break
         page.wait_for_timeout(100)
     page.wait_for_timeout(300)
+    # Une mesure en plein glissement signalerait des chevauchements à tort :
+    # on attend la fin des animations finies (les boucles infinies restent).
+    for _ in range(20):
+        if page.evaluate("document.getAnimations().every((a) => a.playState !== 'running' || a.effect.getTiming().iterations === Infinity)"):
+            break
+        page.wait_for_timeout(50)
 
 
 def set_theme(page: Page, theme: str) -> None:
@@ -369,6 +419,8 @@ def main() -> int:
     parser.add_argument("--colors", action="store_true", help="mesurer aussi le thème clair")
     parser.add_argument("--width", type=int, action="append", help="une largeur précise, au lieu du balayage")
     parser.add_argument("--out", type=Path, default=ROOT / "audit-report")
+    parser.add_argument("--port", type=int, default=BASE_PORT,
+                        help="port de débogage ; un port différent par audit lancé en même temps")
     args = parser.parse_args()
 
     if not args.exe.is_file():
@@ -386,7 +438,7 @@ def main() -> int:
         # quelques instants après son arrêt.
         for index, scenario in enumerate(args.scenario or DEFAULT_SCENARIOS):
             print(f"Scénario « {scenario} »")
-            audit_scenario(playwright, scenario, themes, widths, args.module, report, args.exe, BASE_PORT + index)
+            audit_scenario(playwright, scenario, themes, widths, args.module, report, args.exe, args.port + index)
 
     elapsed = time.time() - started
     total = report.write(elapsed)

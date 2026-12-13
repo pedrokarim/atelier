@@ -83,7 +83,8 @@ enum Source {
 }
 
 /// Ce qu'il faut faire du texte.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "kebab-case")]
 enum Action {
     Read,
     TranslateThenRead,
@@ -94,6 +95,9 @@ enum Action {
 struct LastRead {
     at: i64,
     source: Source,
+    /// Lecture seule ou traduction d'abord : la page enfonce les touches du
+    /// raccourci qui a servi.
+    action: Action,
     chars: usize,
     truncated: bool,
     /// Langue d'origine, quand le texte a été traduit.
@@ -202,6 +206,7 @@ fn speak(
     let read = LastRead {
         at: now_ms(),
         source,
+        action,
         chars,
         truncated,
         translated_from,
@@ -240,7 +245,7 @@ fn on_hotkey(shared: &Arc<Shared>, action: Action) {
         match speak_clipboard(&shared, &config, Source::Hotkey, action) {
             Ok(_) => launcher::activate(&config),
             Err(error) => {
-                failed(&shared, Source::Hotkey, &error);
+                failed(&shared, Source::Hotkey, action, &error);
             }
         }
     });
@@ -248,12 +253,13 @@ fn on_hotkey(shared: &Arc<Shared>, action: Action) {
 
 /// Une lecture qui n'a pas abouti : notée, et signalée par une notification
 /// quand elle venait du raccourci, sans page pour l'afficher.
-fn failed(shared: &Shared, source: Source, error: &anyhow::Error) -> String {
+fn failed(shared: &Shared, source: Source, action: Action, error: &anyhow::Error) -> String {
     let message = sentence(&format!("{error:#}"));
     log_line!("synthèse vocale : {message}");
     shared.record(LastRead {
         at: now_ms(),
         source,
+        action,
         chars: 0,
         truncated: false,
         translated_from: None,
@@ -554,7 +560,7 @@ impl Speech {
                             } else {
                                 Source::Page
                             };
-                            reply.err(failed(&shared, source, &error));
+                            reply.err(failed(&shared, source, action, &error));
                         }
                     }
                 });
@@ -735,5 +741,21 @@ mod tests {
         assert_eq!(bounded("été".to_string(), 2), ("ét".to_string(), true));
         assert_eq!(bounded("été".to_string(), 3), ("été".to_string(), false));
         assert_eq!(bounded("été".to_string(), 0), ("été".to_string(), false));
+    }
+
+    #[test]
+    fn the_last_read_names_its_action() {
+        let read = LastRead {
+            at: 0,
+            source: Source::Hotkey,
+            action: Action::TranslateThenRead,
+            chars: 12,
+            truncated: false,
+            translated_from: Some("en".into()),
+            error: None,
+        };
+        let value = json!(read);
+        assert_eq!(value["action"], "translate-then-read");
+        assert_eq!(value["source"], "hotkey");
     }
 }

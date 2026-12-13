@@ -10,8 +10,9 @@ compte pour 3 Go. Les jonctions et liens symboliques ne sont pas suivis.
   <img src="../../../docs/images/stockage.png" alt="Page Espace disque : la place libre et ce qui se vide sans perte" width="860" />
 </p>
 
-La page Espace disque montre la place libre de chaque disque, puis ce qui se
-vide sans rien perdre, mesuré au premier affichage :
+La page Espace disque réunit trois vues : *Vue d'ensemble*, *Dossiers lourds*
+et *Projets*. La vue d'ensemble montre la place libre de chaque disque, puis
+ce qui se vide sans rien perdre, mesuré au premier affichage :
 
 | Groupe | Emplacements | Ce que coûte de le vider |
 | --- | --- | --- |
@@ -25,7 +26,7 @@ façon d'en rendre la place : disques virtuels de WSL et de Docker, émulateurs
 Android, Google Play Jeux, fichier d'hibernation, fichier d'échange. Ceux-là
 ne se suppriment pas d'ici.
 
-La page Projets cherche les dossiers de build sous les dossiers de projets
+La vue Projets cherche les dossiers de build sous les dossiers de projets
 choisis (le Bureau, les Documents et `~\source` au premier lancement), sur 8
 niveaux :
 
@@ -44,7 +45,7 @@ projet*. Les `node_modules` de pnpm et de bun partagent leurs fichiers avec le
 cache du gestionnaire de paquets : les supprimer libère moins que leur taille
 tant que ce cache existe.
 
-La page Dossiers lourds mesure un disque ou un dossier en entier, sur
+La vue Dossiers lourds mesure un disque ou un dossier en entier, sur
 plusieurs fils, puis se parcourt de dossier en dossier : sous-dossiers, plus
 gros fichiers, et le reste regroupé. Elle ne supprime rien ; chaque ligne
 ouvre son emplacement dans l'Explorateur.

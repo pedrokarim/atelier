@@ -397,7 +397,25 @@ fn projects_payload(shared: &Shared) -> Value {
 
 fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> {
     match method {
-        "volumes" => Ok(json!({ "volumes": shared.volumes(), "demo": shared.demo.is_some() })),
+        "volumes" => {
+            // Ce qui se vide sans perte, si la mesure a déjà eu lieu : le
+            // widget le montre à part dans la barre du disque système.
+            let reclaimable: Option<u64> = match &shared.demo {
+                Some(demo) => Some(demo.spots.iter().map(|spot| spot.bytes).sum()),
+                None => shared
+                    .spots
+                    .lock()
+                    .unwrap()
+                    .result
+                    .as_ref()
+                    .map(|reports| reports.iter().map(|report| report.bytes).sum()),
+            };
+            Ok(json!({
+                "volumes": shared.volumes(),
+                "reclaimable": reclaimable,
+                "demo": shared.demo.is_some(),
+            }))
+        }
 
         "overview" => {
             let job = shared.spots.lock().unwrap();

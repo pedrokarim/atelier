@@ -23,6 +23,7 @@ use serde_json::Value;
 
 use crate::ipc::{HostSender, Responder};
 
+pub mod assistant;
 pub mod performance;
 pub mod screen_time;
 pub mod speech;
@@ -74,6 +75,7 @@ pub trait Module: Send + Sync {
 /// Les modules de l'application, dans l'ordre de la barre latérale.
 pub fn registry() -> Vec<Arc<dyn Module>> {
     vec![
+        Arc::new(assistant::Assistant::new()),
         Arc::new(screen_time::ScreenTime::new()),
         Arc::new(system::System::new()),
         Arc::new(performance::Performance::new()),

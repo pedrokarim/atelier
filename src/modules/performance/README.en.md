@@ -29,6 +29,10 @@ network and the disks, each with charts of the last two minutes. The
 it, its driver's install date and the monitors attached to it, then the
 monitors and the power supply.
 
+<p align="center">
+  <img src="../../../docs/images/materiel.png" alt="Hardware page: each graphics chip and the programs using it" width="860" />
+</p>
+
 The measurements come from Windows (performance counters, DXGI, display, power)
 and, for an NVIDIA card, from `nvml.dll`, the library installed with its
 driver, loaded from the system folder only. Querying the card wakes it up, and

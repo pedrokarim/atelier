@@ -41,6 +41,12 @@ const NOTICE_WIDTH: i32 = 410;
 /// l'enregistrement d'urgence à la fermeture de session.
 static MODULES: OnceLock<Vec<Arc<dyn Module>>> = OnceLock::new();
 
+/// Les modules de l'application, pour ceux qui en appellent d'autres
+/// (l'assistant). Vide avant le démarrage.
+pub fn modules() -> &'static [Arc<dyn Module>] {
+    MODULES.get().map(Vec::as_slice).unwrap_or(&[])
+}
+
 thread_local! {
     /// Messages de l'application reçus par la procédure de fenêtre. Ils y
     /// arrivent même pendant une boucle modale (menu, déplacement d'une
@@ -57,7 +63,14 @@ struct Tray {
 }
 
 pub struct App {
+    /// Les modules activés : les seuls démarrés et joignables.
     modules: Vec<Arc<dyn Module>>,
+    /// Tous les modules, activés ou non, pour la liste de Réglages.
+    catalog: Vec<Arc<dyn Module>>,
+    switch: crate::module_switch::ModuleSwitch,
+    /// Les widgets que les pages déclarent (titre, tailles) : l'assistant ne
+    /// pose sur l'accueil que ceux-là.
+    widget_catalog: Vec<Value>,
     host: HostSender,
     events: Receiver<HostEvent>,
     messages_sender: Sender<(WindowId, String)>,
@@ -70,6 +83,7 @@ pub struct App {
     notices: Vec<Notice>,
     next_window: WindowId,
     dark: bool,
+    appearance: crate::appearance::Appearance,
     tray: Option<Tray>,
     ticks: u32,
     updater: Arc<Updater>,
@@ -77,7 +91,13 @@ pub struct App {
 
 impl App {
     pub fn new() -> Result<Self> {
-        let modules = crate::modules::registry();
+        let catalog = crate::modules::registry();
+        let switch = crate::module_switch::ModuleSwitch::load();
+        let modules: Vec<_> = catalog
+            .iter()
+            .filter(|module| switch.is_enabled(module.id()))
+            .cloned()
+            .collect();
         let _ = MODULES.set(modules.clone());
 
         let (event_sender, events) = channel();
@@ -87,9 +107,13 @@ impl App {
         std::fs::create_dir_all(&webview_dir).ok();
 
         let host = HostSender::new(event_sender);
+        let appearance = crate::appearance::Appearance::load();
 
         Ok(Self {
             modules,
+            catalog,
+            switch,
+            widget_catalog: Vec::new(),
             host: host.clone(),
             events,
             messages_sender,
@@ -101,7 +125,8 @@ impl App {
             notice: None,
             notices: Vec::new(),
             next_window: 1,
-            dark: webview::prefers_dark(),
+            dark: appearance.is_dark(webview::prefers_dark()),
+            appearance,
             tray: None,
             ticks: 0,
             updater: Updater::new(host),
@@ -138,7 +163,16 @@ impl App {
             self.save_layout();
         }
 
-        let pinned = self.layout.desktop.clone();
+        let pinned: Vec<_> = self
+            .layout
+            .desktop
+            .iter()
+            .filter(|pinned| {
+                self.switch
+                    .is_enabled(crate::module_switch::widget_module(&pinned.instance.widget))
+            })
+            .cloned()
+            .collect();
         for widget in &pinned {
             if let Err(error) = self.open_widget_window(widget) {
                 log_line!("widget {} non affiché : {error:#}", widget.instance.widget);
@@ -238,6 +272,20 @@ impl App {
             .find(|window| window.id == id)
     }
 
+    /// Pose le thème choisi (ou celui de Windows) sur toutes les fenêtres,
+    /// widgets du bureau et notification compris.
+    fn apply_theme(&mut self) {
+        let dark = self.appearance.is_dark(webview::prefers_dark());
+        if dark == self.dark {
+            return;
+        }
+        self.dark = dark;
+        for window in self.all_windows() {
+            window.set_dark(dark);
+            window.eval(&format!("Atelier.setTheme({dark})"));
+        }
+    }
+
     fn all_windows(&self) -> impl Iterator<Item = &WebWindow> {
         self.main
             .iter()
@@ -251,6 +299,7 @@ impl App {
         let mut boot = json!({
             "version": env!("CARGO_PKG_VERSION"),
             "modules": self.modules.iter().map(|module| module.id()).collect::<Vec<_>>(),
+            "disabled": self.switch.disabled,
             "cell": layout::CELL,
             "gap": layout::GAP,
             "sizes": layout::SIZES.iter().map(|(name, columns, rows)| json!({ "id": name, "columns": columns, "rows": rows })).collect::<Vec<_>>(),
@@ -283,7 +332,14 @@ impl App {
             min_height: 560,
             placement: Placement::Center,
             topmost: false,
-            html: ui::render(Page::Shell, &self.modules, self.dark, &boot),
+            // Tous les modules : Réglages liste aussi ceux qui sont désactivés.
+            html: ui::render(
+                Page::Shell,
+                &self.catalog,
+                self.dark,
+                &self.appearance,
+                &boot,
+            ),
             dark: self.dark,
         };
 
@@ -333,7 +389,13 @@ impl App {
             min_height: 0,
             placement,
             topmost: pinned.topmost,
-            html: ui::render(Page::Widget, &self.modules, self.dark, &boot),
+            html: ui::render(
+                Page::Widget,
+                &self.modules,
+                self.dark,
+                &self.appearance,
+                &boot,
+            ),
             dark: self.dark,
         };
 
@@ -370,7 +432,13 @@ impl App {
                 min_height: 0,
                 placement: Placement::BottomRight,
                 topmost: true,
-                html: ui::render(Page::Notice, &self.modules, self.dark, &boot),
+                html: ui::render(
+                    Page::Notice,
+                    &self.modules,
+                    self.dark,
+                    &self.appearance,
+                    &boot,
+                ),
                 dark: self.dark,
             };
 
@@ -449,16 +517,7 @@ impl App {
                 }
             }
 
-            ipc::WM_APP_THEME => {
-                let dark = webview::prefers_dark();
-                if dark != self.dark {
-                    self.dark = dark;
-                    for window in self.all_windows() {
-                        window.set_dark(dark);
-                        window.eval(&format!("Atelier.setTheme({dark})"));
-                    }
-                }
-            }
+            ipc::WM_APP_THEME => self.apply_theme(),
 
             ipc::WM_APP_TIMER => {
                 self.ticks += 1;
@@ -532,6 +591,16 @@ impl App {
             }
             HostEvent::DismissNotice(id) => self.remove_notice(&id),
             HostEvent::Open(page) => self.open_main(Some(page)),
+            HostEvent::Call {
+                method,
+                params,
+                reply,
+            } => {
+                let result = self
+                    .handle_call(&method, params)
+                    .map_err(|error| format!("{error:#}"));
+                let _ = reply.send(result);
+            }
         }
     }
 
@@ -578,6 +647,42 @@ impl App {
 
         match method {
             "layout" => Ok(serde_json::to_value(&self.layout)?),
+
+            "appearance" => Ok(json!({
+                "current": self.appearance,
+                "palettes": crate::appearance::PALETTES,
+                "systemDark": webview::prefers_dark(),
+            })),
+
+            "appearance.set" => {
+                let mut next = self.appearance.clone();
+                if let Some(theme) = params.get("theme").and_then(Value::as_str) {
+                    next.theme = theme.to_string();
+                }
+                if let Some(palette) = params.get("palette").and_then(Value::as_str) {
+                    next.palette = palette.to_string();
+                }
+                if let Some(icons) = params.get("icons").and_then(Value::as_str) {
+                    next.icons = icons.to_string();
+                }
+                if let Some(compact) = params.get("compactSidebar").and_then(Value::as_bool) {
+                    next.compact_sidebar = compact;
+                }
+                let next = next.sanitized();
+                if next != self.appearance {
+                    next.save()?;
+                    self.appearance = next;
+                    let script = format!(
+                        "Atelier.setAppearance({})",
+                        serde_json::to_string(&self.appearance)?
+                    );
+                    for window in self.all_windows() {
+                        window.eval(&script);
+                    }
+                    self.apply_theme();
+                }
+                Ok(serde_json::to_value(&self.appearance)?)
+            }
 
             "layout.board" => {
                 let board: Vec<Instance> =
@@ -895,6 +1000,145 @@ impl App {
                 Ok(Value::Null)
             }
 
+            // La fenêtre principale déclare les widgets de ses modules.
+            "widgets.catalog" => {
+                self.widget_catalog = params
+                    .get("widgets")
+                    .and_then(Value::as_array)
+                    .cloned()
+                    .unwrap_or_default();
+                Ok(Value::Null)
+            }
+
+            "modules.set" => {
+                let id = params.get("id").and_then(Value::as_str).unwrap_or_default();
+                let enabled = params
+                    .get("enabled")
+                    .and_then(Value::as_bool)
+                    .unwrap_or(true);
+                let known: Vec<&str> = self.catalog.iter().map(|module| module.id()).collect();
+                self.switch.set(id, enabled, &known);
+                self.switch.save()?;
+                Ok(json!({ "disabled": self.switch.disabled }))
+            }
+
+            // Relance : la nouvelle copie attend la fin de celle-ci, qui
+            // enregistre tout en quittant normalement.
+            "restart" => {
+                let exe = std::env::current_exe().context("chemin du programme")?;
+                std::process::Command::new(exe)
+                    .args([
+                        "--after",
+                        &std::process::id().to_string(),
+                        "--open",
+                        "settings",
+                    ])
+                    .spawn()
+                    .context("relance impossible")?;
+                unsafe { PostQuitMessage(0) };
+                Ok(Value::Null)
+            }
+
+            // Barre de titre de la fenêtre principale, dessinée par la page.
+            "window.drag" | "window.edge" | "window.minimize" | "window.maximize"
+            | "window.close" | "window.menu" | "window.state" => {
+                let main = self
+                    .main
+                    .as_ref()
+                    .filter(|main| main.id == window)
+                    .ok_or_else(|| anyhow!("fenêtre principale fermée"))?;
+                match method {
+                    "window.drag" => main.begin_drag(),
+                    "window.edge" => main.begin_resize(
+                        params
+                            .get("edge")
+                            .and_then(Value::as_str)
+                            .unwrap_or_default(),
+                    ),
+                    "window.minimize" => main.minimize(),
+                    "window.maximize" => main.toggle_maximized(),
+                    "window.close" => main.close(),
+                    "window.menu" => main.show_system_menu(),
+                    _ => {}
+                }
+                Ok(json!({ "maximized": main.is_maximized() }))
+            }
+
+            other => Err(anyhow!("méthode inconnue : {other}")),
+        }
+    }
+
+    /// Méthodes de l'hôte ouvertes à l'assistant.
+    fn handle_call(&mut self, method: &str, params: Value) -> Result<Value> {
+        match method {
+            "board.get" => Ok(json!({
+                "board": self.layout.board.iter().map(|instance| json!({ "widget": instance.widget, "size": instance.size })).collect::<Vec<_>>(),
+                "catalog": self.widget_catalog,
+                "sizes": layout::SIZES.iter().map(|(name, columns, rows)| json!({ "id": name, "columns": columns, "rows": rows })).collect::<Vec<_>>(),
+            })),
+            "board.arrange" => {
+                let wanted = params
+                    .get("board")
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| anyhow!("disposition manquante"))?;
+                if self.widget_catalog.is_empty() {
+                    return Err(anyhow!("ouvrez d'abord la fenêtre d'Atelier"));
+                }
+                let mut previous = std::mem::take(&mut self.layout.board);
+                let mut board = Vec::new();
+                for item in wanted {
+                    let widget = item
+                        .get("widget")
+                        .and_then(Value::as_str)
+                        .unwrap_or_default();
+                    let size = item.get("size").and_then(Value::as_str).unwrap_or_default();
+                    let known = self
+                        .widget_catalog
+                        .iter()
+                        .find(|entry| entry["id"] == widget);
+                    let allowed = known.is_some_and(|entry| {
+                        entry["sizes"]
+                            .as_array()
+                            .is_some_and(|sizes| sizes.iter().any(|candidate| candidate == size))
+                    });
+                    if !allowed {
+                        self.layout.board = previous;
+                        return Err(anyhow!("widget ou taille inconnus : {widget} ({size})"));
+                    }
+                    // Un widget déjà posé garde ses réglages.
+                    let instance = match previous
+                        .iter()
+                        .position(|instance| instance.widget == widget)
+                    {
+                        Some(index) => {
+                            let mut instance = previous.remove(index);
+                            instance.size = size.to_string();
+                            instance
+                        }
+                        None => Instance {
+                            id: layout::new_instance_id(),
+                            widget: widget.to_string(),
+                            size: size.to_string(),
+                            settings: Value::Null,
+                        },
+                    };
+                    board.push(instance);
+                }
+                // Les widgets des modules désactivés restent, invisibles, pour
+                // revenir avec leur module.
+                board.extend(previous.into_iter().filter(|instance| {
+                    !self
+                        .switch
+                        .is_enabled(crate::module_switch::widget_module(&instance.widget))
+                }));
+                let count = board.len();
+                self.layout.board = board;
+                self.save_layout();
+                if let Some(main) = &self.main {
+                    main.eval("Atelier.emit('board.changed')");
+                }
+                Ok(json!({ "widgets": count }))
+            }
             other => Err(anyhow!("méthode inconnue : {other}")),
         }
     }

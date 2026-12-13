@@ -14,14 +14,17 @@ signale ce qui a l'air anormal :
 | **Resté seul** | une commande en ligne de commande, sans fenêtre, dont le terminal ou le script s'est fermé il y a plus de 10 minutes |
 
 <p align="center">
-  <img src="../../../docs/images/systeme.png" alt="Page Encombrement : la mémoire et les processus à traiter" width="860" />
+  <img src="../../../docs/images/processus.png" alt="Page Processus : la mémoire, le processeur, puis les processus à traiter" width="860" />
 </p>
 
-Pour l'ordinateur entier, la page **Encombrement** répartit la mémoire
-(applications, noyau, partagé, disponible) et alerte quand le noyau gonfle,
-quand la mémoire disponible vient à manquer ou quand la mémoire engagée
-approche de sa limite. La page **Processus** liste chaque application avec
-la somme de ses processus, triable et dépliable.
+Tout tient sur la page **Processus**. En tête, la mémoire de l'ordinateur
+entier, en une barre où chaque grosse application a sa case, puis le reste
+des applications, le noyau, le partagé et le disponible. Une alerte apparaît
+quand le noyau gonfle, quand la mémoire disponible vient à manquer ou quand la
+mémoire engagée approche de sa limite. À côté, le processeur : son total, sa
+courbe des 90 dernières secondes et les trois applications les plus actives.
+Viennent ensuite *À traiter*, puis tous les processus, chaque application avec
+la somme des siens, triable, cherchable et dépliable.
 
 Actions :
 
@@ -41,6 +44,6 @@ surveillance de fond refait le relevé toutes les 10 secondes et, sauf si on
 la coupe, prévient par une notification quand un processus accumule les
 handles ou accapare la mémoire sans aucune fenêtre ouverte.
 
-Widgets : *Mémoire*, *Ce qui encombre* (arrêt sur place, en deux clics),
+Widgets : *Mémoire*, *Processus à traiter* (arrêt sur place, en deux clics),
 *Les plus gourmandes*. Si le module Temps d'écran est présent, ses noms et
 icônes d'applications sont repris.
