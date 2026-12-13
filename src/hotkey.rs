@@ -1,4 +1,5 @@
-//! Raccourci clavier global.
+//! Raccourci clavier global, partagé par les modules (Synthèse vocale,
+//! Jeux).
 //!
 //! `RegisterHotKey` attache le raccourci au fil qui l'enregistre : c'est
 //! dans sa file de messages que Windows dépose `WM_HOTKEY`. Le raccourci a
@@ -163,7 +164,7 @@ impl Hotkey {
         let shared = status.clone();
 
         let thread = std::thread::Builder::new()
-            .name("speech-hotkey".to_string())
+            .name("hotkey".to_string())
             .spawn(move || {
                 let mut message = MSG::default();
                 // Crée la file de messages du fil avant d'annoncer qu'il est

@@ -174,7 +174,7 @@ def main() -> int:
                 # Les raccourcis de la synthèse vocale sont déjà pris par
                 # l'Atelier de la machine : leur refus n'a pas sa place ici.
                 shell.add_style_tag(content="#sidebarStatus { visibility: hidden; } "
-                                            ".sp-hk-error, .sp-tone-bad { display: none !important; }")
+                                            ".hk-error, .hk-bad { display: none !important; }")
                 audit.resize(shell, WIDTH, height)
                 shell.evaluate(f"Atelier.navigate({json.dumps(route)})")
                 audit.settle(shell)

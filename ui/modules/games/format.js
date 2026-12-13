@@ -11,6 +11,13 @@ function lastPlayed(ms) {
   return `Dernière partie le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
 }
 
+/* Ce qui vient de s'ouvrir, d'après la réponse de `launch`. */
+function launchText(entry, via, alt) {
+  if (via === "launcher") return `${entry.launcherName || "Le launcher"} s’ouvre pour ${entry.name}.`;
+  if (via === "alt") return `${entry.altLaunchers?.[alt]?.name || "Le launcher"} s’ouvre pour ${entry.name}.`;
+  return `${entry.name} démarre sans son launcher.`;
+}
+
 function subline(entry, played) {
   if (entry.offline) return '<small class="off">Sur un disque débranché</small>';
   return `<small>${esc(lastPlayed(played[entry.id]))}</small>`;

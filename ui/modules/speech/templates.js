@@ -17,17 +17,6 @@ function legacyHtml(legacy) {
 
 const hasLegacy = (legacy) => Boolean(legacy && (legacy.running || legacy.installed || legacy.autostart || legacy.shortcut));
 
-function hotkeyBlockHtml(id, title) {
-  return `
-    <div class="sp-hk" data-hk="${id}">
-      <div class="sp-hk-title">${title}</div>
-      <button class="sp-capture" type="button" aria-label="${id === "read" ? "Changer le raccourci de lecture" : "Changer le raccourci de traduction"}"></button>
-      <div class="sp-hk-state" aria-live="polite"></div>
-      <div class="sp-hk-error"></div>
-      <div class="sp-hk-hint"></div>
-    </div>`;
-}
-
 /* Une ligne de réglage : le texte à gauche, la commande à droite. */
 function row(title, desc, control, { tag = "div", attrs = "" } = {}) {
   return `

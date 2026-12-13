@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8" />
+<meta name="color-scheme" content="dark" />
+<title>Lanceur Atelier</title>
+<style>/*@core.css*/</style>
+<style>
+/* Fenêtre transparente posée sur tout un écran : le voile est dessiné par le
+   module qui l'occupe (le lanceur de jeux). */
+html, body { background: transparent; overflow: hidden; }
+#overlay { position: fixed; inset: 0; }
+</style>
+<style>/*@modules.css*/</style>
+</head>
+<body>
+
+<div id="overlay"></div>
+
+<script>/*@boot*/</script>
+<script>/*@core.js*/</script>
+<script>/*@modules*/</script>
+<script>
+"use strict";
+
+/* L'hôte montre la fenêtre puis émet « overlay.open » ; la page demande sa
+   fermeture par « overlay.close ». Le voile reste chargé entre deux
+   ouvertures : il s'affiche tout de suite. */
+const A = Atelier;
+const root = document.getElementById("overlay");
+let current = null;
+
+function open(id) {
+  const definition = A.overlays.get(id);
+  if (!definition) return;
+  if (current && current.id !== id) {
+    current.handle?.destroy?.();
+    current = null;
+    root.replaceChildren();
+  }
+  if (!current) {
+    const ctx = {
+      request: (method, params) => A.request(definition.module, method, params),
+      close: () => A.request("core", "overlay.close"),
+    };
+    current = { id, handle: definition.mount(root, ctx) };
+  }
+  current.handle?.open?.();
+}
+
+A.on("overlay.open", ({ id }) => open(id));
+A.on("overlay.closed", () => current?.handle?.closed?.());
+/* La fenêtre perd le clavier (clic ailleurs, Alt+Tab) : le voile se retire. */
+window.addEventListener("blur", () => A.request("core", "overlay.close"));
+if (A.boot.overlay) open(A.boot.overlay);
+</script>
+</body>
+</html>

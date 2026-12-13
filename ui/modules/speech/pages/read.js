@@ -29,8 +29,8 @@ async function renderRead(root, ctx) {
 
           <section class="card" id="shortcutsCard">
             <div class="card-head"><h2 class="card-title" style="margin:0">Raccourcis</h2><span class="sp-meta">Actifs dans toutes les applications</span></div>
-            ${hotkeyBlockHtml("read", "Lire")}
-            ${hotkeyBlockHtml("translate", `Traduire en <span id="langTitle"></span>, puis lire`)}
+            ${T.hotkeyFieldHtml("read", "Lire", "Changer le raccourci de lecture")}
+            ${T.hotkeyFieldHtml("translate", `Traduire en <span id="langTitle"></span>, puis lire`, "Changer le raccourci de traduction")}
             <p class="sp-hk-foot">Copiez un texte n’importe où, puis appuyez sur un raccourci${NB}: la fenêtre de la synthèse vocale le reçoit et le lit. Pour en changer, cliquez dessus et composez la combinaison, avec au moins Ctrl, Alt, Shift ou Win.</p>
           </section>
         </div>
@@ -79,9 +79,14 @@ async function renderRead(root, ctx) {
 
   /* --- Raccourcis --------------------------------------------------------- */
 
+  const capture = {
+    suspend: () => ctx.request("hotkey.suspend"),
+    resume: () => ctx.request("hotkey.resume"),
+    onCleanup: ctx.onCleanup,
+  };
   const hotkeys = {
-    read: hotkeyControl(root.querySelector('[data-hk="read"]'), { spec: config.hotkey, status: state.hotkey }, ctx, () => saver.flush()),
-    translate: hotkeyControl(root.querySelector('[data-hk="translate"]'), { spec: config.translate_hotkey, status: state.translateHotkey }, ctx, () => saver.flush()),
+    read: T.hotkeyField(root.querySelector('[data-hk="read"]'), { spec: config.hotkey, status: state.hotkey }, capture, () => saver.flush()),
+    translate: T.hotkeyField(root.querySelector('[data-hk="translate"]'), { spec: config.translate_hotkey, status: state.translateHotkey }, capture, () => saver.flush()),
   };
 
   function renderLanguage() {
@@ -346,39 +351,12 @@ async function renderRead(root, ctx) {
     }
   });
 
-  $("chooseApp").addEventListener("click", async () => {
-    const apps = await ctx.request("apps").catch(() => []);
-    if (!apps.length) {
-      T.toast(`Aucune application installée dans Edge. Ouvrez le site dans Edge, puis menu «${NB}…${NB}», Applications, «${NB}Installer ce site en tant qu’application${NB}».`, "error");
-      return;
-    }
-    const isJustTools = (app) => Number(/just[ -]tools/i.test(`${app.name} ${app.url || ""}`));
-    const ranked = [...apps].sort((a, b) => isJustTools(b) - isJustTools(a) || a.name.localeCompare(b.name, "fr"));
-    T.dialog({
-      title: "Applications installées dans Edge",
-      subtitle: "Celle de Just Tools est proposée en premier.",
-      build(body, close) {
-        body.innerHTML = `<div class="sp-apps">${ranked.map((app, index) => `
-          <button class="sp-app" type="button" data-index="${index}">
-            <span class="sp-app-text">
-              <span class="sp-app-name" title="${T.escape(app.name)}">${T.escape(app.name)}</span>
-              <span class="sp-app-id" title="${T.escape(app.id)}">${T.escape(app.id)}</span>
-            </span>
-            <span class="sp-app-profile">${T.escape(app.profile)}</span>
-          </button>`).join("")}</div>`;
-        motion.stagger(body.querySelectorAll(".sp-app"), { step: 40 });
-        body.querySelectorAll(".sp-app").forEach((node) => node.addEventListener("click", () => {
-          const app = ranked[Number(node.dataset.index)];
-          $("appId").value = app.id;
-          $("profile").value = app.profile;
-          mark("appId", false);
-          close();
-          saver.flush();
-        }));
-      },
-      actions: [{ label: "Annuler", ghost: true }],
-    });
-  });
+  $("chooseApp").addEventListener("click", () => chooseEdgeApp(ctx, (app) => {
+    $("appId").value = app.id;
+    $("profile").value = app.profile;
+    mark("appId", false);
+    saver.flush();
+  }));
 
   $("openData").addEventListener("click", () => ctx.request("open.data").catch((error) => T.toast(error.message, "error")));
 

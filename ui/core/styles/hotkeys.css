@@ -1,0 +1,32 @@
+/* Raccourcis clavier globaux : le bouton de capture et ses touches
+   (core/hotkey.js). */
+.hk + .hk { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--border); }
+.hk-title { margin-bottom: 8px; overflow-wrap: anywhere; color: var(--text-2); font-size: 12.5px; font-weight: 500; line-height: 16px; }
+.hk-capture { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; padding: 8px 16px 8px 12px; border: 0; border-radius: var(--radius); background: var(--surface-2); color: var(--text-2); font: inherit; text-align: left; cursor: pointer; transition: box-shadow 160ms ease, background 160ms ease; }
+.hk-capture:hover { background: var(--surface-3); }
+.hk-capture:focus-visible { outline: none; box-shadow: var(--ring); }
+.hk-capture.capturing { background: var(--surface); box-shadow: 0 0 0 2px var(--ink); }
+.hk-capture.invalid { box-shadow: 0 0 0 2px var(--critical); animation: hk-shake 320ms; }
+.hk-capture > svg { flex: none; color: var(--muted); }
+.hk-keys { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.hk-key { display: inline-grid; place-items: center; min-width: 40px; max-width: 100%; height: 36px; padding: 0 12px; overflow: hidden; border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: 600 14px/1 var(--font); text-overflow: ellipsis; white-space: nowrap; box-shadow: 0 0 0 1px var(--border-strong), 0 3px 0 var(--border-strong); transform: translateY(-1px); transition: transform 90ms ease, box-shadow 90ms ease, background 120ms ease; }
+.hk-key.down { transform: translateY(2px); box-shadow: 0 0 0 1px var(--border-strong), 0 0 0 var(--border-strong); background: color-mix(in srgb, var(--mod) 16%, var(--surface)); }
+.hk-key.pop { animation: hk-pop 300ms var(--ease-out) backwards; }
+.hk-plus { color: var(--text-2); font-size: 12px; }
+.hk-none { color: var(--muted); font-size: 13px; }
+.hk-prompt { color: var(--text-2); font-size: 13px; }
+.hk-prompt::after { content: ""; display: inline-block; width: 1.5px; height: 16px; margin-left: 4px; vertical-align: -3px; background: var(--ink); animation: hk-blink 1s steps(1) infinite; }
+.hk-state { display: flex; align-items: center; gap: 8px; min-height: 16px; margin-top: 8px; font-size: 12.5px; line-height: 16px; }
+.hk-state > span { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.hk-state svg { flex: none; }
+.hk-ok { color: var(--good-text); }
+.hk-warn { color: var(--warning-text); }
+.hk-bad { color: var(--critical-text); }
+.hk-muted { color: var(--muted); }
+.hk-error { margin-top: 4px; color: var(--critical-text); font-size: 12px; line-height: 16px; overflow-wrap: anywhere; }
+.hk-hint { margin-top: 4px; color: var(--muted); font-size: 12.5px; line-height: 18px; }
+.hk-hint:empty, .hk-error:empty { display: none; }
+
+@keyframes hk-pop { from { transform: translateY(6px) scale(0.85); opacity: 0; } }
+@keyframes hk-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
+@keyframes hk-blink { 50% { opacity: 0; } }

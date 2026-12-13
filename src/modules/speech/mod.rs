@@ -19,7 +19,6 @@
 
 mod clipboard;
 mod config;
-mod hotkey;
 mod launcher;
 mod legacy;
 mod translate;
@@ -34,9 +33,9 @@ use windows::Win32::System::Diagnostics::Debug::MessageBeep;
 use windows::Win32::UI::WindowsAndMessaging::MB_OK;
 
 use self::config::{Config, LaunchMode};
-use self::hotkey::Hotkey;
 use self::launcher::InstalledApp;
 use super::{Module, ModuleContext};
+use crate::hotkey::{self, Hotkey};
 use crate::ipc::{HostSender, Notice, NoticeAction, Responder};
 use crate::logging::log_line;
 
@@ -631,8 +630,8 @@ impl Module for Speech {
         crate::ui_files!(
             "modules/speech/setup.js",
             "modules/speech/format.js",
-            "modules/speech/shortcuts.js",
             "modules/speech/templates.js",
+            "modules/speech/pages/edge-apps.js",
             "modules/speech/pages/read.js",
             "modules/speech/module.js",
             "modules/speech/widgets/reader.js",

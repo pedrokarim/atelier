@@ -1,7 +1,8 @@
 //! Fenêtres Win32 qui hébergent une vue web.
 //!
-//! Trois genres de fenêtres partagent ce code : la fenêtre principale, les
-//! widgets épinglés sur le bureau et les notifications. Les deux dernières
+//! Quatre genres de fenêtres partagent ce code : la fenêtre principale, les
+//! widgets épinglés sur le bureau, les notifications et les voiles plein
+//! écran (le lanceur de jeux). Les deux dernières
 //! sont « sans cadre » : le cadre système est retiré par `WM_NCCALCSIZE`. Un
 //! widget garde l'ombre et les coins arrondis que Windows 11 dessine autour
 //! des fenêtres redimensionnables ; la fenêtre des notifications est
@@ -21,14 +22,17 @@ use anyhow::{Context, Result, anyhow};
 use raw_window_handle::{
     HandleError, HasWindowHandle, RawWindowHandle, Win32WindowHandle, WindowHandle,
 };
-use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, RECT, WPARAM};
+use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{
     DWM_BB_BLURREGION, DWM_BB_ENABLE, DWM_BLURBEHIND, DWMWA_USE_IMMERSIVE_DARK_MODE,
     DWMWA_WINDOW_CORNER_PREFERENCE, DWMWCP_ROUND, DwmEnableBlurBehindWindow,
     DwmExtendFrameIntoClientArea, DwmSetWindowAttribute,
 };
-use windows::Win32::Graphics::Gdi::{CreateRectRgn, DeleteObject};
-use windows::Win32::System::LibraryLoader::GetModuleHandleW;
+use windows::Win32::Graphics::Gdi::{
+    CreateRectRgn, DeleteObject, GetMonitorInfoW, HMONITOR, MONITOR_DEFAULTTONEAREST, MONITORINFO,
+    MonitorFromPoint, MonitorFromWindow,
+};
+use windows::Win32::System::LibraryLoader::{GetModuleHandleW, GetProcAddress};
 use windows::Win32::UI::Controls::MARGINS;
 use windows::Win32::UI::HiDpi::{GetDpiForWindow, GetSystemMetricsForDpi};
 use windows::Win32::UI::Input::KeyboardAndMouse::ReleaseCapture;
@@ -47,6 +51,8 @@ pub enum Kind {
     Main,
     Widget,
     Notice,
+    /// Voile posé sur tout un écran, par-dessus le reste : le lanceur de jeux.
+    Overlay,
 }
 
 impl Kind {
@@ -55,6 +61,7 @@ impl Kind {
             Kind::Main => windows::core::w!("AtelierMain"),
             Kind::Widget => windows::core::w!("AtelierWidget"),
             Kind::Notice => windows::core::w!("AtelierNotice"),
+            Kind::Overlay => windows::core::w!("AtelierOverlay"),
         }
     }
 
@@ -64,7 +71,7 @@ impl Kind {
 
     /// La page voit le bureau à travers ses pixels transparents.
     fn transparent(self) -> bool {
-        self == Kind::Notice
+        matches!(self, Kind::Notice | Kind::Overlay)
     }
 }
 
@@ -75,6 +82,9 @@ pub enum Placement {
     BottomRight(i32),
     /// Position en pixels physiques, telle qu'enregistrée.
     At(i32, i32),
+    /// Tout l'écran où se trouve la souris, barre des tâches comprise : la
+    /// taille demandée est ignorée.
+    Screen,
 }
 
 pub struct Spec {
@@ -222,6 +232,8 @@ impl WebWindow {
                 WS_POPUP | WS_CLIPCHILDREN,
                 WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE,
             ),
+            // Prend le clavier : le lanceur se pilote aux flèches.
+            Kind::Overlay => (WS_POPUP | WS_CLIPCHILDREN, WS_EX_TOOLWINDOW),
         };
         if spec.topmost {
             extended |= WS_EX_TOPMOST;
@@ -266,6 +278,9 @@ impl WebWindow {
                 };
                 let _ = DwmEnableBlurBehindWindow(hwnd, &blur);
                 let _ = DeleteObject(region.into());
+            }
+            if spec.kind == Kind::Overlay {
+                blur_behind(hwnd);
             }
         } else if spec.kind.frameless() {
             unsafe {
@@ -357,6 +372,20 @@ impl WebWindow {
                 outer.top = 0;
             }
 
+            if let Placement::Screen = placement {
+                let mut cursor = POINT::default();
+                let _ = GetCursorPos(&mut cursor);
+                let monitor = MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST);
+                // Deux passes : arrivée sur un écran d'une autre échelle,
+                // la fenêtre reçoit WM_DPICHANGED entre les deux.
+                if fill_monitor(self.hwnd, monitor) {
+                    fill_monitor(self.hwnd, monitor);
+                    let dpi = GetDpiForWindow(self.hwnd).max(96);
+                    self.attached.dpi_scale = f64::from(dpi) / 96.0;
+                    return;
+                }
+            }
+
             let outer_width = outer.right - outer.left;
             let outer_height = outer.bottom - outer.top;
 
@@ -381,6 +410,7 @@ impl WebWindow {
                     )
                 }
                 Placement::At(x, y) => (*x, *y),
+                Placement::Screen => (work.left, work.top),
             };
 
             let _ = SetWindowPos(
@@ -436,6 +466,10 @@ impl WebWindow {
                 }
             }
         }
+    }
+
+    pub fn is_visible(&self) -> bool {
+        unsafe { IsWindowVisible(self.hwnd).as_bool() }
     }
 
     pub fn set_visible(&self, visible: bool) {
@@ -620,6 +654,81 @@ unsafe fn attached_from<'a>(hwnd: HWND) -> Option<&'a mut Attached> {
     }
 }
 
+/// Pose la fenêtre sur tout l'écran `monitor`, barre des tâches comprise.
+fn fill_monitor(hwnd: HWND, monitor: HMONITOR) -> bool {
+    let mut info = MONITORINFO {
+        cbSize: size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    unsafe {
+        if !GetMonitorInfoW(monitor, &mut info).as_bool() {
+            return false;
+        }
+        let screen = info.rcMonitor;
+        SetWindowPos(
+            hwnd,
+            None,
+            screen.left,
+            screen.top,
+            screen.right - screen.left,
+            screen.bottom - screen.top,
+            SWP_NOZORDER | SWP_NOACTIVATE | SWP_FRAMECHANGED,
+        )
+        .is_ok()
+    }
+}
+
+/// Floute ce qui est derrière la fenêtre, sous ses pixels transparents : le
+/// voile du lanceur pose ainsi le bureau flou sous la bibliothèque.
+///
+/// `SetWindowCompositionAttribute` n'est pas documentée, mais c'est la seule
+/// voie qui floute derrière une fenêtre transparente sur Windows 10 et 11
+/// (les toiles de fond Mica et Acrylic de DWM exigent un cadre système).
+/// Absente, la fenêtre reste transparente : la page assombrit seule.
+fn blur_behind(hwnd: HWND) {
+    #[repr(C)]
+    struct AccentPolicy {
+        state: u32,
+        flags: u32,
+        color: u32,
+        animation: u32,
+    }
+    #[repr(C)]
+    struct CompositionData {
+        attribute: u32,
+        data: *mut core::ffi::c_void,
+        size: usize,
+    }
+    type SetAttribute = unsafe extern "system" fn(HWND, *mut CompositionData) -> i32;
+    /// `ACCENT_ENABLE_BLURBEHIND` et `WCA_ACCENT_POLICY`.
+    const BLUR_BEHIND: u32 = 3;
+    const ACCENT_POLICY: u32 = 19;
+
+    unsafe {
+        let Ok(user32) = GetModuleHandleW(windows::core::w!("user32.dll")) else {
+            return;
+        };
+        let Some(address) =
+            GetProcAddress(user32, windows::core::s!("SetWindowCompositionAttribute"))
+        else {
+            return;
+        };
+        let set: SetAttribute = std::mem::transmute(address);
+        let mut accent = AccentPolicy {
+            state: BLUR_BEHIND,
+            flags: 0,
+            color: 0,
+            animation: 0,
+        };
+        let mut data = CompositionData {
+            attribute: ACCENT_POLICY,
+            data: &mut accent as *mut AccentPolicy as *mut _,
+            size: size_of::<AccentPolicy>(),
+        };
+        set(hwnd, &mut data);
+    }
+}
+
 unsafe extern "system" fn window_proc(
     hwnd: HWND,
     message: u32,
@@ -683,6 +792,14 @@ unsafe extern "system" fn window_proc(
                 if let Some(attached) = attached_from(hwnd) {
                     let dpi = (wparam.0 & 0xFFFF) as u32;
                     attached.dpi_scale = f64::from(dpi.max(96)) / 96.0;
+
+                    // Le voile couvre tout son écran, quelle que soit son
+                    // échelle : la taille proposée par Windows le rognerait.
+                    if attached.kind == Kind::Overlay {
+                        fill_monitor(hwnd, MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST));
+                        resize_webview(hwnd, attached);
+                        return LRESULT(0);
+                    }
 
                     let suggested = lparam.0 as *const RECT;
                     if !suggested.is_null() {

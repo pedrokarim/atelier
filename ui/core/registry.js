@@ -40,6 +40,16 @@ function widget(definition) {
   });
 }
 
+/* Voile plein écran d'un module, ouvert par l'hôte dans sa propre fenêtre
+   (le lanceur de jeux). `mount(root, ctx)` rend `{ open, closed, destroy }` ;
+   `ctx` offre `request(method, params)` et `close()`. */
+const overlays = new Map();
+
+function overlay(definition) {
+  if (disabledIds.has(definition.module || String(definition.id).split(".")[0])) return;
+  overlays.set(definition.id, definition);
+}
+
 /* Ce que l'assistant propose sur une page : `{ suggestions, context }`.
    Un module le déclare dans sa définition (`assist`, au niveau du module ou
    d'une page) ; les pages de l'application passent par `assist(route, …)`. */

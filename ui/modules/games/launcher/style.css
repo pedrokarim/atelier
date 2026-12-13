@@ -1,0 +1,152 @@
+/* Lanceur plein écran (launcher/*.js). Toujours sombre : il se pose sur le
+   bureau, un jeu ou une vidéo, et la bannière du jeu choisi passe dessous. */
+.gl-root {
+  --gl-ink: #f2f2f4;
+  --gl-ink-2: rgb(255 255 255 / 78%);
+  --gl-muted: rgb(255 255 255 / 62%);
+  --gl-faint: rgb(255 255 255 / 9%);
+  --gl-dark: #111114;
+  --gl-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --gl-out: cubic-bezier(0.16, 1, 0.3, 1);
+  position: fixed;
+  inset: 0;
+  display: grid;
+  color: var(--gl-ink);
+  opacity: 0;
+  transition: opacity 260ms ease;
+}
+.gl-root.open { opacity: 1; }
+/* Le voile : le bureau assombri (la fenêtre le floute derrière). */
+.gl-veil { position: absolute; inset: 0; background: rgb(6 6 8 / 62%); }
+.gl-backdrop { position: absolute; inset: 0; overflow: hidden; }
+.gl-layer { position: absolute; inset: 0; opacity: 0; transition: opacity 600ms ease; }
+.gl-layer.on { opacity: 1; }
+.gl-layer > .gl-banner, .gl-layer > .gm-banner { position: absolute; inset: 0; }
+.gl-layer .gm-img { transform: scale(1.06); transition: transform 8s ease-out; }
+.gl-layer.on .gm-img { transform: scale(1); }
+/* Sans bannière, le fond garde la teinte du jeu, sans son icône au milieu. */
+.gl-layer .gm-banner-made img { display: none; }
+.gl-backdrop::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to bottom, rgb(4 4 6 / 75%) 0%, rgb(4 4 6 / 0%) 16%), linear-gradient(90deg, rgb(4 4 6 / 92%) 0%, rgb(4 4 6 / 70%) 34%, rgb(4 4 6 / 15%) 70%, rgb(4 4 6 / 35%) 100%), linear-gradient(to top, rgb(4 4 6 / 85%) 0%, rgb(4 4 6 / 0%) 45%); }
+.gl-root[data-mode="grid"] .gl-backdrop::after { background: rgb(4 4 6 / 78%); }
+
+.gl-stage { position: relative; display: grid; grid-template-rows: auto minmax(0, 1fr) auto; min-width: 0; height: 100vh; overflow: hidden; padding: 28px 40px 24px; transform: scale(1.03); transition: transform 520ms var(--gl-out); }
+.gl-root.open .gl-stage { transform: none; }
+
+/* Haut : recherche, filtres, affichage. */
+.gl-top { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.gl-search { display: flex; flex: none; align-items: center; gap: 8px; width: 320px; max-width: 32vw; height: 40px; padding: 0 14px; border-radius: 20px; background: var(--gl-faint); color: var(--gl-ink); }
+.gl-search input { flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; color: inherit; font: inherit; }
+.gl-search input::placeholder { color: rgb(255 255 255 / 55%); }
+.gl-search:focus-within { box-shadow: 0 0 0 2px rgb(255 255 255 / 35%); }
+.gl-chips { display: flex; flex: 1; gap: 6px; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
+.gl-chip { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border: 0; border-radius: 16px; background: rgb(255 255 255 / 8%); color: var(--gl-ink-2); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.gl-chip.plain { padding-left: 12px; }
+.gl-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
+.gl-chip[aria-pressed="true"] { background: var(--gl-ink); color: var(--gl-dark); font-weight: 600; }
+.gl-chip small { opacity: 0.6; }
+.gl-modes { display: flex; flex: none; gap: 2px; padding: 4px; border-radius: 14px; background: rgb(255 255 255 / 8%); }
+.gl-modes button { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: rgb(255 255 255 / 75%); font: inherit; font-size: 12.5px; cursor: pointer; }
+.gl-modes button[aria-pressed="true"] { background: var(--gl-ink); color: var(--gl-dark); font-weight: 600; }
+.gl-close { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 20px; background: var(--gl-faint); color: var(--gl-ink); cursor: pointer; }
+.gl-root button:focus-visible { outline: 2px solid rgb(255 255 255 / 70%); outline-offset: 2px; }
+
+/* Bas : rappel des touches. */
+.gl-keys { display: flex; gap: 24px; align-items: baseline; min-width: 0; color: var(--gl-muted); font-size: 12.5px; }
+.gl-keys b { color: #fff; font-weight: 600; white-space: nowrap; }
+.gl-keys > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-grow { flex: 1; }
+.gl-status { white-space: nowrap; }
+.gl-view { display: grid; min-height: 0; min-width: 0; }
+.gl-empty { padding: 48px 0; color: var(--gl-muted); text-align: center; }
+
+/* Logo et chiffres du jeu choisi. */
+.gl-logo { display: block; max-width: 380px; max-height: 120px; object-fit: contain; filter: drop-shadow(0 2px 8px rgb(0 0 0 / 45%)); }
+.gl-logo.as-text { max-width: 560px; color: #fff; font-size: 44px; font-weight: 700; line-height: 48px; letter-spacing: -0.02em; overflow-wrap: anywhere; text-shadow: 0 2px 10px rgb(0 0 0 / 55%); }
+.gl-stats { display: flex; gap: 24px; }
+.gl-stats div { display: grid; min-width: 0; }
+.gl-stats b { font-size: 20px; line-height: 26px; white-space: nowrap; }
+.gl-stats span { color: rgb(255 255 255 / 65%); font-size: 12px; }
+.gl-split { display: flex; width: 260px; height: 6px; overflow: hidden; border-radius: 3px; background: rgb(255 255 255 / 15%); }
+.gl-split i { display: block; height: 100%; background: var(--gl-ink); }
+.gl-split i + i { background: rgb(255 255 255 / 45%); }
+.gl-split-legend { display: flex; gap: 14px; color: rgb(255 255 255 / 70%); font-size: 12px; }
+.gl-split-legend span::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 2px; background: var(--gl-ink); }
+.gl-split-legend .via::before { background: rgb(255 255 255 / 45%); }
+.gl-path { color: rgb(255 255 255 / 55%); font-size: 12px; overflow-wrap: anywhere; }
+.gl-path b { color: rgb(255 255 255 / 85%); font-weight: 600; }
+
+/* Boutons de lancement (liste : ils sortent de la goutte). */
+.gl-go, .gl-dir { display: inline-flex; align-items: center; gap: 8px; height: 44px; border: 0; border-radius: 22px; background: var(--gl-ink); color: var(--gl-dark); font: inherit; font-weight: 650; white-space: nowrap; cursor: pointer; }
+.gl-go { padding: 0 18px 0 6px; }
+.gl-go.plain { padding-left: 16px; }
+.gl-go-ic { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+.gl-dir { justify-content: center; width: 44px; }
+.gl-launch { display: inline-flex; gap: 10px; }
+
+/* --- Liste gooey -------------------------------------------------------- */
+
+.gl-list-view { display: grid; grid-template-columns: 360px minmax(0, 1fr); gap: 40px; min-height: 0; padding-top: 24px; }
+/* Le bas de la liste s'efface en fondu : la marge de défilement garde la
+   ligne choisie au-dessus du fondu, même la dernière. */
+.gl-list-col { position: relative; min-height: 0; overflow-x: hidden; overflow-y: auto; margin-right: -320px; padding: 4px 320px 18vh 0; scroll-padding: 8px 0 16vh; scrollbar-width: none; mask-image: linear-gradient(to bottom, #000 85%, transparent); }
+.goo { position: relative; }
+.goo-shapes { position: absolute; inset: 0; filter: url(#gl-goo); pointer-events: none; }
+.goo-shape { position: absolute; top: 0; left: 0; display: block; background: var(--gl-ink); will-change: transform, width, height; }
+.goo-content { position: relative; }
+.gl-row { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) auto; align-items: center; gap: 12px; height: 56px; padding: 0 14px 0 8px; border-radius: 16px; color: var(--gl-ink-2); cursor: pointer; transition: color 200ms ease; }
+.gl-ic { width: 40px; height: 40px; border-radius: 11px; object-fit: cover; }
+.gl-ic-made { display: block; overflow: hidden; }
+.gl-ic-made .gm-cover { width: 40px; height: 40px; aspect-ratio: auto; border-radius: 0; }
+.gl-ic-made :is(.gm-cover-logo, .gm-cover-title), .gl-ic-made .gm-made span { display: none; }
+.gl-row b { min-width: 0; overflow: hidden; font-size: 14.5px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.gl-row small { color: rgb(255 255 255 / 50%); font-size: 12px; white-space: nowrap; }
+.gl-fav { color: #f5c542; }
+.gl-row.sel { color: var(--gl-dark); }
+.gl-row.sel small { color: rgb(0 0 0 / 55%); }
+.gl-row.sel .gl-fav { color: #a26c00; }
+/* La sélection : une goutte claire qui glisse d'une ligne à l'autre. */
+.gl-hl { position: absolute; left: 0; width: 360px; height: 56px; border-radius: 16px; pointer-events: none; transition: transform 460ms var(--gl-spring); }
+.gl-act { position: absolute; left: 366px; display: flex; gap: 10px; pointer-events: none; transition: transform 460ms var(--gl-spring); }
+.gl-act button { background: transparent; pointer-events: auto; opacity: 0; transform: translateX(-60px) scale(0.3); transition: transform 520ms var(--gl-spring), opacity 140ms ease; }
+.gl-act.out button { opacity: 1; transform: none; }
+.gl-act.out .gl-dir { transition-delay: 60ms; }
+/* Le détail commence après la colonne des boutons : ils ne passent jamais
+   sur le logo ni sur les chiffres. */
+.gl-detail { position: relative; z-index: 1; display: grid; align-self: end; justify-items: start; gap: 14px; min-width: 0; max-width: 560px; margin-left: 320px; padding-bottom: 8px; }
+
+/* --- Grille ------------------------------------------------------------- */
+
+.gl-grid-wrap { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.gl-grid-view { min-height: 0; margin: 0 -4px; padding: 24px 4px; overflow-x: hidden; overflow-y: auto; scrollbar-width: thin; }
+.gl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 20px 16px; }
+.gl-card { position: relative; display: grid; gap: 8px; min-width: 0; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.gl-card .gm-cover { border-radius: 14px; transition: box-shadow 200ms ease, transform 380ms var(--gl-spring); }
+.gl-card b { min-width: 0; overflow: hidden; font-size: 13px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.gl-card small { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: -6px; color: rgb(255 255 255 / 55%); font-size: 11.5px; }
+.gl-card small span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-card small img { width: 14px; height: 14px; border-radius: 4px; }
+.gl-card.sel .gm-cover { box-shadow: 0 0 0 3px var(--gl-ink), 0 18px 40px rgb(0 0 0 / 50%); transform: translateY(-4px); }
+.gl-badge { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 13px; background: rgb(0 0 0 / 55%); color: #f5c542; }
+.gl-grid-bar { display: flex; align-items: center; gap: 16px; min-width: 0; padding-top: 12px; }
+.gl-name { min-width: 0; overflow: hidden; font-size: 16px; font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
+.gl-muted { min-width: 0; overflow: hidden; color: rgb(255 255 255 / 60%); font-size: 12.5px; text-overflow: ellipsis; white-space: nowrap; }
+.gl-grid-bar .gl-launch { flex: none; margin-left: auto; }
+
+/* --- Carrousel ---------------------------------------------------------- */
+
+.gl-car-view { display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; }
+.gl-car-text { display: grid; align-self: end; justify-items: start; gap: 16px; min-width: 0; max-width: 560px; padding-bottom: 28px; }
+.gl-car-text .gl-logo { max-width: 420px; max-height: 140px; }
+.gl-car-text .gl-logo.as-text { font-size: 48px; line-height: 52px; }
+.gl-car-row { display: flex; gap: 16px; margin: 0 -4px; padding: 6px 4px 12px; overflow-x: auto; overflow-y: hidden; scroll-behavior: smooth; scrollbar-width: none; }
+.gl-car-card { position: relative; flex: none; width: 300px; height: 170px; padding: 0; overflow: hidden; border: 0; border-radius: 16px; background: #222; opacity: 0.7; cursor: pointer; transition: opacity 200ms ease, width 460ms var(--gl-spring); }
+.gl-car-card > .gm-banner { position: absolute; inset: 0; }
+.gl-car-card::after { content: ""; position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 75%), rgb(0 0 0 / 0%) 60%); }
+.gl-car-name { position: absolute; left: 14px; right: 14px; bottom: 12px; z-index: 1; display: flex; align-items: center; gap: 8px; min-width: 0; color: #fff; font-size: 13.5px; font-weight: 650; text-align: left; }
+.gl-car-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gl-car-name img { width: 28px; height: 28px; flex: none; border-radius: 8px; object-fit: cover; }
+.gl-car-card.sel { width: 360px; opacity: 1; box-shadow: 0 0 0 3px var(--gl-ink); }
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-root, .gl-stage, .gl-layer, .gl-hl, .gl-act, .gl-act button, .gl-car-card, .gl-card .gm-cover { transition: none; }
+}

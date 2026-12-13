@@ -83,6 +83,9 @@ pub struct App {
     widgets: Vec<(String, WebWindow)>,
     notice: Option<WebWindow>,
     notices: Vec<Notice>,
+    /// Le voile plein écran et l'identifiant de ce qu'il montre. Créé à la
+    /// première ouverture, puis caché entre deux : il réapparaît aussitôt.
+    overlay: Option<(String, WebWindow)>,
     next_window: WindowId,
     dark: bool,
     appearance: crate::appearance::Appearance,
@@ -126,6 +129,7 @@ impl App {
             widgets: Vec::new(),
             notice: None,
             notices: Vec::new(),
+            overlay: None,
             next_window: 1,
             dark: appearance.is_dark(webview::prefers_dark()),
             appearance,
@@ -270,6 +274,7 @@ impl App {
         self.main
             .iter()
             .chain(self.notice.iter())
+            .chain(self.overlay.iter().map(|(_, window)| window))
             .chain(self.widgets.iter().map(|(_, window)| window))
             .find(|window| window.id == id)
     }
@@ -292,6 +297,7 @@ impl App {
         self.main
             .iter()
             .chain(self.notice.iter())
+            .chain(self.overlay.iter().map(|(_, window)| window))
             .chain(self.widgets.iter().map(|(_, window)| window))
     }
 
@@ -454,6 +460,63 @@ impl App {
         }
     }
 
+    /// Ouvre le voile plein écran `id` sur l'écran de la souris, ou le cache
+    /// s'il est déjà devant.
+    fn toggle_overlay(&mut self, id: &str) {
+        if let Some((current, window)) = &mut self.overlay {
+            if window.is_visible() {
+                self.close_overlay();
+                return;
+            }
+            window.reposition(0, 0, &Placement::Screen);
+            if current != id {
+                *current = id.to_string();
+            }
+            window.show(true);
+            window.eval(&format!(
+                "Atelier.emit('overlay.open', {})",
+                ipc::json(&json!({ "id": id }))
+            ));
+            return;
+        }
+
+        let window_id = self.allocate_id();
+        let boot = self.boot(json!({ "kind": "overlay", "overlay": id }));
+        let spec = Spec {
+            kind: Kind::Overlay,
+            title: "Lanceur Atelier".to_string(),
+            width: 0,
+            height: 0,
+            min_width: 0,
+            min_height: 0,
+            placement: Placement::Screen,
+            topmost: true,
+            html: ui::render(Page::Overlay, &self.modules, true, &self.appearance, &boot),
+            dark: true,
+        };
+        match WebWindow::create(
+            window_id,
+            spec,
+            self.messages_sender.clone(),
+            &mut self.context,
+        ) {
+            Ok(window) => {
+                window.show(true);
+                self.overlay = Some((id.to_string(), window));
+            }
+            Err(error) => log_line!("lanceur non affiché : {error:#}"),
+        }
+    }
+
+    fn close_overlay(&mut self) {
+        if let Some((_, window)) = &self.overlay
+            && window.is_visible()
+        {
+            window.set_visible(false);
+            window.eval("Atelier.emit('overlay.closed', null)");
+        }
+    }
+
     /// Retire une notification, puis remet la fenêtre d'accord avec la file.
     fn remove_notice(&mut self, id: &str) {
         self.notices.retain(|notice| notice.id != id);
@@ -480,6 +543,13 @@ impl App {
                     // Fermée par Windows (Alt+F4) : ses notifications partent avec elle.
                     self.notices.clear();
                     self.notice = None;
+                } else if self
+                    .overlay
+                    .as_ref()
+                    .is_some_and(|(_, window)| window.hwnd == hwnd)
+                {
+                    // Alt+F4 sur le lanceur : il se cache, prêt à revenir.
+                    self.close_overlay();
                 } else if let Some(instance) = self
                     .widgets
                     .iter()
@@ -584,6 +654,7 @@ impl App {
             }
             HostEvent::DismissNotice(id) => self.remove_notice(&id),
             HostEvent::Open(page) => self.open_main(Some(page)),
+            HostEvent::Overlay(id) => self.toggle_overlay(&id),
             HostEvent::Call {
                 method,
                 params,
@@ -929,7 +1000,19 @@ impl App {
                 Ok(Value::Null)
             }
 
-            // La file entière : la page la demande une fois chargée, car ce
+            "overlay.close" => {
+                self.close_overlay();
+                Ok(Value::Null)
+            }
+
+            // Une page ouvre le voile d'un module (bouton « Ouvrir le lanceur »).
+            "overlay.open" => {
+                let id = string("id")?;
+                self.toggle_overlay(&id);
+                Ok(Value::Null)
+            }
+
+            // La file entière : la page la demande une fois chargée, car ce
             // qu'on lui envoie avant est perdu.
             "notice.list" => Ok(serde_json::to_value(&self.notices)?),
 

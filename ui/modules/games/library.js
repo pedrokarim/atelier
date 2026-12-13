@@ -70,11 +70,7 @@ async function renderLibrary(root, ctx) {
   async function launch(entry, options = {}) {
     try {
       const result = await ctx.request("launch", { id: entry.id, ...options });
-      const text = result.via === "launcher"
-        ? `${entry.launcherName || "Le launcher"} s’ouvre pour ${entry.name}.`
-        : result.via === "alt" ? `${entry.altLaunchers[options.alt]?.name || "Le launcher"} s’ouvre pour ${entry.name}.`
-          : `${entry.name} démarre sans son launcher.`;
-      T.toast(text, "success");
+      T.toast(launchText(entry, result.via, options.alt), "success");
       ui.data.played = { ...ui.data.played, [entry.id]: Date.now() };
       drawList();
     } catch (error) {

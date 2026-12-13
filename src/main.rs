@@ -10,6 +10,7 @@ mod app;
 mod appearance;
 mod autostart;
 mod dialogs;
+mod hotkey;
 mod http;
 mod install;
 mod ipc;

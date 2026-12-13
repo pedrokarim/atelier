@@ -120,6 +120,9 @@ pub enum HostEvent {
     DismissNotice(String),
     /// Ouvre la fenêtre principale sur une page : `module/page`.
     Open(String),
+    /// Ouvre le voile plein écran déclaré par `Atelier.overlay({ id })`, ou
+    /// le referme s'il est déjà ouvert.
+    Overlay(String),
     /// Méthode de l'hôte appelée par l'assistant (disposition de l'accueil) :
     /// la réponse revient par `reply`.
     Call {
@@ -161,6 +164,10 @@ impl HostSender {
 
     pub fn open(&self, page: &str) {
         self.send(HostEvent::Open(page.to_string()));
+    }
+
+    pub fn toggle_overlay(&self, id: &str) {
+        self.send(HostEvent::Overlay(id.to_string()));
     }
 
     /// Appelle une méthode de l'hôte et attend sa réponse.

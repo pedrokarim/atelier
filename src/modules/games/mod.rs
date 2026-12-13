@@ -21,6 +21,7 @@ mod detect;
 mod engines;
 mod launch;
 mod library;
+mod shortcuts;
 mod stores;
 
 use std::collections::{BTreeMap, HashSet};
@@ -77,6 +78,9 @@ struct Shared {
     art_tried: Mutex<HashSet<String>>,
     /// Bibliothèque fictive de l'audit, à la place de la détection.
     demo: Option<Demo>,
+    shortcuts: Mutex<shortcuts::Shortcuts>,
+    /// Icône de chaque launcher, lue une fois dans son exécutable.
+    launcher_icons: Mutex<BTreeMap<String, Option<String>>>,
 }
 
 /// Relevé fictif de l'audit de mise en page (`demo.json`) : des fiches, les
@@ -119,6 +123,8 @@ impl Games {
                 stopping: AtomicBool::new(false),
                 art_tried: Mutex::new(HashSet::new()),
                 demo: load_demo(),
+                shortcuts: Mutex::new(shortcuts::Shortcuts::default()),
+                launcher_icons: Mutex::new(BTreeMap::new()),
             }),
         }
     }
@@ -316,6 +322,54 @@ fn string_param(params: &Value, key: &str) -> Result<String> {
         .ok_or_else(|| anyhow!("paramètre {key} manquant"))
 }
 
+/// L'icône de chaque launcher de la bibliothèque, en URL de données : celle
+/// de son exécutable, trouvé dans ce qu'il ouvre ou dans ses processus
+/// suivis. Un launcher ouvert par une adresse (`uplay://`) sans processus
+/// connu n'en a pas.
+fn launcher_icons(shared: &Shared) -> BTreeMap<String, String> {
+    let library = shared.library();
+    let mut icons = shared.launcher_icons.lock().unwrap();
+    for entry in &library {
+        let Some(id) = &entry.launcher else { continue };
+        if icons.contains_key(id) {
+            continue;
+        }
+        let program = entry
+            .launcher_path
+            .iter()
+            .chain(entry.track_launcher.iter())
+            .find(|path| path.to_ascii_lowercase().ends_with(".exe") && Path::new(path).is_file())
+            .cloned();
+        let icon =
+            program.and_then(|path| crate::modules::screen_time::probe::executable_icon(&path));
+        icons.insert(id.clone(), icon);
+    }
+    icons
+        .iter()
+        .filter_map(|(id, icon)| Some((id.clone(), icon.clone()?)))
+        .collect()
+}
+
+/// Lance une fiche : son launcher d'abord, le jeu seul si `direct`. Rend
+/// par quoi elle est passée.
+fn launch_entry(shared: &Shared, id: &str, direct: bool, alt: Option<usize>) -> Result<String> {
+    let entry = find(shared, id)?;
+    if entry.offline {
+        return Err(anyhow!("{} est sur un disque débranché", entry.name));
+    }
+    let target = launch::target(&entry, direct, alt)?;
+    if shared.demo.is_none() {
+        launch::run(&target)?;
+    }
+    log_line!("jeux : {} lancé ({})", entry.name, target.via);
+    let mut state = shared.state.lock().unwrap();
+    state.played.insert(id.to_string(), now_ms());
+    write_json("played.json", &state.played)?;
+    drop(state);
+    shared.broadcast("games.launched", json!({ "id": id, "via": target.via }));
+    Ok(target.via.to_string())
+}
+
 fn find(shared: &Shared, id: &str) -> Result<Entry> {
     shared
         .library()
@@ -350,10 +404,6 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
 
         "launch" => {
             let id = string_param(&params, "id")?;
-            let entry = find(shared, &id)?;
-            if entry.offline {
-                return Err(anyhow!("{} est sur un disque débranché", entry.name));
-            }
             let direct = params
                 .get("direct")
                 .and_then(Value::as_bool)
@@ -362,15 +412,19 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
                 .get("alt")
                 .and_then(Value::as_u64)
                 .map(|index| index as usize);
-            let target = launch::target(&entry, direct, alt)?;
-            if shared.demo.is_none() {
-                launch::run(&target)?;
-            }
-            log_line!("jeux : {} lancé ({})", entry.name, target.via);
-            let mut state = shared.state.lock().unwrap();
-            state.played.insert(id, now_ms());
-            write_json("played.json", &state.played)?;
-            Ok(json!({ "via": target.via }))
+            let via = launch_entry(shared, &id, direct, alt)?;
+            Ok(json!({ "via": via }))
+        }
+
+        "shortcuts" => Ok(shortcuts::status(shared)),
+        "launcher.icons" => Ok(json!(launcher_icons(shared))),
+        "hotkey.suspend" => {
+            shortcuts::suspend(shared, true);
+            Ok(Value::Null)
+        }
+        "hotkey.resume" => {
+            shortcuts::suspend(shared, false);
+            Ok(Value::Null)
         }
 
         "entry.save" => {
@@ -386,6 +440,13 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
             }
             if entry.name.is_empty() {
                 return Err(anyhow!("la fiche n’a pas de nom"));
+            }
+            entry.hotkey = entry
+                .hotkey
+                .map(|spec| spec.trim().to_string())
+                .filter(|spec| !spec.is_empty());
+            if let Some(spec) = &entry.hotkey {
+                shortcuts::check_free(shared, spec, Some(&entry.id))?;
             }
             let mut state = shared.state.lock().unwrap();
             if entry.id.is_empty() {
@@ -421,6 +482,7 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
                 .insert(entry.id.clone(), entry.clone());
             state.overrides.save()?;
             drop(state);
+            shortcuts::sync_games(shared);
             shared.broadcast("games.changed", json!({ "reason": "edit" }));
             Ok(json!(entry))
         }
@@ -577,6 +639,10 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
             let settings: Settings =
                 serde_json::from_value(params.get("settings").cloned().unwrap_or(Value::Null))
                     .context("réglages invalides")?;
+            let previous = shared.state.lock().unwrap().config.settings.hotkey.clone();
+            if settings.hotkey.trim() != previous {
+                shortcuts::set_launcher(shared, settings.hotkey.trim())?;
+            }
             let mut state = shared.state.lock().unwrap();
             let rescan = settings.sources_off != state.config.settings.sources_off
                 || settings.folders != state.config.settings.folders;
@@ -677,16 +743,24 @@ impl Module for Games {
             "modules/games/covers.js",
             "modules/games/format.js",
             "modules/games/library.js",
+            "modules/games/launcher/goo.js",
+            "modules/games/launcher/data.js",
+            "modules/games/launcher/views.js",
+            "modules/games/launcher/overlay.js",
             "modules/games/module.js",
         )
     }
 
     fn style(&self) -> &'static str {
-        crate::ui_files!("modules/games/style.css")
+        crate::ui_files!(
+            "modules/games/style.css",
+            "modules/games/launcher/style.css",
+        )
     }
 
     fn start(&self, context: ModuleContext) {
         *self.shared.host.lock().unwrap() = Some(context.host);
+        shortcuts::start(&self.shared);
         let shared = self.shared.clone();
         std::thread::spawn(move || watch_drives(shared));
     }
@@ -701,6 +775,7 @@ impl Module for Games {
 
     fn stop(&self) {
         self.shared.stopping.store(true, Ordering::Relaxed);
+        shortcuts::stop(&self.shared);
     }
 }
 

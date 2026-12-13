@@ -1,21 +1,22 @@
-/* --- Raccourcis --------------------------------------------------------- */
+/* --- Raccourcis clavier globaux ----------------------------------------- */
 
+/* Les touches d'une combinaison (« Ctrl+Alt+G »), dessinées en touches. */
 function keysHtml(spec, { pop = false, down = [] } = {}) {
-  if (!spec) return '<span class="sp-none">Aucun raccourci</span>';
+  if (!spec) return '<span class="hk-none">Aucun raccourci</span>';
   return spec.split("+").map((part, index) =>
-    `<kbd class="sp-key${pop ? " pop" : ""}${down.includes(part) ? " down" : ""}" style="animation-delay:${index * 50}ms" title="${T.escape(part)}">${T.escape(part)}</kbd>`,
-  ).join('<span class="sp-plus" aria-hidden="true">+</span>');
+    `<kbd class="hk-key${pop ? " pop" : ""}${down.includes(part) ? " down" : ""}" style="animation-delay:${index * 50}ms" title="${escape(part)}">${escape(part)}</kbd>`,
+  ).join('<span class="hk-plus" aria-hidden="true">+</span>');
 }
 
 function hotkeyState(status, suspended) {
-  if (suspended || status.suspended) return `<span class="sp-tone-muted">${T.icon("pause", 14)}Suspendu le temps de la saisie</span>`;
-  if (status.refused && !status.active) return `<span class="sp-tone-bad">${T.icon("alert", 14)}Refusé par Windows</span>`;
-  if (status.refused) return `<span class="sp-tone-warn">${T.icon("alert", 14)}Nouveau raccourci refusé, l’ancien reste actif</span>`;
-  if (status.active) return `<span class="sp-tone-ok">${T.icon("check", 14)}Actif partout</span>`;
-  return `<span class="sp-tone-muted">${T.icon("info", 14)}Désactivé</span>`;
+  if (suspended || status.suspended) return `<span class="hk-muted">${icon("pause", 14)}Suspendu le temps de la saisie</span>`;
+  if (status.refused && !status.active) return `<span class="hk-bad">${icon("alert", 14)}Refusé par Windows</span>`;
+  if (status.refused) return `<span class="hk-warn">${icon("alert", 14)}Nouveau raccourci refusé, l’ancien reste actif</span>`;
+  if (status.active) return `<span class="hk-ok">${icon("check", 14)}Actif partout</span>`;
+  return `<span class="hk-muted">${icon("info", 14)}Désactivé</span>`;
 }
 
-/* Traduit `KeyboardEvent.code` vers les noms que la moitié Rust sait relire. */
+/* Traduit `KeyboardEvent.code` vers les noms que `hotkey::parse` sait relire. */
 function keyName(event) {
   const code = event.code || "";
   if (/^Key[A-Z]$/.test(code)) return code.slice(3);
@@ -38,31 +39,44 @@ const modifiersOf = (event) => [
 
 const CAPTURE_HINT = "Composez la combinaison. Échap annule, Suppr retire le raccourci.";
 
+/* Le bloc d'un raccourci : titre, bouton de capture, état, erreur, aide. */
+function hotkeyFieldHtml(id, title, label) {
+  return `
+    <div class="hk" data-hk="${escape(id)}">
+      ${title ? `<div class="hk-title">${title}</div>` : ""}
+      <button class="hk-capture" type="button" aria-label="${escape(label)}"></button>
+      <div class="hk-state" aria-live="polite"></div>
+      <div class="hk-error"></div>
+      <div class="hk-hint"></div>
+    </div>`;
+}
+
 /*
-  Un raccourci et sa capture. La capture démarre sur un clic, jamais sur le
-  simple focus. Les raccourcis globaux sont suspendus pendant ce temps : sans
-  cela, composer une combinaison existante lancerait une lecture au lieu
-  d'être saisie. `onChange` reçoit la nouvelle combinaison.
+  Un raccourci et sa capture, dans un bloc de `hotkeyFieldHtml`. La capture
+  démarre sur un clic, jamais sur le simple focus. Les raccourcis globaux du
+  module sont suspendus pendant ce temps (`suspend`, `resume`) : sans cela,
+  composer une combinaison existante la déclencherait au lieu d'être saisie.
+  `onChange` reçoit la nouvelle combinaison.
 */
-function hotkeyControl(block, { spec, status }, ctx, onChange) {
-  const button = block.querySelector(".sp-capture");
-  const stateNode = block.querySelector(".sp-hk-state");
-  const errorNode = block.querySelector(".sp-hk-error");
-  const hintNode = block.querySelector(".sp-hk-hint");
+function hotkeyField(block, { spec, status = {} }, { suspend, resume, onCleanup }, onChange) {
+  const button = block.querySelector(".hk-capture");
+  const stateNode = block.querySelector(".hk-state");
+  const errorNode = block.querySelector(".hk-error");
+  const hintNode = block.querySelector(".hk-hint");
   let current = spec;
   let previous = spec;
   let capturing = false;
 
   function render({ held = [], pop = false } = {}) {
     if (capturing) {
-      button.innerHTML = `<span class="sp-keys">${held.length
-        ? `${keysHtml(held.join("+"), { down: held })}<span class="sp-plus" aria-hidden="true">+</span>`
-        : '<span class="sp-prompt">Composez la combinaison…</span>'}</span>${T.icon("keyboard", 16)}`;
+      button.innerHTML = `<span class="hk-keys">${held.length
+        ? `${keysHtml(held.join("+"), { down: held })}<span class="hk-plus" aria-hidden="true">+</span>`
+        : '<span class="hk-prompt">Composez la combinaison…</span>'}</span>${icon("keyboard", 16)}`;
     } else {
-      button.innerHTML = `<span class="sp-keys">${keysHtml(current, { pop: pop && !motion.still() })}</span>${T.icon("keyboard", 16)}`;
+      button.innerHTML = `<span class="hk-keys">${keysHtml(current, { pop: pop && !still() })}</span>${icon("keyboard", 16)}`;
     }
     stateNode.innerHTML = hotkeyState(status, capturing);
-    errorNode.textContent = !capturing && status.error ? T.sentence(status.error) : "";
+    errorNode.textContent = !capturing && status.error ? sentence(status.error) : "";
   }
 
   function start() {
@@ -73,7 +87,7 @@ function hotkeyControl(block, { spec, status }, ctx, onChange) {
     button.classList.remove("invalid");
     hintNode.textContent = CAPTURE_HINT;
     render();
-    ctx.request("hotkey.suspend").catch(() => {});
+    Promise.resolve(suspend && suspend()).catch(() => {});
   }
 
   function stop(restore) {
@@ -84,13 +98,13 @@ function hotkeyControl(block, { spec, status }, ctx, onChange) {
     hintNode.textContent = "";
     const changed = !restore && current !== previous;
     render({ pop: changed });
-    ctx.request("hotkey.resume").catch(() => {});
+    Promise.resolve(resume && resume()).catch(() => {});
     if (changed) onChange(current);
   }
 
   button.addEventListener("click", start);
   button.addEventListener("blur", () => stop(false));
-  ctx.onCleanup(() => stop(true));
+  if (onCleanup) onCleanup(() => stop(true));
 
   button.addEventListener("keyup", (event) => {
     if (capturing) render({ held: modifiersOf(event) });
@@ -129,7 +143,7 @@ function hotkeyControl(block, { spec, status }, ctx, onChange) {
       button.classList.remove("invalid");
       void button.offsetWidth;
       button.classList.add("invalid");
-      hintNode.textContent = `Ce raccourci serait actif partout, même en écrivant${NB}: ajoutez Ctrl, Alt, Shift ou Win.`;
+      hintNode.textContent = `Ce raccourci serait actif partout, même en écrivant${NBSP}: ajoutez Ctrl, Alt, Shift ou Win.`;
       return;
     }
 
@@ -149,17 +163,16 @@ function hotkeyControl(block, { spec, status }, ctx, onChange) {
     update(nextSpec, nextStatus, { pop = false } = {}) {
       const moved = nextSpec !== current;
       current = nextSpec;
-      status = nextStatus;
-      button.classList.toggle("invalid", Boolean(nextStatus.refused) && !capturing);
+      status = nextStatus || {};
+      button.classList.toggle("invalid", Boolean(status.refused) && !capturing);
       if (!capturing) render({ pop: pop || moved });
     },
     /* Le raccourci vient de servir : ses touches s'enfoncent l'une après l'autre. */
     press() {
-      if (capturing || motion.still()) return;
-      const keys = [...button.querySelectorAll(".sp-key")];
+      if (capturing || still()) return;
+      const keys = [...button.querySelectorAll(".hk-key")];
       keys.forEach((key, index) => setTimeout(() => key.classList.add("down"), index * 70));
       setTimeout(() => keys.forEach((key) => key.classList.remove("down")), 380 + keys.length * 70);
     },
   };
 }
-
