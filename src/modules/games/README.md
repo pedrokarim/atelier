@@ -54,7 +54,9 @@ Jaquette, bannière, logo et icône viennent, dans l'ordre :
 1. du cache de Steam (`appcache\librarycache`), sans téléchargement ;
 2. de HoYoPlay pour ses jeux ;
 3. du magasin Steam, recherché par le nom du jeu, sans compte ni clé ;
-4. de l'icône du programme, sur laquelle la jaquette est composée.
+4. de SteamGridDB, avec la clé personnelle de l'utilisateur (gratuite, à coller
+   dans Réglages), pour les jeux absents de Steam ;
+5. de l'icône du programme, sur laquelle la jaquette est composée.
 
 Les images restent dans le dossier du module, et une image choisie à la main
 n'est jamais remplacée par une recherche.

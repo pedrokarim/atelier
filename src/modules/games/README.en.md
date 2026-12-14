@@ -53,7 +53,9 @@ Cover, banner, logo and icon come from, in order:
 1. Steam's cache (`appcache\librarycache`), with no download;
 2. HoYoPlay, for its own games;
 3. the Steam store, searched by game name (no account needed);
-4. the program's icon, from which a cover is composed.
+4. SteamGridDB, with the user's personal key (free, pasted in Settings), for
+   games that are not on Steam;
+5. the program's icon, from which a cover is composed.
 
 Images stay in the module folder, and an image chosen by hand is never
 replaced by a search.

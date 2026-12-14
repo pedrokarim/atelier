@@ -103,8 +103,20 @@ const ART_TEXT = {
   "steam-cache": "Steam garde les images des jeux installés dans appcache\\librarycache. Rien à télécharger.",
   launcher: "HoYoPlay publie le fond, le logo et l’icône de chacun de ses jeux.",
   "steam-store": "Pour tout jeu vendu sur Steam, même installé ailleurs : jaquette, bannière et logo. Sans compte ni clé.",
+  steamgriddb: "Des images faites par des joueurs, pour les jeux absents de Steam. Il faut une clé personnelle, gratuite.",
   icon: "En dernier recours, l’icône du programme : la jaquette est composée à partir d’elle.",
 };
+
+/* La clé SteamGridDB, sous sa source : elle se crée dans les préférences
+   du compte, onglet API. */
+function keyRowHtml(model) {
+  const key = model.settings.steamgriddbKey || "";
+  return `<div class="gm-set-row gm-key-row">
+      <span class="gm-order"></span>
+      <span class="gm-set-text"><span class="gm-set-title">Clé SteamGridDB</span><span class="gm-set-desc wrap">${key ? "Enregistrée. Les jeux sans image seront cherchés à la prochaine recherche." : "steamgriddb.com, Préférences, onglet API."}</span></span>
+      <span class="gm-set-control"><input class="input gm-key" type="password" autocomplete="off" spellcheck="false" placeholder="Coller la clé" value="${esc(key)}" data-sgdb-key aria-label="Clé SteamGridDB"></span>
+    </div>`;
+}
 
 function artHtml(model) {
   const cache = model.data.cache || {};
@@ -113,7 +125,7 @@ function artHtml(model) {
       <span class="gm-order">${index + 1}</span>
       <span class="gm-set-text"><span class="gm-set-title">${esc(source.name)}</span><span class="gm-set-desc wrap">${esc(ART_TEXT[source.id] || "")}</span></span>
       <span class="gm-set-control"><input type="checkbox" data-art-source="${esc(source.id)}" ${source.enabled ? "checked" : ""}><span class="track"><span class="thumb"></span></span></span>
-    </label>`).join("") + `
+    </label>${source.id === "steamgriddb" ? keyRowHtml(model) : ""}`).join("") + `
     <div class="gm-set-row">
       <span class="gm-order">${T.icon("folder", 14)}</span>
       <span class="gm-set-text"><span class="gm-set-title">Images gardées</span><span class="gm-set-desc" title="${esc(cache.path || "")}">${T.bytes(cache.bytes || 0)} pour ${cache.files || 0} image${cache.files > 1 ? "s" : ""}, dans ${esc(cache.path || "le dossier du module")}</span></span>
@@ -122,9 +134,20 @@ function artHtml(model) {
 }
 
 function bindArt(box, model) {
-  box.addEventListener("change", (event) => {
+  box.addEventListener("change", async (event) => {
     const input = event.target.closest("[data-art-source]");
     if (input) toggleOff(model, "artOff", input.dataset.artSource, input.checked, input);
+    const key = event.target.closest("[data-sgdb-key]");
+    if (key) {
+      try {
+        await model.save({ steamgriddbKey: key.value.trim() });
+        key.closest(".gm-key-row").querySelector(".gm-set-desc").textContent = key.value.trim()
+          ? "Enregistrée. Les jeux sans image seront cherchés à la prochaine recherche."
+          : "steamgriddb.com, Préférences, onglet API.";
+      } catch (error) {
+        T.toast(T.sentence(error.message || error), "error");
+      }
+    }
   });
   box.addEventListener("click", async (event) => {
     try {

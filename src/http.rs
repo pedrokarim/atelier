@@ -55,11 +55,16 @@ fn split_url(url: &str) -> Result<(&str, &str)> {
 /// Télécharge `url` en entier, redirections suivies. Au-delà de `limit`
 /// octets, la réponse est refusée.
 pub fn get(url: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
+    get_with(url, "", accept, limit)
+}
+
+/// Comme `get`, avec des en-têtes en plus (`Nom: valeur\r\n` chacun).
+pub fn get_with(url: &str, headers: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
     let host = split_url(url)?.0.to_string();
     let response = send(
         "GET",
         url,
-        &format!("Accept: {accept}\r\n"),
+        &format!("Accept: {accept}\r\n{headers}"),
         None,
         limit,
         TIMEOUT_MS,

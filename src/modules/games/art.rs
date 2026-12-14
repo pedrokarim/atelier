@@ -33,6 +33,7 @@ pub const ART_SOURCES: &[(&str, &str)] = &[
     ("steam-cache", "Cache local du launcher"),
     ("launcher", "Le launcher lui-même"),
     ("steam-store", "Magasin Steam"),
+    ("steamgriddb", "SteamGridDB"),
     ("icon", "Jaquette composée"),
 ];
 
@@ -114,6 +115,12 @@ pub fn fetch(
         if let Some(app) = app {
             steam_store(app, &name, &mut art);
         }
+    }
+    if settings.art_on("steamgriddb")
+        && !settings.steamgriddb_key.is_empty()
+        && (art.cover.is_none() || art.hero.is_none() || art.logo.is_none())
+    {
+        steamgriddb(entry, &settings.steamgriddb_key, &name, &mut art);
     }
     if settings.art_on("icon")
         && art.icon.is_none()
@@ -286,6 +293,72 @@ fn steam_store(app: u32, name: &str, art: &mut Art) {
     fill(&mut art.logo, &mut art.source, label, logo);
 }
 
+const STEAMGRIDDB: &str = "https://www.steamgriddb.com/api/v2/";
+
+/// SteamGridDB : des images faites par des joueurs, pour les jeux absents
+/// de Steam. Demande la clé personnelle de l'utilisateur.
+fn steamgriddb(entry: &Entry, key: &str, name: &str, art: &mut Art) {
+    let headers = format!("Authorization: Bearer {key}\r\n");
+    let get = |path: &str| -> Option<Value> {
+        let bytes = crate::http::get_with(
+            &format!("{STEAMGRIDDB}{path}"),
+            &headers,
+            "application/json",
+            JSON_LIMIT,
+        )
+        .ok()?;
+        let json: Value = serde_json::from_slice(&bytes).ok()?;
+        json["success"].as_bool().unwrap_or(false).then_some(json)
+    };
+    let game = match entry.steam_app {
+        Some(app) => {
+            get(&format!("games/steam/{app}")).and_then(|json| json["data"]["id"].as_u64())
+        }
+        None => None,
+    }
+    .or_else(|| {
+        get(&format!("search/autocomplete/{}", encode(&entry.name)))
+            .and_then(|json| pick_game(&json, &entry.name))
+    });
+    let Some(game) = game else {
+        return;
+    };
+    let first =
+        |path: &str| get(path).and_then(|json| json["data"][0]["url"].as_str().map(str::to_string));
+    let label = "SteamGridDB";
+    if art.cover.is_none() {
+        let cover = first(&format!(
+            "grids/game/{game}?dimensions=600x900,342x482,660x930&types=static"
+        ))
+        .and_then(|url| download(&url, name, "cover"));
+        fill(&mut art.cover, &mut art.source, label, cover);
+    }
+    if art.hero.is_none() {
+        let hero = first(&format!("heroes/game/{game}?types=static"))
+            .and_then(|url| download(&url, name, "hero"));
+        fill(&mut art.hero, &mut art.source, label, hero);
+    }
+    if art.logo.is_none() {
+        let logo = first(&format!("logos/game/{game}?types=static"))
+            .and_then(|url| download(&url, name, "logo"));
+        fill(&mut art.logo, &mut art.source, label, logo);
+    }
+}
+
+/// Le jeu de la recherche qui porte ce nom, sinon le premier proposé.
+fn pick_game(json: &Value, name: &str) -> Option<u64> {
+    let list = json["data"].as_array()?;
+    let wanted = simple(name);
+    list.iter()
+        .find(|game| {
+            game["name"]
+                .as_str()
+                .is_some_and(|found| simple(found) == wanted)
+        })
+        .or_else(|| list.first())
+        .and_then(|game| game["id"].as_u64())
+}
+
 fn simple(text: &str) -> String {
     text.to_lowercase()
         .chars()
@@ -426,6 +499,20 @@ mod tests {
         assert_eq!(extension(&[0xFF, 0xD8, 0xFF, 0xE0]), Some("jpg"));
         assert_eq!(extension(b"RIFF\0\0\0\0WEBPVP8"), Some("webp"));
         assert_eq!(extension(b"<html>"), None);
+    }
+
+    #[test]
+    fn steamgriddb_search_prefers_the_exact_name() {
+        let json = serde_json::json!({ "success": true, "data": [
+            { "id": 1, "name": "Genshin Impact Fan Art" },
+            { "id": 2, "name": "Genshin Impact" },
+        ]});
+        assert_eq!(super::pick_game(&json, "Genshin impact"), Some(2));
+        assert_eq!(super::pick_game(&json, "Autre jeu"), Some(1));
+        assert_eq!(
+            super::pick_game(&serde_json::json!({ "data": [] }), "Rien"),
+            None
+        );
     }
 
     #[test]
