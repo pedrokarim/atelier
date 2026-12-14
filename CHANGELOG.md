@@ -6,6 +6,8 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.7.1] - 2026-12-14
+
 ### Corrigé
 
 - Dans la fiche d'un jeu, le menu d'une image (jaquette, bannière, logo,
@@ -432,7 +434,8 @@ Première version.
   installation depuis le programme lui-même.
 - Intégration continue et publication automatique sur GitHub Actions.
 
-[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.7.0...HEAD
+[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.7.1...HEAD
+[0.7.1]: https://github.com/pedrokarim/atelier/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/pedrokarim/atelier/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pedrokarim/atelier/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/pedrokarim/atelier/compare/v0.4.0...v0.5.0
