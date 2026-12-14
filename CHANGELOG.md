@@ -6,6 +6,16 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.7.0] - 2026-12-14
+
+Pas encore essayé en conditions réelles, seulement sur les données de
+démonstration : une vraie clé SteamGridDB, la capture d'écran et les
+boutons d'alimentation de l'Île, le volume d'une application réglé de bout
+en bout, l'Île accrochée au bord gauche, les écrans à mise à l'échelle et
+les configurations à plusieurs moniteurs, le lancement d'un jeu depuis le
+lanceur ou les widgets. Un défaut sur l'un de ces points se signale dans
+les issues du dépôt.
+
 ### Ajouté
 
 - Jeux : le lanceur plein écran (Ctrl + Alt + G, modifiable). Il floute
@@ -43,8 +53,18 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
   d'icônes passe en fondu. La coche « Enregistré » se trace partout de la
   même façon. Les boutons ronds s'enfoncent sous le clic.
 
+- Les raccourcis du lanceur plein écran sont dessinés en touches de
+  clavier, leur symbole dessus (flèches, retour, Maj), suivies de ce
+  qu'elles font. Les flèches suivent l'affichage, en T inversé pour la
+  grille. La touche dessinée s'enfonce quand on presse la vraie, et un clic
+  sur un rappel fait la même chose. Le widget Jeux, l'Île et la fiche d'un
+  jeu montrent leurs raccourcis de la même façon.
+
 ### Corrigé
 
+- Dans le lanceur en liste, un nom de launcher long poussait le bouton de
+  l'éclair hors de l'écran, coupé net. Le nom se coupe désormais, entier
+  au survol, et la goutte relie les deux boutons sans cran.
 - La pastille de l'entrée active, dans la barre latérale, masquait le nom
   de la page pendant qu'elle glissait vers elle.
 - Pour les contributeurs : plus aucun fichier d'interface ne dépasse
@@ -399,7 +419,8 @@ Première version.
   installation depuis le programme lui-même.
 - Intégration continue et publication automatique sur GitHub Actions.
 
-[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.6.0...HEAD
+[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/pedrokarim/atelier/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pedrokarim/atelier/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/pedrokarim/atelier/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/pedrokarim/atelier/compare/v0.3.2...v0.4.0
