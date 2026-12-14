@@ -170,7 +170,7 @@ async function renderProcesses(root, ctx) {
       </div>
 
       <section class="sys-section">
-        <div class="sys-section-head">
+        <div class="set-head">
           <h2>Surveillance</h2>
           <p>Le relevé se refait toutes les 10${NB}secondes, même fenêtre fermée.</p>
         </div>
@@ -187,7 +187,7 @@ async function renderProcesses(root, ctx) {
       </section>
 
       <section class="sys-section" id="ignoredSection" hidden>
-        <div class="sys-section-head">
+        <div class="set-head">
           <h2>Applications ignorées</h2>
           <p>Elles restent dans la liste des processus, sans jamais être signalées.</p>
         </div>

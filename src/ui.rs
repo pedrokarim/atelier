@@ -30,6 +30,7 @@ const CORE_CSS: &str = crate::ui_files!(
     "core/styles/orbs.css",
     "core/styles/buttons.css",
     "core/styles/fields.css",
+    "core/styles/settings.css",
     "core/styles/cards.css",
     "core/styles/charts.css",
     "core/styles/widgets.css",

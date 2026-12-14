@@ -6,40 +6,6 @@
    de choix. */
 
 .settings { max-width: 760px; min-width: 0; }
-.set-section { scroll-margin-top: 24px; }
-.set-section + .set-section { margin-top: 32px; }
-.set-head { margin-bottom: 12px; }
-.set-head h2 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
-.set-head p { margin: 4px 0 0; max-width: 70ch; color: var(--text-2); }
-.set-sub { margin: 24px 0 12px; font-size: 13.5px; line-height: 20px; font-weight: 600; color: var(--text-2); }
-
-/* Liste de réglages : titre et description à gauche, la commande à droite,
-   un filet entre deux lignes, en retrait comme le texte. Toute la ligne d'un
-   interrupteur est cliquable. */
-.set-list { border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); overflow: hidden; }
-.set-list > * { position: relative; }
-.set-list > * + *::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--border); }
-.set-row { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; min-height: 64px; padding: 12px 20px; }
-.set-row.toggle { flex-wrap: nowrap; padding: 12px 20px; border-bottom: 0; }
-label.set-row:hover, button.set-row:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
-button.set-row { width: 100%; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-button.set-row:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
-.set-text { flex: 1 1 240px; min-width: 0; display: flex; flex-direction: column; }
-.set-row.toggle .set-text { flex: 1 1 auto; }
-.set-title { font-size: 14px; line-height: 20px; font-weight: 500; }
-.set-desc { margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 18px; }
-.set-path { display: block; margin-top: 4px; color: var(--text-2); font-family: var(--mono); font-size: 12px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; user-select: text; }
-.set-control { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
-/* Logo d'une marque dans une phrase ou un bouton : collé au nom, sur la ligne de base. */
-.set-head .brand-logo, .set-title .brand-logo, .segmented .brand-logo { display: inline-block; margin-right: 4px; vertical-align: -2px; }
-.segmented .brand-logo { margin-right: 6px; }
-.set-mark { flex: none; color: var(--mod, var(--text-2)); }
-.set-row.danger .set-title, .set-error { color: var(--critical-text); }
-.set-ok { color: var(--good-text); }
-.set-chevron { color: var(--muted); transform: rotate(90deg); transition: transform var(--dur-move) var(--ease-out); }
-[aria-expanded="true"] .set-chevron { transform: rotate(-90deg); }
-.set-spin { animation: set-spin 0.9s linear infinite; }
-@keyframes set-spin { to { transform: rotate(360deg); } }
 .save-check { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Dépli : une ligne ou un bloc qui s'ouvre sans à-coup. Fermé, il est

@@ -20,25 +20,25 @@ async function renderSettings(root, ctx) {
 
   root.querySelector("#gmSettings").innerHTML = `
     <section class="gm-section">
-      <div class="gm-section-head"><h2>Apparence</h2><p>Chaque affichage se choisit à part, et change aussitôt.</p></div>
+      <div class="set-head"><h2>Apparence</h2><p>Chaque affichage se choisit à part, et change aussitôt.</p></div>
       <div class="gm-looks" id="gmLooks">${looksHtml(settings, pinned)}</div>
     </section>
     <section class="gm-section">
-      <div class="gm-section-head"><h2>Temps de jeu</h2><p>Lu dans le module Temps d’écran. Le budget de chaque jeu se règle dans sa fiche.</p></div>
-      <div class="gm-set-list">
-        <label class="gm-set-row toggle">
-          <span class="gm-set-text"><span class="gm-set-title">Compter le launcher dans le temps de jeu</span><span class="gm-set-desc wrap">Sinon, le temps passé dans Steam ou HoYoPlay compte à part.</span></span>
-          <span class="gm-set-control"><input type="checkbox" id="gmCount" ${settings.countLauncher ? "checked" : ""}><span class="track"><span class="thumb"></span></span></span>
+      <div class="set-head"><h2>Temps de jeu</h2><p>Lu dans le module Temps d’écran. Le budget de chaque jeu se règle dans sa fiche.</p></div>
+      <div class="set-list">
+        <label class="set-row toggle">
+          <span class="set-text"><span class="set-title">Compter le launcher dans le temps de jeu</span><span class="set-desc">Sinon, le temps passé dans Steam ou HoYoPlay compte à part.</span></span>
+          <span class="set-control"><input type="checkbox" id="gmCount" ${settings.countLauncher ? "checked" : ""}><span class="track"><span class="thumb"></span></span></span>
         </label>
       </div>
     </section>
     <section class="gm-section">
-      <div class="gm-section-head"><h2>Où Atelier cherche les jeux</h2><p id="gmSourcesLede">${esc(sourcesLede(data))}</p></div>
-      <div class="gm-set-list" id="gmSources">${sourcesHtml(model)}</div>
+      <div class="set-head"><h2>Où Atelier cherche les jeux</h2><p id="gmSourcesLede">${esc(sourcesLede(data))}</p></div>
+      <div class="set-list" id="gmSources">${sourcesHtml(model)}</div>
     </section>
     <section class="gm-section">
-      <div class="gm-section-head"><h2>Jaquettes et bannières</h2><p>Atelier essaie les sources dans cet ordre, et chaque image garde la première trouvée. Elles restent sur le disque${NB}: rien n’est retéléchargé.</p></div>
-      <div class="gm-set-list" id="gmArt">${artHtml(model)}</div>
+      <div class="set-head"><h2>Jaquettes et bannières</h2><p>Atelier essaie les sources dans cet ordre, et chaque image garde la première trouvée. Elles restent sur le disque${NB}: rien n’est retéléchargé.</p></div>
+      <div class="set-list" id="gmArt">${artHtml(model)}</div>
     </section>`;
 
   const looks = root.querySelector("#gmLooks");

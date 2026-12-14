@@ -20,18 +20,18 @@ const hasLegacy = (legacy) => Boolean(legacy && (legacy.running || legacy.instal
 /* Une ligne de réglage : le texte à gauche, la commande à droite. */
 function row(title, desc, control, { tag = "div", attrs = "" } = {}) {
   return `
-    <${tag} class="sp-row"${attrs}>
-      <span class="sp-set-text"><span class="sp-set-title">${title}</span>${desc ? `<span class="sp-set-desc">${desc}</span>` : ""}</span>
-      <span class="sp-set-control">${control}</span>
+    <${tag} class="set-row"${attrs}>
+      <span class="set-text"><span class="set-title">${title}</span>${desc ? `<span class="set-desc">${desc}</span>` : ""}</span>
+      <span class="set-control">${control}</span>
     </${tag}>`;
 }
 
 function toggleRow(id, title, desc, checked) {
   return `
-    <label class="sp-row toggle">
+    <label class="set-row toggle">
       <input type="checkbox" id="${id}" ${checked ? "checked" : ""} />
       <span class="track"><span class="thumb"></span></span>
-      <span class="sp-set-text"><span class="sp-set-title">${title}</span>${desc ? `<span class="sp-set-desc">${desc}</span>` : ""}</span>
+      <span class="set-text"><span class="set-title">${title}</span>${desc ? `<span class="set-desc">${desc}</span>` : ""}</span>
     </label>`;
 }
 
@@ -75,8 +75,8 @@ function settingsHtml(config, state) {
     <div class="sp-columns" id="spSettings">
       <div class="sp-col">
         <section class="sp-section">
-          <div class="sp-section-head"><h2>Voix</h2><p>Transmis à la page de synthèse vocale. Un réglage laissé à «${NB}Système${NB}» garde la valeur de la voix du système.</p></div>
-          <div class="sp-list">
+          <div class="set-head"><h2>Voix</h2><p>Transmis à la page de synthèse vocale. Un réglage laissé à «${NB}Système${NB}» garde la valeur de la voix du système.</p></div>
+          <div class="set-list">
             ${toggleRow("autoplay", "Démarrer la lecture dès l’ouverture", "Sans cela, il faut appuyer sur Lecture dans la page.", config.autoplay)}
             ${toggleRow("readerMode", `Interface «${NB}lecteur${NB}» épurée`, "Masque le reste de l’outil pendant l’écoute.", config.reader_mode)}
             ${sliderRow("rate")}
@@ -87,24 +87,24 @@ function settingsHtml(config, state) {
           </div>
         </section>
         <section class="sp-section">
-          <div class="sp-section-head"><h2>Traduction</h2><p>Le texte est envoyé à MyMemory (api.mymemory.translated.net), un service gratuit et sans compte, limité à environ 5${NB}000${NB}caractères par jour.</p></div>
-          <div class="sp-list">
+          <div class="set-head"><h2>Traduction</h2><p>Le texte est envoyé à MyMemory (api.mymemory.translated.net), un service gratuit et sans compte, limité à environ 5${NB}000${NB}caractères par jour.</p></div>
+          <div class="set-list">
             ${row('<label for="translateTarget">Traduire vers</label>', `Un code de langue${NB}: fr, en, es, de, ja… La voix suit cette langue.`,
               `<input class="input short" id="translateTarget" spellcheck="false" autocomplete="off" placeholder="fr" value="${T.escape(target)}" /><span class="sp-lang-name" id="langName"></span>`)}
           </div>
         </section>
         <section class="sp-section">
-          <div class="sp-section-head"><h2>Traitement du texte</h2></div>
-          <div class="sp-list">
+          <div class="set-head"><h2>Traitement du texte</h2></div>
+          <div class="set-list">
             ${inputRow("maxChars", "Longueur maximale", `En caractères, jusqu’à ${integer.format(state.maxCharsLimit)}. Au-delà, le texte est tronqué${NB}: la ligne de commande de Windows est limitée à 32${NB}767${NB}caractères.`, String(config.max_chars), { mode: "numeric", short: true })}
             ${toggleRow("collapse", "Aplatir les espaces et les retours à la ligne", "Utile après une copie depuis un PDF ou une reconnaissance de texte.", config.collapse_whitespace)}
             ${toggleRow("dehyphenate", "Recoller les mots coupés en fin de ligne", `«${NB}exem-⏎ple${NB}» devient «${NB}exemple${NB}».`, config.dehyphenate)}
           </div>
         </section>
         <section class="sp-section">
-          <div class="sp-section-head"><h2>Diagnostic</h2><p>L’adresse qui serait ouverte pour le contenu actuel du presse-papiers, avec ces réglages, sans rien lancer.</p></div>
-          <div class="sp-list">
-            <div class="sp-row stacked">
+          <div class="set-head"><h2>Diagnostic</h2><p>L’adresse qui serait ouverte pour le contenu actuel du presse-papiers, avec ces réglages, sans rien lancer.</p></div>
+          <div class="set-list">
+            <div class="set-row stacked">
               <div class="sp-buttons">
                 <button class="btn" id="showPreview" type="button">${T.icon("eye", 15)}Afficher l’adresse</button>
                 <button class="btn" id="openData" type="button">${T.icon("folder", 15)}Ouvrir le dossier du module</button>
@@ -116,28 +116,28 @@ function settingsHtml(config, state) {
       </div>
       <div class="sp-col">
         <section class="sp-section">
-          <div class="sp-section-head"><h2>Ouverture</h2><p>Comment la page de synthèse vocale s’ouvre dans Edge.</p></div>
-          <div class="sp-list">
-            <div class="sp-row stacked">
-              <span class="sp-set-text"><label class="sp-set-title" for="baseUrl">Adresse du site</label><span class="sp-set-desc">La racine du site, ou l’adresse complète de l’outil.</span></span>
+          <div class="set-head"><h2>Ouverture</h2><p>Comment la page de synthèse vocale s’ouvre dans Edge.</p></div>
+          <div class="set-list">
+            <div class="set-row stacked">
+              <span class="set-text"><label class="set-title" for="baseUrl">Adresse du site</label><span class="set-desc">La racine du site, ou l’adresse complète de l’outil.</span></span>
               <input class="input" id="baseUrl" type="url" spellcheck="false" autocomplete="off" value="${T.escape(config.base_url)}" />
             </div>
             ${LAUNCH_MODES.map((mode) => `
-              <label class="sp-row">
+              <label class="set-row">
                 <input class="sp-sr" type="radio" name="launchMode" value="${mode.value}" ${config.launch_mode === mode.value ? "checked" : ""} />
                 <span class="sp-radio"></span>
-                <span class="sp-set-text"><span class="sp-set-title">${mode.title}</span><span class="sp-set-desc">${mode.desc}</span></span>
+                <span class="set-text"><span class="set-title">${mode.title}</span><span class="set-desc">${mode.desc}</span></span>
               </label>`).join("")}
-            <div class="sp-row stacked">
-              <span class="sp-set-text"><label class="sp-set-title" for="appId">Identifiant de la PWA</label><span class="sp-set-desc">Requis par le mode «${NB}PWA installée${NB}». Edge l’affiche aussi dans edge://apps.</span></span>
+            <div class="set-row stacked">
+              <span class="set-text"><label class="set-title" for="appId">Identifiant de la PWA</label><span class="set-desc">Requis par le mode «${NB}PWA installée${NB}». Edge l’affiche aussi dans edge://apps.</span></span>
               <div class="sp-with-button">
                 <input class="input" id="appId" spellcheck="false" autocomplete="off" placeholder="Aucune" value="${T.escape(config.app_id || "")}" />
                 <button class="btn" id="chooseApp" type="button">${T.icon("search", 15)}Choisir…</button>
               </div>
             </div>
             ${inputRow("profile", "Profil Edge", "Le dossier du profil qui ouvre la page.", config.profile_directory, { placeholder: "Default" })}
-            <div class="sp-row stacked">
-              <span class="sp-set-text"><label class="sp-set-title" for="edgePath">Chemin du navigateur</label><span class="sp-set-desc">Vide, Atelier cherche Edge à son emplacement habituel.</span></span>
+            <div class="set-row stacked">
+              <span class="set-text"><label class="set-title" for="edgePath">Chemin du navigateur</label><span class="set-desc">Vide, Atelier cherche Edge à son emplacement habituel.</span></span>
               <div class="sp-with-button">
                 <input class="input sp-input-path" id="edgePath" spellcheck="false" autocomplete="off" placeholder="Détection automatique" value="${T.escape(config.edge_path || "")}" title="${T.escape(config.edge_path || state.edge || "")}" />
                 <button class="btn" id="browse" type="button">${T.icon("folder", 15)}Parcourir</button>
@@ -149,8 +149,8 @@ function settingsHtml(config, state) {
           </div>
         </section>
         <section class="sp-section">
-          <div class="sp-section-head"><h2>Déblocage de la lecture automatique</h2><p>Chromium refuse de parler tant que la page n’a reçu aucune interaction. Après l’ouverture, Atelier met la fenêtre au premier plan et envoie une frappe F24, que le navigateur compte comme un geste de l’utilisateur.</p></div>
-          <div class="sp-list">
+          <div class="set-head"><h2>Déblocage de la lecture automatique</h2><p>Chromium refuse de parler tant que la page n’a reçu aucune interaction. Après l’ouverture, Atelier met la fenêtre au premier plan et envoie une frappe F24, que le navigateur compte comme un geste de l’utilisateur.</p></div>
+          <div class="set-list">
             ${toggleRow("focusWindow", "Mettre la fenêtre au premier plan", "Nécessaire pour que la frappe atteigne la page.", config.focus_window)}
             ${toggleRow("activationKey", "Envoyer la frappe d’activation (F24)", `F24 n’existe sur aucun clavier courant${NB}: aucun effet de bord dans la page.`, config.send_activation_key)}
             ${toggleRow("beep", "Bip à chaque déclenchement", "Confirme que le raccourci a bien été reçu.", config.beep)}

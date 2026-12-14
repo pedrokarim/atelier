@@ -1,8 +1,5 @@
 .gm-page { container: gm-page / inline-size; }
 .gm-section + .gm-section { margin-top: var(--space-section); }
-.gm-section-head { margin-bottom: 12px; }
-.gm-section-head h2 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
-.gm-section-head p { margin: 4px 0 0; color: var(--muted); }
 
 /* Outils de la liste */
 .gm-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
@@ -163,17 +160,6 @@
 .gm-launch button:disabled { opacity: 0.5; cursor: default; }
 
 /* Sources */
-.gm-set-list { border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); overflow: hidden; }
-.gm-set-row { position: relative; display: flex; align-items: center; gap: 16px; min-height: 64px; padding: 12px 20px; }
-.gm-set-row + .gm-set-row::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--border); }
-.gm-set-row.toggle { border: 0; }
-label.gm-set-row { cursor: pointer; }
-label.gm-set-row:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
-.gm-set-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.gm-set-title { font-size: 14px; line-height: 20px; font-weight: 500; }
-.gm-set-desc { margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 18px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gm-set-desc.wrap { white-space: normal; }
-.gm-set-control { flex: none; display: flex; align-items: center; gap: 12px; }
 .gm-order { display: grid; place-items: center; width: 26px; height: 26px; flex: none; border-radius: 8px; background: var(--surface-2); color: var(--text-2); font-weight: 650; font-size: 12.5px; }
 /* La clé SteamGridDB, rattachée à sa source : pas de numéro. */
 .gm-key-row .gm-order { background: none; }

@@ -14,8 +14,8 @@ async function renderSettings(root, ctx) {
   };
 
   const numberRow = (id, title, hint) => `
-    <div class="scr-set-row">
-      <span class="scr-set-text"><label class="scr-set-title" for="${id}">${title}</label><span class="scr-set-desc" data-default="${T.escape(hint)}">${hint}</span></span>
+    <div class="set-row">
+      <span class="set-text"><label class="set-title" for="${id}">${title}</label><span class="set-desc" data-default="${T.escape(hint)}">${hint}</span></span>
       <span class="scr-stepper">
         <button class="btn-icon" type="button" data-step="-1" data-for="${id}" title="Moins">${T.icon("minus", 16)}</button>
         <input class="input" id="${id}" inputmode="numeric" value="${settings[NUMBERS[id].key]}" />
@@ -27,14 +27,14 @@ async function renderSettings(root, ctx) {
   root.innerHTML = pageHead("Réglages du suivi", "Comment Atelier décide qu’une application est utilisée, et comment se comportent les budgets.", T.saveState()) + `
     <div class="scr-settings">
       <section class="scr-section">
-        <div class="scr-section-head"><h2>Suivi</h2><p>Quand une application compte comme utilisée.</p></div>
-        <div class="scr-set-list">
-          <label class="scr-set-row toggle" data-autosave="off">
-            <span class="scr-set-text"><span class="scr-set-title">Suspendre le suivi</span><span class="scr-set-desc" id="pausedDesc"></span></span>
+        <div class="set-head"><h2>Suivi</h2><p>Quand une application compte comme utilisée.</p></div>
+        <div class="set-list">
+          <label class="set-row toggle" data-autosave="off">
+            <span class="set-text"><span class="set-title">Suspendre le suivi</span><span class="set-desc" id="pausedDesc"></span></span>
             <input type="checkbox" id="paused" ${live.paused ? "checked" : ""} /><span class="track"><span class="thumb"></span></span>
           </label>
-          <label class="scr-set-row toggle">
-            <span class="scr-set-text"><span class="scr-set-title">Le plein écran compte comme une utilisation</span><span class="scr-set-desc">Une manette ou un film ne produisent aucune saisie aux yeux de Windows. Sans cette option, une partie à la manette passerait pour une absence.</span></span>
+          <label class="set-row toggle">
+            <span class="set-text"><span class="set-title">Le plein écran compte comme une utilisation</span><span class="set-desc">Une manette ou un film ne produisent aucune saisie aux yeux de Windows. Sans cette option, une partie à la manette passerait pour une absence.</span></span>
             <input type="checkbox" id="fullscreen" ${settings.fullscreen_counts_as_active ? "checked" : ""} /><span class="track"><span class="thumb"></span></span>
           </label>
           ${numberRow("idle", "Absence au bout de", "Sans clavier ni souris pendant ce temps, l’application au premier plan cesse d’être comptée.")}
@@ -42,8 +42,8 @@ async function renderSettings(root, ctx) {
       </section>
 
       <section class="scr-section">
-        <div class="scr-section-head"><h2>Budgets</h2><p>Ce qui se passe quand un budget arrive à sa fin.</p></div>
-        <div class="scr-set-list">
+        <div class="set-head"><h2>Budgets</h2><p>Ce qui se passe quand un budget arrive à sa fin.</p></div>
+        <div class="set-list">
           ${numberRow("warn", "Prévenir avant la fin", "0 pour ne pas prévenir.")}
           ${numberRow("extension", "Rallonge accordée", "Proposée par le bouton de la notification.")}
           ${numberRow("grace", "Compte à rebours avant fermeture", "De 10 à 600 secondes.")}
@@ -52,7 +52,7 @@ async function renderSettings(root, ctx) {
       </section>
 
       <aside class="scr-aside" aria-label="Aperçu">
-        <div class="scr-section-head"><h2>Ce que vit un budget</h2><p>Exemple${NB}: 1${NB}h${NB}30 par jour, avec ces réglages.</p></div>
+        <div class="set-head"><h2>Ce que vit un budget</h2><p>Exemple${NB}: 1${NB}h${NB}30 par jour, avec ces réglages.</p></div>
         <div class="card scr-preview">
           <div class="segmented" id="mode" role="group" aria-label="Quand le budget est épuisé" data-autosave="off">
             <button type="button" data-value="notify" aria-pressed="true">Prévenir</button>
@@ -71,10 +71,10 @@ async function renderSettings(root, ctx) {
       </aside>
 
       <section class="scr-section">
-        <div class="scr-section-head"><h2>Données</h2><p>Un fichier JSON par journée, lisible et exportable. Rien ne quitte cet ordinateur.</p></div>
-        <div class="scr-set-list">
-          <div class="scr-set-row">
-            <span class="scr-set-text"><span class="scr-set-title">Dossier du module</span><span class="scr-set-desc">L’historique, les budgets et les réglages du suivi.</span></span>
+        <div class="set-head"><h2>Données</h2><p>Un fichier JSON par journée, lisible et exportable. Rien ne quitte cet ordinateur.</p></div>
+        <div class="set-list">
+          <div class="set-row">
+            <span class="set-text"><span class="set-title">Dossier du module</span><span class="set-desc">L’historique, les budgets et les réglages du suivi.</span></span>
             <button class="btn" id="openData" type="button">${T.icon("folder", 15)}Ouvrir le dossier</button>
           </div>
         </div>
@@ -114,9 +114,9 @@ async function renderSettings(root, ctx) {
 
   function setError(id, message) {
     const input = $(`#${id}`);
-    const desc = input.closest(".scr-set-row").querySelector(".scr-set-desc");
+    const desc = input.closest(".set-row").querySelector(".set-desc");
     input.classList.toggle("invalid", Boolean(message));
-    desc.classList.toggle("bad", Boolean(message));
+    desc.classList.toggle("set-error", Boolean(message));
     desc.textContent = message ? `${T.capitalize(message)}.` : desc.dataset.default;
   }
 

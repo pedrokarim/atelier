@@ -6,24 +6,24 @@ function sourcesHtml(model) {
   const { data, settings } = model;
   const off = new Set(settings.sourcesOff || []);
   const sources = (data.sources || []).map((source) => `
-    <label class="gm-set-row toggle">
-      <span class="gm-set-text"><span class="gm-set-title">${esc(source.name)}</span><span class="gm-set-desc" title="${esc(source.how)}">${esc(source.how || (off.has(source.id) ? "Coupée" : ""))}</span></span>
-      <span class="gm-set-control">${off.has(source.id) ? "" : `<span class="gm-tag">${source.found} trouvé${source.found > 1 ? "s" : ""}</span>`}
+    <label class="set-row toggle">
+      <span class="set-text"><span class="set-title">${esc(source.name)}</span><span class="set-desc clip" title="${esc(source.how)}">${esc(source.how || (off.has(source.id) ? "Coupée" : ""))}</span></span>
+      <span class="set-control">${off.has(source.id) ? "" : `<span class="gm-tag">${source.found} trouvé${source.found > 1 ? "s" : ""}</span>`}
         <input type="checkbox" data-source="${esc(source.id)}" ${off.has(source.id) ? "" : "checked"}><span class="track"><span class="thumb"></span></span></span>
     </label>`).join("");
   const folders = (settings.folders || []).map((folder) => `
-    <div class="gm-set-row">
-      <span class="gm-set-text"><span class="gm-set-title">Dossier ajouté</span><span class="gm-set-desc" title="${esc(folder)}">${esc(folder)}</span></span>
-      <span class="gm-set-control"><button class="btn" type="button" data-unfolder="${esc(folder)}">Retirer</button></span>
+    <div class="set-row">
+      <span class="set-text"><span class="set-title">Dossier ajouté</span><span class="set-desc clip" title="${esc(folder)}">${esc(folder)}</span></span>
+      <span class="set-control"><button class="btn" type="button" data-unfolder="${esc(folder)}">Retirer</button></span>
     </div>`).join("");
   return sources + folders + `
-    <div class="gm-set-row">
-      <span class="gm-set-text"><span class="gm-set-title">Ajouter un dossier</span><span class="gm-set-desc wrap">Atelier y reconnaît les jeux à leurs fichiers (Unity, Unreal, Godot…), sur deux niveaux de sous-dossiers.</span></span>
-      <span class="gm-set-control"><button class="btn" type="button" data-pick-folder>${T.icon("folder", 15)}Choisir un dossier</button></span>
+    <div class="set-row">
+      <span class="set-text"><span class="set-title">Ajouter un dossier</span><span class="set-desc">Atelier y reconnaît les jeux à leurs fichiers (Unity, Unreal, Godot…), sur deux niveaux de sous-dossiers.</span></span>
+      <span class="set-control"><button class="btn" type="button" data-pick-folder>${T.icon("folder", 15)}Choisir un dossier</button></span>
     </div>
-    <div class="gm-set-row">
-      <span class="gm-set-text"><span class="gm-set-title">Fiches retirées</span><span class="gm-set-desc wrap">Les jeux retirés de la bibliothèque ne reviennent pas à la recherche suivante.</span></span>
-      <span class="gm-set-control"><button class="btn" type="button" data-removed>Voir la liste</button></span>
+    <div class="set-row">
+      <span class="set-text"><span class="set-title">Fiches retirées</span><span class="set-desc">Les jeux retirés de la bibliothèque ne reviennent pas à la recherche suivante.</span></span>
+      <span class="set-control"><button class="btn" type="button" data-removed>Voir la liste</button></span>
     </div>`;
 }
 
@@ -111,25 +111,25 @@ const ART_TEXT = {
    du compte, onglet API. */
 function keyRowHtml(model) {
   const key = model.settings.steamgriddbKey || "";
-  return `<div class="gm-set-row gm-key-row">
+  return `<div class="set-row gm-key-row">
       <span class="gm-order"></span>
-      <span class="gm-set-text"><span class="gm-set-title">Clé SteamGridDB</span><span class="gm-set-desc wrap">${key ? "Enregistrée. Les jeux sans image seront cherchés à la prochaine recherche." : "steamgriddb.com, Préférences, onglet API."}</span></span>
-      <span class="gm-set-control"><input class="input gm-key" type="password" autocomplete="off" spellcheck="false" placeholder="Coller la clé" value="${esc(key)}" data-sgdb-key aria-label="Clé SteamGridDB"></span>
+      <span class="set-text"><span class="set-title">Clé SteamGridDB</span><span class="set-desc">${key ? "Enregistrée. Les jeux sans image seront cherchés à la prochaine recherche." : "steamgriddb.com, Préférences, onglet API."}</span></span>
+      <span class="set-control"><input class="input gm-key" type="password" autocomplete="off" spellcheck="false" placeholder="Coller la clé" value="${esc(key)}" data-sgdb-key aria-label="Clé SteamGridDB"></span>
     </div>`;
 }
 
 function artHtml(model) {
   const cache = model.data.cache || {};
   return (model.data.artSources || []).map((source, index) => `
-    <label class="gm-set-row toggle">
+    <label class="set-row toggle">
       <span class="gm-order">${index + 1}</span>
-      <span class="gm-set-text"><span class="gm-set-title">${esc(source.name)}</span><span class="gm-set-desc wrap">${esc(ART_TEXT[source.id] || "")}</span></span>
-      <span class="gm-set-control"><input type="checkbox" data-art-source="${esc(source.id)}" ${source.enabled ? "checked" : ""}><span class="track"><span class="thumb"></span></span></span>
+      <span class="set-text"><span class="set-title">${esc(source.name)}</span><span class="set-desc">${esc(ART_TEXT[source.id] || "")}</span></span>
+      <span class="set-control"><input type="checkbox" data-art-source="${esc(source.id)}" ${source.enabled ? "checked" : ""}><span class="track"><span class="thumb"></span></span></span>
     </label>${source.id === "steamgriddb" ? keyRowHtml(model) : ""}`).join("") + `
-    <div class="gm-set-row">
+    <div class="set-row">
       <span class="gm-order">${T.icon("folder", 14)}</span>
-      <span class="gm-set-text"><span class="gm-set-title">Images gardées</span><span class="gm-set-desc" title="${esc(cache.path || "")}">${T.bytes(cache.bytes || 0)} pour ${cache.files || 0} image${cache.files > 1 ? "s" : ""}, dans ${esc(cache.path || "le dossier du module")}</span></span>
-      <span class="gm-set-control"><button class="btn" type="button" data-art-folder>Ouvrir le dossier</button><button class="btn" type="button" data-art-all>Tout rechercher à nouveau</button></span>
+      <span class="set-text"><span class="set-title">Images gardées</span><span class="set-desc clip" title="${esc(cache.path || "")}">${T.bytes(cache.bytes || 0)} pour ${cache.files || 0} image${cache.files > 1 ? "s" : ""}, dans ${esc(cache.path || "le dossier du module")}</span></span>
+      <span class="set-control"><button class="btn" type="button" data-art-folder>Ouvrir le dossier</button><button class="btn" type="button" data-art-all>Tout rechercher à nouveau</button></span>
     </div>`;
 }
 
@@ -141,7 +141,7 @@ function bindArt(box, model) {
     if (key) {
       try {
         await model.save({ steamgriddbKey: key.value.trim() });
-        key.closest(".gm-key-row").querySelector(".gm-set-desc").textContent = key.value.trim()
+        key.closest(".gm-key-row").querySelector(".set-desc").textContent = key.value.trim()
           ? "Enregistrée. Les jeux sans image seront cherchés à la prochaine recherche."
           : "steamgriddb.com, Préférences, onglet API.";
       } catch (error) {

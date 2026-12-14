@@ -135,10 +135,6 @@
 
 /* Surveillance et applications ignorées : des réglages en liste. */
 .sys-section { margin-top: 32px; }
-.sys-section-head { margin-bottom: 12px; }
-.sys-section-head h2 { margin: 0; font-size: 15px; line-height: 20px; font-weight: 600; }
-/* Posé sur le fond de la page, pas sur une carte : --muted n'y est pas assez contrasté. */
-.sys-section-head p { margin: 4px 0 0; color: var(--text-2); }
 .sys-set { padding-top: 4px; padding-bottom: 4px; }
 .sys-set .toggle { min-height: 64px; }
 .sys-set .toggle-title { font-size: 13.5px; font-weight: 500; }
