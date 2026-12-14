@@ -15,8 +15,10 @@
   background: var(--panel);
   box-shadow: var(--shadow-sm), var(--highlight);
   overflow: hidden;
-  view-transition-name: sidebar;
 }
+/* Nommée pour son seul repli : pendant un changement de page, elle reste
+   dans la page vivante, où la pastille glisse sous les libellés. */
+html:active-view-transition-type(sidebar) .sidebar { view-transition-name: sidebar; }
 :root[data-sidebar="compact"] .sidebar { --side-width: 64px; }
 
 .side-head {
@@ -118,8 +120,7 @@
   font-weight: 600;
 }
 /* L'entrée active est en relief, comme une carte. Un seul élément, déplacé
-   dans le bouton actif : la transition de vue le fait glisser d'une entrée
-   à l'autre. */
+   dans le bouton actif, qui glisse d'une entrée à l'autre (nav.js). */
 .nav-indicator {
   position: absolute;
   inset: 0;
@@ -128,7 +129,6 @@
   background: var(--surface);
   box-shadow: var(--shadow-md), var(--highlight);
   pointer-events: none;
-  view-transition-name: nav-current;
 }
 
 .sidebar-status {

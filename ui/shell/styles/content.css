@@ -14,7 +14,7 @@
 
 /* --- Transitions de vue ---------------------------------------------------
    Seule la zone de contenu change de page ; le reste de la fenêtre change
-   d'un coup, sauf la pastille de l'entrée active, qui glisse. Les calques
+   d'un coup ; la pastille de l'entrée active y glisse (nav.js). Les calques
    flottants gardent leur propre nom : sans lui, la page les recouvrirait
    pendant la transition. */
 #scroll { view-transition-name: content; }
@@ -25,7 +25,6 @@
 ::view-transition-new(root) { animation: none; }
 ::view-transition-old(content) { animation: vanish var(--dur-fast) var(--ease-in) both; }
 ::view-transition-new(content) { animation: rise var(--dur-base) var(--ease-out) both; }
-::view-transition-group(nav-current) { animation-duration: var(--dur-move); animation-timing-function: var(--ease-move); }
 ::view-transition-old(where) { animation: vanish var(--dur-fast) var(--ease-in) both; }
 ::view-transition-new(where) { animation: fade var(--dur-base) var(--ease-out) both; }
 

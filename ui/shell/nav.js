@@ -94,12 +94,31 @@ function revealNavItem(item) {
   else if (box.top < frame.top + room && list.scrollTop > 0) list.scrollTop -= frame.top + room - box.top;
 }
 
+/* La pastille glisse de l'ancienne entrée à la nouvelle. Elle reste sous les
+   libellés : son entrée passe sous les autres le temps du trajet, sinon
+   la pastille recouvrirait les entrées qu'elle traverse. */
+function slideIndicator(active, from) {
+  const to = navIndicator.getBoundingClientRect();
+  const dx = from.left - to.left;
+  const dy = from.top - to.top;
+  if ((!dx && !dy) || A.motion.still() || from.width !== to.width) return;
+  active.style.zIndex = "0";
+  const animation = navIndicator.animate(
+    [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "none" }],
+    { duration: A.motion.token("--dur-move"), easing: A.motion.token("--ease-move") },
+  );
+  const reset = () => { active.style.zIndex = ""; };
+  animation.finished.then(reset, reset);
+}
+
 function markCurrent(path) {
   showWhere(path);
   const active = [...document.querySelectorAll(".nav-item")].find((button) => button.dataset.route === path);
+  const from = navIndicator.isConnected ? navIndicator.getBoundingClientRect() : null;
   if (active) {
     active.prepend(navIndicator);
     revealNavItem(active);
+    if (from) slideIndicator(active, from);
   } else navIndicator.remove();
   // Une page cachée (fiche d'application) éclaire l'entrée de son module.
   document.querySelectorAll(".nav-item").forEach((button) => {
