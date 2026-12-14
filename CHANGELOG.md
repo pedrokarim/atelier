@@ -6,6 +6,37 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Jeux : le lanceur plein écran (Ctrl + Alt + G, modifiable). Il floute
+  l'écran où se trouve la souris et y pose la bibliothèque en Liste, Grille
+  ou Carrousel, pilotée au clavier.
+- Jeux : trois widgets posés sur le bureau, sans fenêtre ni carte. Jeux
+  montre les jeux installés en Étagère, Vedette, Colonne ou Tuiles. Média
+  montre ce qui joue (musique, vidéo, direct) avec ses boutons de lecture.
+  Île est une barre accrochée au bord de l'écran qui ouvre des panneaux :
+  jeux, média, volume de chaque application, réseau, temps d'écran du jour,
+  capture d'écran et alimentation. Hors de leurs zones cliquables, les clics
+  passent au bureau.
+- Jeux : une page Réglages pour l'apparence du lanceur et des widgets, avec
+  un aperçu de chaque forme, le raccourci du lanceur et les sources de
+  détection et d'images.
+- Jeux : un raccourci clavier et un budget quotidien par jeu, dans sa
+  fiche. Le budget additionne les processus du jeu (et de son launcher si le
+  réglage le veut) et paraît dans Temps d'écran › Budgets.
+- Jeux : les images de SteamGridDB pour les jeux absents de Steam, avec une
+  clé personnelle gratuite collée dans Réglages.
+
+### Modifié
+
+- Les toasts entrent et sortent avec un mouvement visible : ils montent du
+  bord, leur icône apparaît après le texte, une coche se trace, et la
+  fermeture descend en accélérant. Les notifications du bureau en profitent.
+- Les lignes de réglages ont la même allure dans les Réglages d'Atelier et
+  dans ceux de chaque module.
+- Pour les contributeurs : plus aucun fichier d'interface ne dépasse
+  400 lignes, et `cargo test` n'admet plus d'exception.
+
 ## [0.6.0] - 2026-12-13
 
 ### Ajouté

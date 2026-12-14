@@ -4,7 +4,7 @@
 
 La bibliothèque des jeux et logiciels du PC : où ils sont, par quoi ils se
 lancent et le temps passé dans chacun. Atelier lit ce que les launchers et
-Windows savent déjà ; il ne parcourt pas les disques fichier par fichier.
+Windows savent déjà ; il ne parcourt pas les disques fichier par fichier.
 
 <p align="center">
   <img src="../../../docs/images/jeux.png" alt="Page Bibliothèque : chaque jeu avec sa jaquette, son launcher et son temps de jeu" width="860" />
@@ -13,7 +13,7 @@ Windows savent déjà ; il ne parcourt pas les disques fichier par fichier.
 ## Sources
 
 La recherche part au démarrage, quand un disque est branché ou débranché, et
-sur demande. Chaque source se coupe dans la page.
+sur demande. Chaque source se coupe dans Jeux › Réglages.
 
 | Source | Ce qu'Atelier lit |
 | --- | --- |
@@ -40,12 +40,44 @@ mises à jour. Le bouton à l'éclair lance le programme du jeu directement. Le
 choix se fait jeu par jeu, avec d'autres launchers au besoin (un patch, un
 outil, un script).
 
+Un jeu peut aussi recevoir son propre raccourci clavier, dans sa fiche : il le
+lance sans ouvrir Atelier.
+
+## Lanceur plein écran
+
+Ctrl + Alt + G (raccourci modifiable dans Réglages) floute l'écran où se
+trouve la souris et y pose la bibliothèque, en Liste, Grille ou Carrousel.
+Tout se fait au clavier : les flèches pour choisir, Entrée pour lancer par le
+launcher, Maj + Entrée pour le jeu seul, F pour les favoris, Échap pour
+fermer.
+
+## Widgets du bureau
+
+Trois widgets se posent sur le bureau, sans fenêtre ni carte, depuis Jeux ›
+Réglages, chacun en plusieurs formes avec son aperçu. Hors de leurs zones
+cliquables, les clics passent au bureau.
+
+- Jeux : les jeux installés, favoris d'abord, puis par dernière partie, en Étagère, Vedette,
+  Colonne ou Tuiles.
+- Média : ce qui joue en ce moment (musique, vidéo, direct), lu dans les
+  contrôles multimédias de Windows, avec lecture, pause, piste précédente et
+  suivante.
+  Formes Barre, Pile ou Disque.
+- Île : une barre accrochée au bord de l'écran (Rail, Haut ou Bulle) qui
+  ouvre des panneaux : jeux, média, volume de chaque application, réseau,
+  temps d'écran du jour, capture d'écran et alimentation. Les boutons
+  d'alimentation demandent un second clic.
+
 ## Temps d'écran
 
 Les processus du launcher et ceux du jeu sont comptés à part, à partir des
 relevés du module Temps d'écran. Une règle est un nom de programme
 (`jeu.exe`), un chemin complet, ou un dossier suivi de `\*`. Un réglage
 global décide si le temps passé dans le launcher compte dans le temps de jeu.
+
+Un budget quotidien se pose dans la fiche d'un jeu. C'est un budget de groupe
+du Temps d'écran : il additionne les processus du jeu, et ceux du launcher si
+le réglage le veut, et paraît dans Temps d'écran › Budgets sous le nom du jeu.
 
 ## Images
 

@@ -13,7 +13,7 @@ Windows already know; it does not walk the disks file by file.
 ## Sources
 
 A scan runs at startup, whenever a drive is plugged in or removed, and on
-demand. Each source can be turned off on the page.
+demand. Each source can be turned off in Games › Settings.
 
 | Source | What Atelier reads |
 | --- | --- |
@@ -39,12 +39,41 @@ A click opens the game's launcher when it has one, since the launcher handles
 updates. The bolt button starts the game's own program directly. The choice
 is made per game, with extra launchers if needed (a patch, a tool, a script).
 
+A game can also get its own keyboard shortcut, in its detail panel: it
+starts the game without opening Atelier.
+
+## Full-screen launcher
+
+Ctrl + Alt + G (configurable in Settings) blurs the screen under the mouse
+and shows the library on it, as List, Grid or Carousel. Everything works
+from the keyboard: arrows to pick, Enter to start through the launcher,
+Shift + Enter for the game alone, F for favorites, Esc to close.
+
+## Desktop widgets
+
+Three widgets sit on the desktop with no window frame or card, set up from
+Games › Settings, each in several forms with a preview. Outside their
+clickable areas, clicks go through to the desktop.
+
+- Games: installed games, favorites first, then by last played, as Shelf,
+  Feature, Column or Tiles.
+- Media: what is playing right now (music, video, live stream), read from
+  Windows media controls, with play, pause, previous and next track. Bar,
+  Stack or Disc form.
+- Island: a bar docked to the screen edge (Rail, Top or Bubble) that opens
+  panels: games, media, per-app volume, network, today's screen time, screen
+  capture and power. The power buttons need a second click.
+
 ## Screen time
 
 Launcher and game processes are counted separately, from the Screen time
 module's records. A rule is a program name (`game.exe`), a full path, or a
 folder followed by `\*`. A global setting decides whether launcher time
 counts as play time.
+
+A daily budget is set in a game's detail panel. It is a Screen time group
+budget: it adds up the game's processes, plus the launcher's if the setting
+says so, and shows in Screen time › Budgets under the game's name.
 
 ## Images
 
