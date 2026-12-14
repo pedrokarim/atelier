@@ -52,9 +52,16 @@ function popover(anchor, items) {
   const rect = anchor.getBoundingClientRect();
   const width = node.offsetWidth;
   const height = node.offsetHeight;
+  // Le menu reste dans le panneau qui porte son bouton (fiche, fenêtre de
+  // dialogue) : il ne déborde pas sur la page derrière.
+  const frame = anchor.closest(".gm-drawer, .dialog, [role='dialog']")?.getBoundingClientRect()
+    ?? { left: 0, right: window.innerWidth };
+  const min = frame.left + 8;
+  const max = frame.right - width - 8;
   let left = rect.right - width;
   let top = rect.bottom + 4;
-  if (left < 8) left = Math.min(rect.left, window.innerWidth - width - 8);
+  if (left < min) left = rect.left;
+  left = Math.max(min, Math.min(left, max));
   if (top + height > window.innerHeight - 8) top = Math.max(8, rect.top - height - 4);
   node.style.left = `${Math.max(8, left)}px`;
   node.style.top = `${top}px`;

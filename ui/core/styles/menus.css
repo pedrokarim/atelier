@@ -2,7 +2,8 @@
 
 .popover {
   position: fixed;
-  z-index: 40;
+  /* Au-dessus des fiches et des fenêtres (41), sous les toasts (60). */
+  z-index: 55;
   min-width: 200px;
   padding: 6px;
   border-radius: 14px;

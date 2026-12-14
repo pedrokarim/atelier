@@ -54,6 +54,23 @@ où il apparaît et sa capture. Le code de sortie vaut 1 s'il en reste un.
 Playwright se branche sur le WebView2 du programme : aucun navigateur n'est
 téléchargé.
 
+## Ce qui s'ouvre au clic
+
+L'audit mesure des écrans au repos : il n'ouvre ni menu, ni fenêtre, ni
+fiche. `layers.py` lance le programme sur la vitrine et clique sur chaque
+bouton de chaque page, puis sur chaque bouton de ce qui s'est ouvert (une
+fiche, une fenêtre). Tout ce qui apparaît est sondé en cinq points : il
+doit passer devant le reste et tenir dans la fenêtre. Les boutons qui
+agiraient sur la machine (lancer un jeu, arrêter un processus, éteindre) ne
+sont pas cliqués.
+
+```
+.venv\Scripts\python scripts\audit\layers.py
+.venv\Scripts\python scripts\audit\layers.py --route games/library
+```
+
+Le code de sortie vaut 1 si un élément ouvert est caché ou coupé.
+
 ## Comparaison visuelle
 
 Avant de publier une modification d'interface, on compare la nouvelle

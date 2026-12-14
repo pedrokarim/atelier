@@ -53,6 +53,22 @@ The report `audit-report/<date>/index.html` lists each defect, the widths
 where it appears and its screenshot. The exit code is 1 if any defect remains.
 Playwright connects to the program's WebView2: no browser is downloaded.
 
+## What opens on click
+
+The audit measures screens at rest: it never opens a menu, a dialog or a
+detail panel. `layers.py` starts the app on the showcase data and clicks
+every button of every page, then every button of what opened (a panel, a
+dialog). Everything that appears is probed at five points: it must sit in
+front of the rest and fit in the window. Buttons that would act on the
+machine (start a game, end a process, shut down) are not clicked.
+
+```
+.venv\Scripts\python scripts\audit\layers.py
+.venv\Scripts\python scripts\audit\layers.py --route games/library
+```
+
+The exit code is 1 if an opened element is hidden or cut off.
+
 ## Visual comparison
 
 Before releasing an interface change, compare the new version with the

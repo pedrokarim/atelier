@@ -1,9 +1,13 @@
 /* --- Boîtes de dialogue -------------------------------------------------- */
 
+/* Les calques, du plus bas au plus haut : panneau de l'assistant (25),
+   fiche d'un module (40-41), fenêtre de dialogue (45), infobulle (50),
+   menu (55), toasts (60). Une fenêtre ouverte depuis une fiche passe
+   devant elle. */
 .backdrop {
   position: fixed;
   inset: 0;
-  z-index: 30;
+  z-index: 45;
   display: grid;
   place-items: center;
   padding: 24px;
