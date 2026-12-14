@@ -34,7 +34,7 @@ function shelfView(root, data) {
         <span class="gd-item-banner">${bannerHtml(entry)}</span>
         <span class="gd-over">${deskLogo(entry)}<small>${esc(deskLine(data, entry))}</small>${deskLaunch(data, entry)}</span>
       </div>`).join("")}</div>
-    <div class="gd-foot"><span><b>Mes jeux</b> ${list.length} installé${list.length > 1 ? "s" : ""}</span><button class="gd-link" type="button" data-open-launcher>Tout voir</button></div>
+    <div class="gd-foot"><span><b>Mes jeux</b> ${list.length} installé${list.length > 1 ? "s" : ""}</span><button class="gd-link" type="button" data-open-launcher>${data.settings?.hotkey ? T.keyCaps(data.settings.hotkey) : ""}Tout voir</button></div>
   </div>`;
   const row = root.querySelector(".gd-shelf-row");
   const items = [...root.querySelectorAll(".gd-item")];

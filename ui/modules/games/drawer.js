@@ -63,7 +63,7 @@ function createDrawer(page) {
 
         <div class="gm-d-sec">
           <h3>Lancement</h3>
-          <p class="gm-hint">Le launcher passe en premier : il fait les mises à jour. Le jeu direct reste à un clic, sur le bouton à l’éclair.</p>
+          <p class="gm-hint">Le launcher passe en premier : il fait les mises à jour. Le jeu direct reste à un clic, sur le bouton à l’éclair, ou à ${T.keyCaps("Shift+Enter")} dans le lanceur.</p>
           <div class="gm-choice" role="radiogroup" aria-label="Au clic">
             <label class="${hasLauncher(entry) ? "" : "disabled"}"><input type="radio" name="gmVia" value="launcher" ${viaLauncher ? "checked" : ""} ${hasLauncher(entry) ? "" : "disabled"}>${T.icon("layers", 20)}<div><b>${esc(hasLauncher(entry) ? launcherName : "Launcher")}</b><small>${esc(hasLauncher(entry) ? targetLabel(entry.launcherPath) : "Aucun pour ce jeu")}</small></div></label>
             <label class="${entry.direct ? "" : "disabled"}" title="${esc(entry.direct || "")}"><input type="radio" name="gmVia" value="direct" ${viaLauncher ? "" : "checked"} ${entry.direct ? "" : "disabled"}>${T.icon("bolt", 20)}<div><b>Jeu direct</b><small>${esc(entry.direct ? targetLabel(entry.direct) : "Programme inconnu")}</small></div></label>

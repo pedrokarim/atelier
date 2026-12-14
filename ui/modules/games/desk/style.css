@@ -4,6 +4,14 @@
 .gd-root { --gl-ink: #ffffff; --gl-dark: #111114; color: var(--desk-text); }
 .gd-root > * { position: absolute; left: 24px; bottom: 24px; max-width: calc(100% - 48px); }
 .gd-surface { background: var(--desk-surface); box-shadow: var(--desk-ring); border-radius: 22px; }
+/* Les touches dessinées (T.keyCaps) dans l'encre des widgets du bureau. */
+.gd-foot, .isl-link {
+  --kc-face: color-mix(in srgb, var(--desk-text) 14%, transparent);
+  --kc-face-down: color-mix(in srgb, var(--desk-text) 24%, transparent);
+  --kc-edge: color-mix(in srgb, var(--desk-text) 16%, transparent);
+  --kc-depth: rgb(0 0 0 / 35%);
+  --kc-ink: var(--desk-text);
+}
 .gd-error { padding: 16px; max-width: 320px; color: var(--desk-muted); }
 
 /* Ce qui se lit sur une bannière. */
@@ -42,7 +50,7 @@
 .gd-item:focus-visible { box-shadow: 0 0 0 2px var(--desk-text); }
 .gd-foot { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 8px; padding: 0 4px; font-size: 12px; color: var(--desk-muted); }
 .gd-foot b { color: var(--desk-text); font-weight: 600; }
-.gd-link { padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: var(--desk-text); font: inherit; font-weight: 600; cursor: pointer; }
+.gd-link { display: inline-flex; align-items: center; gap: 8px; padding: 2px 6px; border: 0; border-radius: 6px; background: none; color: var(--desk-text); font: inherit; font-weight: 600; cursor: pointer; }
 .gd-link:hover { background: var(--desk-faint); }
 
 /* Vedette : la bannière du jeu choisi, les vignettes dessous. */

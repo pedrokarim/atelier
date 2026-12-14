@@ -15,7 +15,7 @@ function mountLauncher(root, ctx) {
         <button class="gl-close" type="button" title="Fermer (Échap)" aria-label="Fermer">${T.icon("x", 18)}</button>
       </div>
       <div class="gl-view"></div>
-      <div class="gl-keys"><span><b>Flèches</b> pour choisir, <b>Entrée</b> pour lancer, <b>Maj Entrée</b> pour le jeu sans son launcher, <b>F</b> pour les favoris</span><span class="gl-grow"></span><span class="gl-status" aria-live="polite"></span><span><b>Échap</b> pour fermer</span></div>
+      <div class="gl-keys"><div class="gl-hints"></div><span class="gl-grow"></span><span class="gl-status" aria-live="polite"></span>${T.keyHint("Escape", "Fermer")}</div>
     </div>
   </div>`;
   const $ = (selector) => root.querySelector(selector);
@@ -78,7 +78,20 @@ function mountLauncher(root, ctx) {
     else modes.innerHTML = LAUNCHER_MODES.map((mode) =>
       `<button type="button" data-mode="${mode.id}" aria-pressed="${state.mode === mode.id}">${T.icon(mode.icon, 15)}${mode.label}</button>`).join("");
     shell.dataset.mode = state.mode;
+    // Les flèches qui servent dans cet affichage, en touches de clavier.
+    const arrows = state.mode === "grid" ? "arrows" : state.mode === "carousel" ? "ArrowLeft ArrowRight" : "ArrowUp ArrowDown";
+    const hints = $(".gl-hints");
+    if (hints.dataset.arrows !== arrows) {
+      hints.dataset.arrows = arrows;
+      hints.innerHTML = [T.keyHint(arrows, "Choisir", { action: false }), T.keyHint("Enter", "Lancer"),
+        T.keyHint("Shift+Enter", "Sans le launcher"), T.keyHint("F", "Favori")].join("");
+    }
   }
+  // Un clic sur un rappel fait ce que fait la touche.
+  T.keyHints($(".gl-keys"), (combo) => {
+    const key = combo.split("+").pop();
+    root.dispatchEvent(new KeyboardEvent("keydown", { key: key === "F" ? "f" : key, shiftKey: combo.startsWith("Shift+"), bubbles: true }));
+  });
 
   let shownMode = null;
   function render() {

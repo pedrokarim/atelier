@@ -52,10 +52,19 @@
 .gl-close { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 20px; background: var(--gl-faint); color: var(--gl-ink); cursor: pointer; }
 .gl-root button:focus-visible { outline: 2px solid rgb(255 255 255 / 70%); outline-offset: 2px; }
 
-/* Bas : rappel des touches. */
-.gl-keys { display: flex; gap: 24px; align-items: baseline; min-width: 0; color: var(--gl-muted); font-size: 12.5px; }
-.gl-keys b { color: #fff; font-weight: 600; white-space: nowrap; }
-.gl-keys > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* Bas : rappel des touches, en touches de clavier sur l'image (T.keyHint). */
+.gl-keys {
+  --kc-face: linear-gradient(180deg, rgb(255 255 255 / 22%), rgb(255 255 255 / 11%));
+  --kc-face-down: rgb(255 255 255 / 30%);
+  --kc-edge: rgb(255 255 255 / 16%);
+  --kc-depth: rgb(0 0 0 / 38%);
+  --kc-drop: rgb(0 0 0 / 35%);
+  --kc-ink: #fff;
+  --kc-hover: #fff;
+  --kc-hover-bg: rgb(255 255 255 / 6%);
+  display: flex; gap: 22px; align-items: center; min-width: 0; color: rgb(255 255 255 / 72%); font-size: 13px;
+}
+.gl-hints { display: flex; gap: 22px; align-items: center; min-width: 0; overflow: hidden; }
 .gl-grow { flex: 1; }
 .gl-status { white-space: nowrap; }
 .gl-view { display: grid; min-height: 0; min-width: 0; }
@@ -82,6 +91,7 @@
 .gl-go { padding: 0 18px 0 6px; }
 .gl-go.plain { padding-left: 16px; }
 .gl-go-ic { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; }
+.gl-go-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .gl-dir { justify-content: center; width: 44px; }
 .gl-launch { display: inline-flex; gap: 10px; }
 
@@ -104,8 +114,12 @@
 .gl-row.sel .gl-fav { color: #a26c00; }
 /* La sélection : une goutte claire qui glisse d'une ligne à l'autre. */
 .gl-hl { position: absolute; left: 0; width: 360px; height: 56px; border-radius: 16px; pointer-events: none; transition: transform 460ms var(--gl-spring); }
-.gl-act { position: absolute; left: 366px; display: flex; gap: 10px; pointer-events: none; transition: transform 460ms var(--gl-spring); }
-.gl-act button { background: transparent; pointer-events: auto; opacity: 0; transform: translateX(-60px) scale(0.3); transition: transform 520ms var(--gl-spring), opacity 140ms ease; }
+/* Les deux boutons tiennent dans les 320 px laissés à droite de la liste,
+   fondu de la goutte compris : un nom de launcher trop long se coupe. Ils
+   sont assez proches pour que la goutte les relie sans cran. */
+.gl-act { position: absolute; left: 366px; display: flex; gap: 6px; pointer-events: none; transition: transform 460ms var(--gl-spring); }
+.gl-act .gl-go { max-width: 258px; }
+.gl-act button { flex: none; background: transparent; pointer-events: auto; opacity: 0; transform: translateX(-60px) scale(0.3); transition: transform 520ms var(--gl-spring), opacity 140ms ease; }
 .gl-act.out button { opacity: 1; transform: none; }
 .gl-act.out .gl-dir { transition-delay: 60ms; }
 /* Le détail commence après la colonne des boutons : ils ne passent jamais

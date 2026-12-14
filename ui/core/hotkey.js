@@ -176,3 +176,84 @@ function hotkeyField(block, { spec, status = {} }, { suspend, resume, onCleanup 
     },
   };
 }
+
+/* --- Rappels de raccourcis ---------------------------------------------
+   Une touche de clavier en relief, son symbole dessus. `keyCaps` prend
+   « Shift+Enter » (touches pressées ensemble), « ArrowUp ArrowDown »
+   (au choix, côte à côte) ou « arrows » (les quatre flèches en T inversé).
+   `keyHint` ajoute ce que fait la touche ; `keyHints` enfonce les touches
+   dessinées quand on presse les vraies, et rend chaque rappel cliquable. */
+
+const KEY_GLYPHS = {
+  ArrowUp: '<path d="M12 19V5M6 11l6-6 6 6"/>',
+  ArrowDown: '<path d="M12 5v14M6 13l6 6 6-6"/>',
+  ArrowLeft: '<path d="M19 12H5M11 6l-6 6 6 6"/>',
+  ArrowRight: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  Enter: '<path d="M19 5v6a3 3 0 0 1-3 3H6M10 10l-4 4 4 4"/>',
+  Shift: '<path d="M12 4 4 12h4.5v7h7v-7H20z"/>',
+};
+const KEY_NAMES = {
+  ArrowUp: "Flèche haut", ArrowDown: "Flèche bas", ArrowLeft: "Flèche gauche", ArrowRight: "Flèche droite",
+  Enter: "Entrée", Shift: "Maj", Escape: "Échap", Control: "Ctrl", Space: "Espace",
+};
+const KEY_TEXT = { Shift: "Maj", Escape: "Échap", Control: "Ctrl", Space: "Espace" };
+
+/* Le nom d'une touche tel que les rappels l'écrivent (« f » devient « F »). */
+function capKey(key) {
+  if (key === "Control") return "Ctrl";
+  return key.length === 1 ? key.toUpperCase() : key;
+}
+
+function keyCap(key) {
+  const glyph = KEY_GLYPHS[key] ? `<svg viewBox="0 0 24 24" aria-hidden="true">${KEY_GLYPHS[key]}</svg>` : "";
+  const text = key.startsWith("Arrow") || key === "Enter" ? "" : escape(KEY_TEXT[key] || key);
+  const wide = key === "Enter" || key === "Space" ? " wide" : "";
+  return `<kbd class="kc${wide}" data-key="${escape(key)}" title="${escape(KEY_NAMES[key] || key)}">${glyph}${text}</kbd>`;
+}
+
+function keyCaps(spec) {
+  if (spec === "arrows") {
+    return `<span class="kc-tee">${["ArrowUp", "ArrowLeft", "ArrowDown", "ArrowRight"].map(keyCap).join("")}</span>`;
+  }
+  return `<span class="kc-group">${spec.split(/[+ ]/).filter(Boolean).map(keyCap).join("")}</span>`;
+}
+
+/* `action: false` : un rappel qui ne se clique pas (les flèches). */
+function keyHint(combo, label, { action = true } = {}) {
+  const tag = action ? 'button type="button"' : 'span aria-hidden="true"';
+  return `<${tag} class="kc-hint" data-combo="${escape(combo)}">${keyCaps(combo)}<span>${escape(label)}</span></${action ? "button" : "span"}>`;
+}
+
+function keyHints(root, onPress) {
+  const release = () => root.querySelectorAll(".kc.down").forEach((cap) => cap.classList.remove("down"));
+  const pressed = (event) => {
+    const key = capKey(event.key);
+    const held = new Set([event.shiftKey && "Shift", event.ctrlKey && "Ctrl", event.altKey && "Alt", key].filter(Boolean));
+    root.querySelectorAll("[data-combo]").forEach((hint) => {
+      const combo = hint.dataset.combo;
+      if (combo === "arrows" || combo.includes(" ")) {
+        hint.querySelector(`.kc[data-key="${key}"]`)?.classList.add("down");
+        return;
+      }
+      const parts = combo.split("+");
+      // La combinaison entière, et rien de plus : Maj + Entrée n'enfonce
+      // pas le rappel d'Entrée seule.
+      if (parts.length === held.size && parts.every((part) => held.has(part))) {
+        hint.querySelectorAll(".kc").forEach((cap) => cap.classList.add("down"));
+      } else if (parts.length > 1 && parts.includes(key) && parts.every((part) => part === key || held.has(part) || !["Shift", "Ctrl", "Alt"].includes(part))) {
+        hint.querySelector(`.kc[data-key="${key}"]`)?.classList.add("down");
+      }
+    });
+  };
+  window.addEventListener("keydown", pressed, true);
+  window.addEventListener("keyup", release, true);
+  window.addEventListener("blur", release);
+  root.addEventListener("click", (event) => {
+    const hint = event.target.closest("button.kc-hint");
+    if (!hint || !root.contains(hint)) return;
+    const caps = hint.querySelectorAll(".kc");
+    caps.forEach((cap) => cap.classList.add("down"));
+    setTimeout(() => caps.forEach((cap) => cap.classList.remove("down")), 140);
+    onPress?.(hint.dataset.combo);
+  });
+}

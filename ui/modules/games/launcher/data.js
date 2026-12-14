@@ -91,7 +91,8 @@ function launchButtonsHtml(state, entry, { goo = false } = {}) {
   const via = usesLauncher(entry);
   const attrs = goo ? ' data-goo data-goo-fade="1"' : "";
   const icon = via ? launcherIconHtml(state, entry, "gl-go-ic") : "";
-  return `<button class="gl-go${icon ? "" : " plain"}" type="button"${attrs} data-launch="${esc(entry.id)}">${icon || T.icon("play", 14)}${via ? `Lancer via ${esc(entry.launcherName || "le launcher")}` : "Lancer"}</button>${hasLauncher(entry) && entry.direct ? `<button class="gl-dir" type="button"${attrs} data-direct="${esc(entry.id)}" title="Lancer le jeu sans le launcher (Maj + Entrée)" aria-label="Lancer le jeu sans le launcher">${T.icon("bolt", 18)}</button>` : ""}`;
+  const label = via ? `Lancer via ${entry.launcherName || "le launcher"}` : "Lancer";
+  return `<button class="gl-go${icon ? "" : " plain"}" type="button"${attrs} data-launch="${esc(entry.id)}" title="${esc(label)}">${icon || T.icon("play", 14)}<span class="gl-go-text">${esc(label)}</span></button>${hasLauncher(entry) && entry.direct ? `<button class="gl-dir" type="button"${attrs} data-direct="${esc(entry.id)}" title="Lancer le jeu sans le launcher (Maj + Entrée)" aria-label="Lancer le jeu sans le launcher">${T.icon("bolt", 18)}</button>` : ""}`;
 }
 
 const minutes = (seconds) => (seconds >= 60 ? T.duration(seconds) : `0${NB}min`);

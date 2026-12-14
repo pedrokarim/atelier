@@ -30,3 +30,32 @@
 @keyframes hk-pop { from { transform: translateY(6px) scale(0.85); opacity: 0; } }
 @keyframes hk-shake { 20%, 60% { transform: translateX(-4px); } 40%, 80% { transform: translateX(4px); } }
 @keyframes hk-blink { 50% { opacity: 0; } }
+
+/* Rappels de raccourcis (keyCaps, keyHint) : une touche en relief, son
+   symbole dessus. Sur une image (lanceur, bureau), le conteneur change
+   les variables --kc-*. */
+.kc-group { display: inline-flex; gap: 4px; align-items: center; }
+.kc {
+  display: inline-grid; grid-auto-flow: column; place-items: center; gap: 4px;
+  min-width: 26px; height: 26px; padding: 0 7px 2px; border-radius: 6px;
+  background: var(--kc-face, var(--surface)); color: var(--kc-ink, var(--text));
+  font: 600 11.5px/1 var(--font); white-space: nowrap;
+  box-shadow: inset 0 0 0 1px var(--kc-edge, var(--border-strong)), inset 0 -2px 0 var(--kc-depth, var(--border-strong)), 0 1px 2px var(--kc-drop, transparent);
+  transition: translate var(--dur-instant) var(--ease-out), box-shadow var(--dur-instant) var(--ease-out), background var(--dur-instant);
+}
+.kc svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.kc.wide { min-width: 42px; }
+.kc.down { translate: 0 2px; background: var(--kc-face-down, var(--surface-2)); box-shadow: inset 0 0 0 1px var(--kc-edge, var(--border-strong)), inset 0 0 0 var(--kc-depth, var(--border-strong)); }
+.kc-tee { display: inline-grid; grid-template-columns: repeat(3, 20px); grid-template-rows: repeat(2, 20px); gap: 2px; }
+.kc-tee .kc { min-width: 20px; height: 20px; padding: 0 0 2px; border-radius: 5px; }
+.kc-tee .kc svg { width: 11px; height: 11px; }
+.kc-tee .kc:nth-child(1) { grid-area: 1 / 2; }
+.kc-tee .kc:nth-child(2) { grid-area: 2 / 1; }
+.kc-tee .kc:nth-child(3) { grid-area: 2 / 2; }
+.kc-tee .kc:nth-child(4) { grid-area: 2 / 3; }
+.kc-tee .kc.down { translate: 0 1px; }
+.kc-hint { display: inline-flex; align-items: center; gap: 9px; padding: 4px 6px; margin: -4px -6px; border: 0; border-radius: var(--radius-sm); background: transparent; color: inherit; font: inherit; white-space: nowrap; }
+button.kc-hint { cursor: pointer; }
+button.kc-hint:hover { color: var(--kc-hover, var(--text)); background: var(--kc-hover-bg, var(--surface-2)); }
+button.kc-hint:focus-visible { outline: none; box-shadow: var(--ring); }
+@media (prefers-reduced-motion: reduce) { .kc.down, .kc-tee .kc.down { translate: none; } }

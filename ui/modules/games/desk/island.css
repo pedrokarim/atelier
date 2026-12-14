@@ -79,10 +79,9 @@
 /* Une jaquette composée est trop petite ici pour son nom : l'icône seule. */
 .isl-covers .gm-made span, .isl-covers .gm-cover-title { display: none; }
 .isl-covers .gm-made img { width: 60%; }
-.isl-link { --key-ink: var(--desk-text); display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--desk-text) 7%, transparent); font-size: 12.5px; }
-.isl-link > span { min-width: 0; }
+.isl-link { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--desk-text) 7%, transparent); font-size: 12.5px; }
+.isl-link > span { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
 .isl-link button { flex: none; padding: 4px 10px; border: 0; border-radius: 8px; background: var(--desk-text); color: var(--goo-fill); font-weight: 600; cursor: pointer; }
-.isl-keys .hk-key { font-size: 11px; }
 
 .isl-media { display: grid; gap: 8px; }
 .isl-media-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 32px; align-items: center; gap: 10px; }

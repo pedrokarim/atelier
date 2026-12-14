@@ -23,7 +23,7 @@ async function gamesPanel(box, ctx) {
   const shown = (favorites.length ? favorites : library.games.filter((entry) => entry.installed !== false)).slice(0, 4);
   box.innerHTML = `${panelTitle("gamepad", favorites.length ? "Jeux favoris" : "Jeux", `${favorites.length || shown.length} jeu${(favorites.length || shown.length) > 1 ? "x" : ""}`)}
     <div class="isl-covers">${shown.map((entry) => `<button type="button" data-launch="${esc(entry.id)}" title="${esc(entry.name)}">${coverHtml(entry)}</button>`).join("")}</div>
-    <div class="isl-link"><span>Toute la bibliothèque${settings.hotkey ? `, avec <span class="isl-keys">${T.keysHtml(settings.hotkey)}</span>` : ""}</span><button type="button" data-open-launcher>Ouvrir</button></div>`;
+    <div class="isl-link"><span>Toute la bibliothèque${settings.hotkey ? ` ${T.keyCaps(settings.hotkey)}` : ""}</span><button type="button" data-open-launcher>Ouvrir</button></div>`;
   hydrate(box);
 }
 
