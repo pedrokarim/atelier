@@ -6,6 +6,8 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.7.2] - 2026-12-14
+
 ### Ajouté
 
 - Trois nouvelles sources d'images pour les jeux, sans compte ni clé :
@@ -455,7 +457,8 @@ Première version.
   installation depuis le programme lui-même.
 - Intégration continue et publication automatique sur GitHub Actions.
 
-[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.7.1...HEAD
+[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.7.2...HEAD
+[0.7.2]: https://github.com/pedrokarim/atelier/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/pedrokarim/atelier/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/pedrokarim/atelier/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/pedrokarim/atelier/compare/v0.5.0...v0.6.0
