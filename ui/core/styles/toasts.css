@@ -41,12 +41,20 @@
   /* Réduit depuis le haut : un toast du dessous dépasse toujours de 14 px,
      quelle que soit la hauteur du toast de devant. */
   transform-origin: 50% 0;
-  transition: transform 400ms var(--ease-out), opacity 400ms var(--ease-out), height 400ms var(--ease-out);
+  /* Courbe de tiroir : le mouvement se voit sur toute sa durée, au lieu de
+     tenir dans les 100 premières millisecondes comme avec --ease-out. */
+  transition: transform 460ms var(--ease-drawer), opacity 360ms var(--ease-drawer), height 460ms var(--ease-drawer);
 }
 :root[data-theme="dark"] .toast { background: var(--surface-2); }
-.toast.entering { --y: 100% !important; opacity: 0 !important; }
-.toast.leaving-down { --y: 40% !important; opacity: 0 !important; }
-.toast.leaving-right { --x: 110% !important; opacity: 0 !important; }
+/* Entrée : le toast monte du bord, d'un peu plus que sa hauteur, et grandit. */
+.toast.entering { --y: calc(100% + 24px) !important; --s: 0.9 !important; opacity: 0 !important; }
+/* Sortie : elle accélère et finit en 260 ms, avant le retrait du nœud (320 ms). */
+.toast.leaving {
+  transition: transform 260ms var(--ease-in), opacity 220ms var(--ease-in), height 260ms var(--ease-in);
+}
+.toast.leaving-down { --y: 70% !important; --s: 0.88 !important; opacity: 0 !important; }
+/* Glissé : il garde son élan vers la droite. */
+.toast.leaving-right { --x: 115% !important; opacity: 0 !important; transition-timing-function: var(--ease-out); }
 .toast.swiping { transition: none; }
 .toast-content {
   display: flex;
@@ -56,6 +64,22 @@
   transition: opacity 300ms var(--ease-out);
 }
 .toasts:not(.expanded) .toast.behind .toast-content { opacity: 0; }
+/* Nouveau toast : le texte arrive juste après le cadre, l'icône en dernier,
+   avec un petit rebond ; une coche se trace. Un toast remplacé sur place
+   (même identifiant) refait seulement le fondu de son texte. */
+.toast.fresh .toast-text,
+.toast.updated .toast-text { animation: toast-text-in 380ms var(--ease-drawer) 70ms both; }
+.toast.fresh .toast-icon svg,
+.toast.fresh .toast-media { animation: toast-pop 520ms var(--ease-pop) 140ms both; }
+.toast.fresh.success .toast-icon svg :is(path, polyline, circle) {
+  stroke-dasharray: 1;
+  animation: toast-draw 420ms var(--ease-drawer) 260ms both;
+}
+.toast.fresh:is(.error, .warning) .toast-icon { animation: toast-nudge 420ms var(--ease-move) 560ms; }
+@keyframes toast-text-in { from { opacity: 0; transform: translateY(6px); filter: blur(3px); } }
+@keyframes toast-pop { from { opacity: 0; transform: scale(0.3) rotate(-25deg); } }
+@keyframes toast-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes toast-nudge { 25% { transform: translateX(-2px); } 50% { transform: translateX(2px); } 75% { transform: translateX(-1px); } }
 .toast-icon { display: inline-flex; flex: none; margin-top: 1px; color: var(--accent); }
 .toast.error .toast-icon { color: var(--critical); }
 .toast.success .toast-icon { color: var(--good); }
@@ -88,6 +112,11 @@
   cursor: pointer;
 }
 .toast-close:hover { background: color-mix(in srgb, var(--text) 8%, transparent); color: var(--text); }
+/* La croix tourne d'un quart au survol, et l'appui la serre. */
+.toast-close > svg:not(.toast-ring) { transition: transform var(--dur-fast) var(--ease-out); }
+.toast-close:hover > svg:not(.toast-ring) { transform: rotate(90deg); }
+.toast-close { transition: background var(--dur-instant), color var(--dur-instant), transform var(--dur-instant) var(--ease-out); }
+.toast-close:active { transform: scale(0.88); }
 .toast-close:focus-visible { outline: none; box-shadow: var(--ring); }
 .toast-ring { position: absolute; inset: 0; width: 28px; height: 28px; transform: rotate(-90deg); pointer-events: none; }
 .toast-ring circle {
@@ -100,3 +129,11 @@
 }
 .toasts.paused .toast-ring circle { animation-play-state: paused; }
 @keyframes toast-countdown { to { stroke-dashoffset: 100; } }
+/* Anneau rendu au survol de la pile (compte arrêté) : il s'éclaircit. */
+.toast-ring circle { transition: stroke var(--dur-fast); }
+.toasts.paused .toast-ring circle { stroke: color-mix(in srgb, var(--muted) 35%, transparent); }
+
+@media (prefers-reduced-motion: reduce) {
+  .toast, .toast-close, .toast-close > svg { transition: none; }
+  .toast.fresh *, .toast.updated *, .toast.fresh .toast-icon { animation: none !important; }
+}

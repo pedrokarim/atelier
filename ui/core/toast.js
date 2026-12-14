@@ -117,6 +117,7 @@ function dismissToast(item, direction = "down", reason = "close") {
   item.leaving = true;
   clearTimeout(item.timer);
   item.onDismiss?.(reason);
+  item.node.classList.remove("fresh", "updated");
   item.node.classList.add("leaving", `leaving-${direction}`);
   item.node.inert = true;
   layoutToasts();
@@ -165,7 +166,7 @@ function swipeToast(item) {
 /* Contenu d'un toast : icône ou image, titre, texte, note, boutons, croix. */
 function fillToast(item, text, kind, options) {
   const { node } = item;
-  node.className = `toast ${kind}`;
+  node.className = `toast ${kind}${item.leaving ? " leaving" : ""}`;
   node.setAttribute("role", kind === "error" || kind === "warning" ? "alert" : "status");
   node.style.setProperty("--duration", `${item.duration}ms`);
   const glyph = kind === "error" || kind === "warning" ? "alert" : kind === "success" ? "check" : "info";
@@ -190,6 +191,8 @@ function fillToast(item, text, kind, options) {
     title.title = options.title;
   }
   node.querySelector(".toast-body").textContent = text;
+  // La coche se trace (core/styles/toasts.css) : longueur de chaque trait ramenée à 1.
+  for (const shape of node.querySelectorAll(".toast-icon svg :is(path, polyline, circle)")) shape.setAttribute("pathLength", "1");
   if (options.note !== undefined) node.querySelector(".toast-note").textContent = options.note;
   const buttons = [
     ...(options.action ? [{ ...options.action, element: node.querySelector(".toast-action") }] : []),
@@ -224,6 +227,17 @@ function fillToast(item, text, kind, options) {
   item.observer.observe(content);
 }
 
+/* Pose une classe d'animation le temps qu'elle se joue : un nœud redessiné
+   plus tard (même identifiant) ne rejoue pas l'entrée. */
+function flagToast(node, name, ms) {
+  if (still()) return;
+  node.classList.remove(name);
+  void node.offsetWidth;
+  node.classList.add(name);
+  clearTimeout(node[`${name}Timer`]);
+  node[`${name}Timer`] = setTimeout(() => node.classList.remove(name), ms);
+}
+
 function toast(text, kind = "info", options = {}) {
   const host = toastContainer();
   const duration = options.duration ?? (kind === "error" ? 7000 : 4000);
@@ -237,6 +251,8 @@ function toast(text, kind = "info", options = {}) {
     existing.started = performance.now();
     existing.onDismiss = options.onDismiss;
     fillToast(existing, text, kind, options);
+    flagToast(existing.node, "updated", 520);
+    layoutToasts();
     if (duration && !toastsPaused) existing.timer = setTimeout(() => dismissToast(existing, "down", "timeout"), duration);
     return { dismiss: () => dismissToast(existing), node: existing.node };
   }
@@ -251,6 +267,7 @@ function toast(text, kind = "info", options = {}) {
 
   // Mesure de la hauteur naturelle, puis entrée par le bas.
   node.classList.add("entering");
+  if (!still()) flagToast(node, "fresh", 1100);
   host.appendChild(node);
   item.height = node.offsetHeight;
   toastList.push(item);
