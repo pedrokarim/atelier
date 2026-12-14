@@ -20,7 +20,7 @@ const LOOKS = [
     ],
   },
   {
-    id: "media", title: "Widget Média", desc: "Toutes les sources audio en cours.", widget: "desk.media",
+    id: "media", title: "Widget Média", desc: "Toutes les sources audio en cours.", widget: "games.media",
     opts: [
       ["bar", "Barre", "La première source en grand, les autres en pastilles."],
       ["stack", "Pile", "Des cartes empilées qui s’écartent au survol."],
@@ -29,7 +29,7 @@ const LOOKS = [
     extra: { field: "mediaOrder", label: "Ordre des sources", options: [["arrival", "Par ordre d’arrivée"], ["latest", "La dernière qui joue"]] },
   },
   {
-    id: "island", title: "Île", desc: "Les raccourcis : jeux, son, réseau, capture, alimentation.", widget: "desk.island",
+    id: "island", title: "Île", desc: "Les raccourcis : jeux, son, réseau, capture, alimentation.", widget: "games.island",
     opts: [
       ["rail", "Rail", "Collé au bord ; les panneaux coulent du rail."],
       ["top", "Île du haut", "Une pastille qui s’ouvre au survol."],

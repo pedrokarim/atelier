@@ -1,0 +1,127 @@
+/* Île du bureau (desk/island.js, desk/panels.js), d'après bureau.html. Elle
+   occupe toute sa fenêtre ; le rail et la bulle se collent au bord choisi. */
+.isl-root > .isl { position: absolute; inset: 0; left: 0; bottom: 0; max-width: none; pointer-events: none; }
+.isl > .goo-content { position: absolute; inset: 0; }
+.isl .goo-shapes { filter: url(#atelier-goo) drop-shadow(0 14px 30px rgb(0 0 0 / 38%)); }
+.isl [data-hit] { pointer-events: auto; }
+.isl button { font: inherit; }
+
+/* Bouton rond commun : rail, satellites, bulle. */
+.isl-btn, .isl-sat, .isl-bub-sat, .isl-bub-main { display: grid; place-items: center; border: 0; background: transparent; color: var(--desk-text); cursor: pointer; }
+.isl-btn { width: 40px; height: 40px; border-radius: 20px; transition: background 160ms ease, color 160ms ease, transform 200ms var(--spring); }
+.isl-btn:hover { background: var(--desk-faint); }
+.isl-btn:active { transform: scale(0.92); }
+.isl-btn[aria-pressed="true"] { background: var(--desk-text); color: var(--goo-fill); }
+.isl-sep { height: 1px; margin: 4px 8px; background: color-mix(in srgb, var(--desk-text) 12%, transparent); }
+
+/* Panneau : il naît en goutte contre son bouton, puis s'ouvre en ressort. */
+.isl-panel { position: absolute; width: 300px; padding: 16px; border-radius: 22px; overflow: hidden auto; scrollbar-width: none; transform: scale(0.12, 0.2); opacity: 0; visibility: hidden; transition: transform var(--t-spring) var(--spring), opacity 160ms ease, visibility 0s linear 550ms, top 380ms var(--ease-out); }
+.isl-panel.open { transform: none; opacity: 1; visibility: visible; transition: transform var(--t-spring) var(--spring), opacity 120ms ease, visibility 0s, top 380ms var(--ease-out); }
+.isl-panel .isl-p-in { opacity: 0; transform: translateX(var(--from, 8px)); transition: opacity 160ms ease, transform 300ms var(--ease-out); }
+.isl-panel.open .isl-p-in { opacity: 1; transform: none; transition-delay: 140ms; }
+
+/* Rail. */
+.isl-bar { position: absolute; top: 50%; right: 16px; width: 56px; padding: 8px; border-radius: 28px; display: flex; flex-direction: column; gap: 4px; transform: translateY(-50%); }
+.isl-rail .isl-panel { right: 82px; transform-origin: right center; }
+.isl-bridge { position: absolute; right: 60px; width: 30px; height: 26px; border-radius: 13px; transform: scaleX(0); transform-origin: right center; transition: transform 420ms var(--spring), top 380ms var(--ease-out); }
+.isl-bridge.open { transform: none; }
+.isl-rail[data-side="left"] .isl-bar { right: auto; left: 16px; }
+.isl-rail[data-side="left"] .isl-panel { right: auto; left: 82px; transform-origin: left center; --from: -8px; }
+.isl-rail[data-side="left"] .isl-bridge { right: auto; left: 60px; transform-origin: left center; }
+
+/* Île du haut : la pastille s'ouvre au survol, les raccourcis s'en détachent. */
+.isl-pill { position: absolute; top: 12px; left: 50%; width: 360px; height: 44px; margin-left: -180px; border-radius: 22px; overflow: hidden; transition: width var(--t-spring) var(--spring), height var(--t-spring) var(--spring), margin-left var(--t-spring) var(--spring), border-radius var(--t-spring) var(--spring); }
+/* Hauteur fixe une fois ouverte : les raccourcis ne bougent pas sous la souris
+   d'un panneau à l'autre ; un contenu plus long défile. */
+.isl-top.open .isl-pill { width: 520px; height: 250px; margin-left: -260px; border-radius: 28px; }
+.isl-pill-closed { display: flex; align-items: center; gap: 12px; height: 44px; padding: 0 16px; transition: opacity 160ms ease; }
+.isl-clock { flex: none; font-weight: 650; font-size: 15px; font-variant-numeric: tabular-nums; }
+.isl-now { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; color: var(--desk-muted); font-size: 12.5px; }
+.isl-now img { flex: none; width: 18px; height: 18px; border-radius: 5px; }
+.isl-now span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.isl-pill-open { position: absolute; inset: 0; padding: 16px; opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity 160ms ease, transform 300ms var(--ease-out); }
+.isl-pill-open .isl-p-in { max-height: 100%; overflow: hidden auto; scrollbar-width: none; }
+.isl-top.open .isl-pill-closed { opacity: 0; pointer-events: none; }
+.isl-top.open .isl-pill-open { opacity: 1; transform: none; pointer-events: auto; transition-delay: 160ms; }
+.isl-sats { position: absolute; top: 12px; left: 50%; display: flex; gap: 10px; transform: translateX(-50%); }
+.isl-sat { width: 44px; height: 44px; border-radius: 22px; transform: translateY(0) scale(0.4); opacity: 0; visibility: hidden; transition: transform var(--t-spring) var(--spring), opacity 140ms ease, visibility 0s linear 400ms, background 160ms ease, color 160ms ease; }
+.isl-top.open .isl-sat { transform: translateY(260px) scale(1); opacity: 1; visibility: visible; transition: transform var(--t-spring) var(--spring), opacity 140ms ease, visibility 0s, background 160ms ease, color 160ms ease; }
+.isl-sat[aria-pressed="true"] { background: var(--desk-text); color: var(--goo-fill); }
+
+/* Bulle : un bouton rond, les raccourcis jaillissent en arc. */
+.isl-bub-main { position: absolute; top: calc(50% - 30px); right: 24px; width: 60px; height: 60px; border-radius: 30px; transition: transform 200ms var(--spring); }
+.isl-bub-main:active { transform: scale(0.94); }
+/* Seul le signe tourne : le bouton tourné grossirait sa goutte. */
+.isl-bub-main svg { transition: transform 420ms var(--spring); }
+.isl-bubble.open .isl-bub-main svg { transform: rotate(45deg); }
+.isl-bub-sat { position: absolute; top: calc(50% - 22px); right: 32px; width: 44px; height: 44px; border-radius: 22px; visibility: hidden; transform: translate(0, 0) scale(0.5); transition: transform var(--t-spring) var(--spring), visibility 0s linear 450ms; }
+.isl-bubble.open .isl-bub-sat { transition: transform var(--t-spring) var(--spring), visibility 0s; }
+.isl-bub-sat:hover { color: var(--accent); }
+.isl-bub-label { position: absolute; top: calc(50% + 40px); right: 16px; width: 200px; text-align: right; font-size: 12.5px; color: #fff; text-shadow: 0 1px 6px rgb(0 0 0 / 70%); opacity: 0; transition: opacity 200ms ease; pointer-events: none; }
+.isl-bub-label.on { opacity: 1; }
+.isl-bubble .isl-panel { right: 96px; transform-origin: right center; }
+.isl-bubble[data-side="left"] .isl-bub-main { right: auto; left: 24px; }
+.isl-bubble[data-side="left"] .isl-bub-sat { right: auto; left: 32px; }
+.isl-bubble[data-side="left"] .isl-bub-label { right: auto; left: 16px; text-align: left; }
+.isl-bubble[data-side="left"] .isl-panel { right: auto; left: 96px; transform-origin: left center; --from: -8px; }
+
+/* Contenu des panneaux. */
+.isl-p-title { display: flex; align-items: center; gap: 8px; min-width: 0; margin-bottom: 12px; font-weight: 650; }
+.isl-p-title svg { flex: none; }
+.isl-p-title span { flex: none; }
+.isl-p-title small { margin-left: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--desk-muted); font-weight: 400; font-size: 12px; }
+.isl-empty, .isl-hint { margin: 0; color: var(--desk-muted); font-size: 12.5px; }
+.isl-hint { margin-top: 10px; }
+.isl-covers { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+.isl-covers button { padding: 0; border: 0; background: none; border-radius: 10px; cursor: pointer; transition: transform 200ms var(--spring); }
+.isl-covers button:hover { transform: translateY(-2px); }
+.isl-covers .gm-cover { border-radius: 10px; }
+/* Une jaquette composée est trop petite ici pour son nom : l'icône seule. */
+.isl-covers .gm-made span, .isl-covers .gm-cover-title { display: none; }
+.isl-covers .gm-made img { width: 60%; }
+.isl-link { --key-ink: var(--desk-text); display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--desk-text) 7%, transparent); font-size: 12.5px; }
+.isl-link > span { min-width: 0; }
+.isl-link button { flex: none; padding: 4px 10px; border: 0; border-radius: 8px; background: var(--desk-text); color: var(--goo-fill); font-weight: 600; cursor: pointer; }
+.isl-keys .hk-key { font-size: 11px; }
+
+.isl-media { display: grid; gap: 8px; }
+.isl-media-row { display: grid; grid-template-columns: 40px minmax(0, 1fr) 32px; align-items: center; gap: 10px; }
+.isl-art { width: 40px; height: 40px; border-radius: 10px; object-fit: cover; }
+.isl-noart { display: grid; place-items: center; background: var(--desk-faint); color: var(--desk-muted); }
+.isl-media-text { min-width: 0; font-size: 12.5px; }
+.isl-media-text b, .isl-media-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.isl-media-text b { font-weight: 600; }
+.isl-media-text small { color: var(--desk-muted); font-size: 11.5px; }
+.isl-media-row button { display: grid; place-items: center; width: 32px; height: 32px; border: 0; border-radius: 16px; background: var(--desk-faint); color: var(--desk-text); cursor: pointer; transition: transform 200ms var(--spring); }
+.isl-media-row button:active { transform: scale(0.9); }
+
+.isl-vol { display: grid; grid-template-columns: 22px minmax(0, 1fr) 40px; align-items: center; gap: 10px; min-height: 44px; }
+.isl-vol img { width: 22px; height: 22px; border-radius: 6px; object-fit: cover; }
+.isl-vol-main { min-width: 0; display: grid; gap: 4px; }
+.isl-vol-main small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--desk-muted); font-size: 11.5px; }
+.isl-vol output { text-align: right; color: var(--desk-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.isl-range { -webkit-appearance: none; appearance: none; width: 100%; height: 6px; margin: 0; border-radius: 3px; background: linear-gradient(to right, var(--desk-text) var(--v), color-mix(in srgb, var(--desk-text) 15%, transparent) var(--v)); cursor: pointer; }
+.isl-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%; background: var(--desk-text); box-shadow: 0 0 0 3px var(--goo-fill); transition: transform 200ms var(--spring); }
+.isl-range:active::-webkit-slider-thumb { transform: scale(1.15); }
+
+.isl-net { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.isl-net div { min-width: 0; padding: 10px; border-radius: 12px; background: color-mix(in srgb, var(--desk-text) 6%, transparent); }
+.isl-net b { display: block; font-size: 16px; line-height: 22px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-variant-numeric: tabular-nums; }
+.isl-net span { display: block; font-size: 11.5px; line-height: 15px; color: var(--desk-muted); }
+.isl-spark { display: block; width: 100%; height: 48px; margin-top: 10px; color: var(--desk-text); }
+
+.isl-time-big { font-size: 30px; line-height: 36px; font-weight: 650; letter-spacing: -0.02em; }
+.isl-time-rows { display: grid; gap: 8px; margin-top: 12px; }
+.isl-time-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; align-items: center; gap: 4px 8px; font-size: 12.5px; }
+.isl-time-row .app-icon { width: 22px; height: 22px; border-radius: 6px; }
+.isl-time-row span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.isl-time-row b { font-weight: 600; font-variant-numeric: tabular-nums; }
+.isl-time-row small { grid-column: 2 / 4; height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--desk-text) 10%, transparent); overflow: hidden; }
+.isl-time-row small i { display: block; height: 100%; border-radius: 2px; background: var(--desk-text); transition: width 600ms var(--ease-out); }
+
+.isl-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.isl-actions button { display: flex; flex-direction: column; align-items: center; gap: 6px; min-width: 0; padding: 12px 6px; border: 0; border-radius: 14px; background: color-mix(in srgb, var(--desk-text) 7%, transparent); color: var(--desk-text); font-size: 12px; text-align: center; cursor: pointer; transition: background 160ms ease, transform 200ms var(--spring); }
+.isl-actions button:hover { background: color-mix(in srgb, var(--desk-text) 13%, transparent); }
+.isl-actions button:active { transform: scale(0.95); }
+.isl-actions button.armed { background: #d63a3a; color: #fff; animation: isl-armed 400ms var(--spring); }
+@keyframes isl-armed { 40% { transform: scale(1.05); } }

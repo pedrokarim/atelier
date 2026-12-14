@@ -16,14 +16,17 @@
 //! bibliothèque, marqué hors ligne.
 
 mod art;
+mod audio;
 mod config;
 mod detect;
 mod engines;
 mod launch;
 mod library;
+mod media;
 mod previews;
 mod shortcuts;
 mod stores;
+mod system;
 
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -419,6 +422,31 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
 
         "shortcuts" => Ok(shortcuts::status(shared)),
         "launcher.icons" => Ok(json!(launcher_icons(shared))),
+        "media" => Ok(json!(media::sources()?)),
+        "audio" => Ok(json!(audio::mixer()?)),
+        "audio.set" => {
+            let value = params
+                .get("value")
+                .and_then(Value::as_f64)
+                .ok_or_else(|| anyhow!("volume manquant"))?;
+            audio::set_volume(&string_param(&params, "key")?, value as f32)?;
+            Ok(Value::Null)
+        }
+        "capture" => {
+            system::capture(&string_param(&params, "mode")?)?;
+            Ok(Value::Null)
+        }
+        "power" => {
+            system::power(&string_param(&params, "action")?)?;
+            Ok(Value::Null)
+        }
+        "media.control" => {
+            media::control(
+                &string_param(&params, "id")?,
+                &string_param(&params, "action")?,
+            )?;
+            Ok(Value::Null)
+        }
         "look.preview" => Ok(json!(previews::data_url(&string_param(&params, "id")?))),
         "hotkey.suspend" => {
             shortcuts::suspend(shared, true);
@@ -751,6 +779,9 @@ impl Module for Games {
             "modules/games/launcher/overlay.js",
             "modules/games/desk/views.js",
             "modules/games/desk/widget.js",
+            "modules/games/desk/media.js",
+            "modules/games/desk/panels.js",
+            "modules/games/desk/island.js",
             "modules/games/settings/sources.js",
             "modules/games/settings/looks.js",
             "modules/games/settings/page.js",
@@ -763,6 +794,8 @@ impl Module for Games {
             "modules/games/style.css",
             "modules/games/launcher/style.css",
             "modules/games/desk/style.css",
+            "modules/games/desk/media.css",
+            "modules/games/desk/island.css",
         )
     }
 

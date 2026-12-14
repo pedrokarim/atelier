@@ -1,0 +1,65 @@
+/* Widget Média du bureau (desk/media.js), d'après bureau.html. Il tient
+   dans le coin bas droit de sa fenêtre. */
+.gd-media-root > * { left: auto; right: 24px; }
+.gd-m-cover { display: block; width: 100%; height: 100%; object-fit: cover; }
+.gd-m-noart { display: grid; place-items: center; background: var(--surface-3); color: var(--desk-muted); }
+.gd-m-noart img { width: 44%; height: auto; border-radius: 22%; }
+.gd-m-state { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 12px; color: var(--desk-muted); }
+.gd-m-state b { color: var(--desk-text); font-weight: 600; }
+.gd-m-state > span:not(.gd-m-live) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-m-live { flex: none; padding: 1px 6px; border-radius: 6px; background: #d63a3a; color: #fff; font-weight: 700; font-size: 10.5px; }
+.gd-m-order { margin-left: auto; flex: none; font-size: 11px; }
+.gd-m-title { margin-top: 4px; font-weight: 650; font-size: 15px; line-height: 20px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-m-artist { min-height: 17px; color: var(--desk-muted); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gd-m-bottom { display: flex; align-items: center; gap: 12px; margin-top: auto; padding-top: 8px; }
+.gd-m-progress { flex: 1; min-width: 0; }
+.gd-m-bar { height: 4px; border-radius: 2px; background: color-mix(in srgb, var(--desk-text) 14%, transparent); overflow: hidden; }
+.gd-m-bar i { display: block; height: 100%; border-radius: 2px; background: var(--desk-text); transition: width 900ms linear; }
+.gd-m-times { display: flex; justify-content: space-between; margin-top: 4px; font-size: 11px; color: var(--desk-muted); font-variant-numeric: tabular-nums; }
+.gd-m-ctrl { display: flex; align-items: center; gap: 2px; flex: none; }
+.gd-m-ctrl button { display: grid; place-items: center; width: 34px; height: 34px; border: 0; border-radius: 17px; background: transparent; color: var(--desk-text); cursor: pointer; transition: background 160ms ease, transform 200ms var(--spring); }
+.gd-m-ctrl button:hover { background: var(--desk-faint); }
+.gd-m-ctrl button:active { transform: scale(0.9); }
+.gd-m-ctrl button.play { width: 40px; height: 40px; border-radius: 20px; background: var(--desk-text); color: var(--goo-fill); }
+.gd-m-ctrl svg { width: 16px; height: 16px; }
+.gd-m-empty { display: flex; align-items: center; gap: 8px; padding: 12px 16px; color: var(--desk-muted); font-size: 12.5px; }
+
+/* Barre : la carte, et les autres sources en pastilles qui fusionnent avec elle. */
+.gd-m-main { position: relative; width: 460px; padding: 14px; border-radius: 24px; display: grid; grid-template-columns: 104px minmax(0, 1fr); gap: 16px; }
+.gd-m-barview .goo-shapes { filter: url(#atelier-goo) drop-shadow(0 14px 30px rgb(0 0 0 / 38%)); }
+.gd-m-art { position: relative; width: 104px; height: 104px; border-radius: 16px; overflow: hidden; background: var(--surface-3); }
+.gd-m-app { position: absolute; left: 6px; bottom: 6px; width: 24px; height: 24px; border-radius: 7px; box-shadow: 0 2px 8px rgb(0 0 0 / 40%); }
+.gd-m-info { min-width: 0; display: flex; flex-direction: column; }
+.gd-m-others { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; margin-top: 8px; }
+.gd-m-chip { display: flex; align-items: center; gap: 8px; height: 40px; max-width: 380px; padding: 0 14px 0 6px; border: 0; border-radius: 20px; color: var(--desk-text); font: inherit; cursor: pointer; transition: transform 380ms var(--spring); }
+.gd-m-chip:hover { transform: translateX(-6px); }
+.gd-m-chip img { width: 28px; height: 28px; border-radius: 50%; object-fit: cover; }
+.gd-m-chip span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12.5px; }
+.gd-m-chip small { flex: none; color: var(--desk-muted); font-size: 11.5px; white-space: nowrap; }
+
+/* Pile : la carte en cours devant, les autres derrière ; elles s'écartent au survol. */
+.gd-m-stack { width: 400px; transition: height var(--t-spring) var(--spring); }
+.gd-m-card { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px; display: grid; grid-template-columns: 72px minmax(0, 1fr); gap: 14px; transform-origin: center top; transition: transform var(--t-spring) var(--spring), opacity 300ms ease; cursor: pointer; }
+.gd-m-card .gd-m-art { width: 72px; height: 72px; border-radius: 14px; }
+.gd-m-card .gd-m-title { font-size: 14px; }
+.gd-m-card > * { transition: opacity 200ms ease; }
+.gd-m-stack:not(.fanned) .gd-m-card:not([data-depth="0"]) > * { opacity: 0; }
+
+/* Disque : la pochette en rond, la progression en anneau, les autres sources en satellites. */
+.gd-m-discview .goo-shapes { filter: url(#atelier-goo) drop-shadow(0 14px 30px rgb(0 0 0 / 38%)); }
+.gd-m-disc { position: relative; width: 240px; padding: 20px 16px 16px; border-radius: 28px; display: flex; flex-direction: column; align-items: center; text-align: center; }
+.gd-m-disc .gd-m-state { justify-content: center; margin-top: 10px; max-width: 100%; }
+.gd-m-disc .gd-m-title { width: 100%; margin-top: 4px; font-size: 14px; }
+.gd-m-disc .gd-m-artist { width: 100%; }
+.gd-m-disc .gd-m-ctrl { margin-top: 10px; }
+.gd-m-disc-art { position: relative; width: 132px; height: 132px; color: var(--desk-text); }
+.gd-m-disc-art .gd-m-round { position: absolute; inset: 10px; width: 112px; height: 112px; border-radius: 50%; object-fit: cover; overflow: hidden; }
+.gd-m-disc-art svg { position: absolute; inset: 0; transform: rotate(-90deg); }
+.gd-m-disc-art circle[data-ring] { transition: stroke-dashoffset 900ms linear; }
+.gd-m-disc-art .playing .gd-m-round { animation: gd-spin 18s linear infinite; }
+@keyframes gd-spin { to { transform: rotate(360deg); } }
+.gd-m-sats { position: absolute; top: -6px; left: -6px; display: flex; flex-direction: column; gap: 8px; }
+.gd-m-sat { width: 40px; height: 40px; padding: 4px; border: 0; border-radius: 20px; cursor: pointer; transition: transform 300ms var(--spring); }
+.gd-m-sat:hover { transform: scale(1.08); }
+.gd-m-sat img { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; display: block; }
+.gd-m-sat svg { margin: 8px; }

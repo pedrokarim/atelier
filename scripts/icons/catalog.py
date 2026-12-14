@@ -18,6 +18,7 @@ CONCEPTS = [
     "pause", "play", "eyeOff", "eye", "info", "alert", "ban", "send", "monitor", "arrowUp", "arrowDown",
     "arrowRight", "minus", "gauge", "cpu", "memory", "move", "keyboard", "refresh", "languages",
     "clipboard", "hardDrive", "palette", "sidebar", "sparkles", "gamepad", "star", "bolt", "image", "link",
+    "music", "previous", "next", "wifi", "scissors", "crop", "moon",
 ]
 
 # id du jeu dans Atelier → paquet Iconify et présentation.
@@ -85,6 +86,13 @@ NAMES = {
     "clipboard": (["clipboard-text", "clipboard"], "clipboard", "clipboard-text", "clipboard"),
     "hardDrive": (["ssd-square", "server-square"], "hard-drive", "hard-drive", ["hard-drive", "database"]),
     "package": ("box", "package", "package", "package"),
+    "music": (["music-note", "music-note-2"], "music", "music-note", ["music-note-01", "music-note-03"]),
+    "previous": ("skip-previous", "skip-back", "skip-back", ["previous", "backward-01"]),
+    "next": ("skip-next", "skip-forward", "skip-forward", ["next", "forward-01"]),
+    "wifi": (["wi-fi-router-minimalistic", "wi-fi-router"], "wifi", "wifi-high", ["wifi-01", "wifi-02"]),
+    "scissors": ("scissors", "scissors", "scissors", ["scissor-01", "scissor"]),
+    "crop": (["crop-minimalistic", "crop"], "crop", "crop", ["crop", "image-crop"]),
+    "moon": ("moon", "moon", "moon", ["moon-02", "moon"]),
     "palette": (["pallete-2", "palette"], "palette", "palette", ["paint-board", "colors"]),
     "sidebar": ("sidebar-minimalistic", "panel-left", "sidebar-simple", "sidebar-left"),
     "sparkles": (["magic-stick-3", "stars-minimalistic"], "sparkles", "sparkle", ["sparkles", "ai-magic"]),
