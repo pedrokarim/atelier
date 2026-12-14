@@ -132,12 +132,16 @@ pub fn fetch(
     art
 }
 
+/// La source d'une fiche qui n'avait que l'icône de son programme.
+const ICON_SOURCE: &str = "Icône du programme";
+
 fn fill(slot: &mut Option<String>, source: &mut String, label: &str, file: Option<String>) {
     if slot.is_none()
         && let Some(file) = file
     {
         *slot = Some(file);
-        if source.is_empty() {
+        // Une vraie image trouvée ensuite nomme sa source à la place de l'icône.
+        if source.is_empty() || source == ICON_SOURCE {
             *source = label.to_string();
         }
     }
@@ -240,23 +244,65 @@ fn hoyoplay(games: &Value, biz: &str, name: &str, art: &mut Art) {
 
 // --- Magasin Steam --------------------------------------------------------
 
-/// Un jeu vendu sur Steam sous ce nom exact (casse et ponctuation ignorées).
+/// Un jeu vendu sur Steam sous ce nom (voir `same_game`). Un nom collé
+/// (« SevenDeadlySins Origin ») est cherché avec ses mots séparés : la
+/// recherche de Steam ne le trouve pas autrement.
 fn steam_search(name: &str) -> Option<u32> {
-    let url = format!(
-        "https://store.steampowered.com/api/storesearch/?term={}&l=french&cc=FR",
-        encode(name)
-    );
-    let json = download_json(&url).ok()?;
-    let wanted = simple(name);
-    json["items"]
-        .as_array()?
-        .iter()
-        .find_map(|item| {
-            (simple(item["name"].as_str()?) == wanted)
-                .then(|| item["id"].as_u64())
-                .flatten()
-        })
-        .and_then(|id| u32::try_from(id).ok())
+    let spaced = split_words(name);
+    let mut terms = vec![name.to_string()];
+    if spaced != name {
+        terms.push(spaced);
+    }
+    terms.iter().find_map(|term| {
+        let url = format!(
+            "https://store.steampowered.com/api/storesearch/?term={}&l=french&cc=FR",
+            encode(term)
+        );
+        let json = download_json(&url).ok()?;
+        json["items"]
+            .as_array()?
+            .iter()
+            .enumerate()
+            .find_map(|(rank, item)| {
+                same_game(item["name"].as_str()?, name, rank == 0)
+                    .then(|| item["id"].as_u64())
+                    .flatten()
+            })
+            .and_then(|id| u32::try_from(id).ok())
+    })
+}
+
+/// Le nom du magasin désigne-t-il ce jeu ? Casse et ponctuation ignorées,
+/// « The » en tête aussi. Le premier résultat peut porter un sous-titre
+/// (« NTE: Neverness to Everness » pour « NTE » comme pour « Neverness to
+/// Everness ») ; plus bas dans la liste, ce serait un contenu additionnel.
+fn same_game(store: &str, wanted: &str, first: bool) -> bool {
+    let wanted = simple(wanted);
+    let bare = |text: &str| {
+        let text = simple(text);
+        text.strip_prefix("the").map(str::to_string).unwrap_or(text)
+    };
+    if simple(store) == wanted || bare(store) == bare(&wanted) {
+        return true;
+    }
+    first
+        && store
+            .split_once(':')
+            .is_some_and(|(head, tail)| bare(head) == bare(&wanted) || bare(tail) == bare(&wanted))
+}
+
+/// « SevenDeadlySins Origin » → « Seven Deadly Sins Origin ».
+fn split_words(name: &str) -> String {
+    let mut out = String::new();
+    let mut previous: Option<char> = None;
+    for c in name.chars() {
+        if previous.is_some_and(|p| p.is_lowercase()) && c.is_uppercase() {
+            out.push(' ');
+        }
+        out.push(c);
+        previous = Some(c);
+    }
+    out
 }
 
 fn steam_store(app: u32, name: &str, art: &mut Art) {
@@ -395,12 +441,7 @@ fn icon(program: &str, name: &str, art: &mut Art) {
         .and_then(|dir| crate::paths::write_atomic(&dir.join(&file), &bytes))
         .is_ok()
     {
-        fill(
-            &mut art.icon,
-            &mut art.source,
-            "Icône du programme",
-            Some(file),
-        );
+        fill(&mut art.icon, &mut art.source, ICON_SOURCE, Some(file));
     }
 }
 
@@ -492,6 +533,35 @@ pub fn data_url(file: &str) -> Result<String> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn store_names_match_local_names() {
+        assert!(same_game("NTE: Neverness to Everness", "NTE", true));
+        assert!(same_game(
+            "NTE: Neverness to Everness",
+            "Neverness to Everness",
+            true
+        ));
+        assert!(same_game(
+            "The Seven Deadly Sins: Origin",
+            "SevenDeadlySins Origin",
+            false
+        ));
+        assert!(same_game("Wuthering Waves", "wuthering waves", false));
+        // Plus bas que le premier résultat, un sous-titre est un contenu additionnel.
+        assert!(!same_game(
+            "NTE: Neverness to Everness - Soundtrack",
+            "NTE",
+            false
+        ));
+        assert!(!same_game("Minecraft Dungeons II", "Minecraft", true));
+        assert!(!same_game("Stardiver", "STARDIVE", true));
+        assert_eq!(
+            split_words("SevenDeadlySins Origin"),
+            "Seven Deadly Sins Origin"
+        );
+        assert_eq!(split_words("NTE"), "NTE");
+    }
 
     #[test]
     fn images_are_recognized_by_their_bytes() {

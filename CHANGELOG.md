@@ -6,6 +6,19 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Corrigé
+
+- Dans la fiche d'un jeu, le menu d'une image (jaquette, bannière, logo,
+  icône) et la fenêtre « Retirer de la bibliothèque » s'ouvraient
+  derrière la fiche, invisibles. Les menus et les fenêtres passent
+  maintenant devant les fiches, et un menu reste dans la fiche qui l'a
+  ouvert.
+- La recherche d'images sur le magasin Steam ne trouvait un jeu que sous
+  son nom exact. Elle reconnaît maintenant un nom collé (« SevenDeadlySins
+  Origin »), un « The » en tête et le sous-titre du premier résultat
+  (« NTE » pour « NTE: Neverness to Everness »). La source affichée
+  devient celle de l'image trouvée, et non plus « Icône du programme ».
+
 ## [0.7.0] - 2026-12-14
 
 Pas encore essayé en conditions réelles, seulement sur les données de
