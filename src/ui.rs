@@ -240,18 +240,6 @@ mod tests {
     /// Taille au plus d'un fichier de `ui/` (hors `vendor/`), en lignes.
     const MAX_LINES: usize = 400;
 
-    /// Fichiers encore trop longs, avec leur taille au moment où la règle a
-    /// été posée : ils ne grossissent plus, et chacun quitte la liste une
-    /// fois coupé.
-    // shortcut: fichiers tolérés au-delà de 400 lignes, retirer chaque ligne quand son fichier est coupé
-    const TOLERATED: &[(&str, usize)] = &[
-        ("modules/system/pages/processes.js", 859),
-        ("modules/games/library.js", 726),
-        ("modules/assistant/conversation.js", 639),
-        ("modules/storage/views/projects.js", 486),
-        ("modules/storage/views/folders.js", 466),
-    ];
-
     fn ui_root() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("ui")
     }
@@ -293,21 +281,8 @@ mod tests {
                 continue;
             }
             let lines = std::fs::read_to_string(&path).unwrap().lines().count();
-            let limit = TOLERATED
-                .iter()
-                .find(|(file, _)| *file == name)
-                .map_or(MAX_LINES, |(_, size)| *size);
-            if lines > limit {
-                errors.push(format!("{name} : {lines} lignes, {limit} au plus"));
-            }
-        }
-        for (file, _) in TOLERATED {
-            let path = ui_root().join(file);
-            if path.exists() && std::fs::read_to_string(&path).unwrap().lines().count() <= MAX_LINES
-            {
-                errors.push(format!(
-                    "{file} tient en {MAX_LINES} lignes : le retirer de TOLERATED"
-                ));
+            if lines > MAX_LINES {
+                errors.push(format!("{name} : {lines} lignes, {MAX_LINES} au plus"));
             }
         }
         assert!(errors.is_empty(), "\n{}", errors.join("\n"));

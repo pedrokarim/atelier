@@ -792,6 +792,7 @@ impl Module for Games {
             "modules/games/format.js",
             "modules/games/drawer-extras.js",
             "modules/games/library.js",
+            "modules/games/drawer.js",
             "modules/games/launcher/data.js",
             "modules/games/launcher/views.js",
             "modules/games/launcher/overlay.js",

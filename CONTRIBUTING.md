@@ -100,9 +100,8 @@ déclarée dans `ui/core/icons.js`.
 
 `cargo test` le vérifie : le test `ui_files_stay_short` échoue sur un fichier
 trop long, et `module_folders_are_fully_embedded` sur un fichier de module
-absent de `script()` ou `style()`. Les fichiers encore trop longs sont listés
-dans `TOLERATED` (`src/ui.rs`) à leur taille actuelle : ils ne grossissent
-plus, et chacun quitte la liste une fois coupé.
+absent de `script()` ou `style()`. Aucune exception : un fichier qui dépasse se
+coupe en fichiers qui portent chacun une partie de la page.
 
 ## Ajouter un module ou un widget
 

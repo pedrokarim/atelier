@@ -101,9 +101,8 @@ in the interface: icons come from the Lucide library, declared in `ui/core/icons
 
 `cargo test` checks this: `ui_files_stay_short` fails on a file that is too
 long, and `module_folders_are_fully_embedded` on a module file missing from
-`script()` or `style()`. Files still too long are listed in `TOLERATED`
-(`src/ui.rs`) at their current size: they cannot grow, and each one leaves
-the list once split.
+`script()` or `style()`. There are no exceptions: a file that grows past the
+limit is split into files that each hold one part of the page.
 
 ## Adding a module or a widget
 

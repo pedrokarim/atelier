@@ -812,6 +812,7 @@ impl Module for Assistant {
             "modules/assistant/activity.js",
             "modules/assistant/markdown.js",
             "modules/assistant/conversation.js",
+            "modules/assistant/thread.js",
             "modules/assistant/pages/chat.js",
             "modules/assistant/pages/settings.js",
             "modules/assistant/panel.js",
