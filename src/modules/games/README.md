@@ -49,7 +49,12 @@ Ctrl + Alt + G (raccourci modifiable dans Réglages) floute l'écran où se
 trouve la souris et y pose la bibliothèque, en Liste, Grille ou Carrousel.
 Tout se fait au clavier : les flèches pour choisir, Entrée pour lancer par le
 launcher, Maj + Entrée pour le jeu seul, F pour les favoris, Échap pour
-fermer.
+fermer. Le bas de l'écran rappelle ces touches, dessinées en touches de
+clavier ; un clic sur un rappel fait la même chose que la touche.
+
+<p align="center">
+  <img src="../../../docs/images/lanceur.jpg" alt="Lanceur en grille : les jaquettes des jeux sur la bannière floutée du jeu choisi, les touches rappelées en bas" width="860" />
+</p>
 
 ## Widgets du bureau
 
@@ -67,6 +72,16 @@ cliquables, les clics passent au bureau.
   ouvre des panneaux : jeux, média, volume de chaque application, réseau,
   temps d'écran du jour, capture d'écran et alimentation. Les boutons
   d'alimentation demandent un second clic.
+
+<p align="center">
+  <img src="../../../docs/images/bureau-jeux.png" alt="L'Île en Rail, panneau du volume ouvert, le widget Jeux en Étagère et le widget Média en Barre" width="860" />
+</p>
+
+La page Jeux › Réglages montre chaque forme en aperçu avant de la choisir.
+
+<p align="center">
+  <img src="../../../docs/images/jeux-reglages.png" alt="Page Réglages du module Jeux : les formes du lanceur et des widgets, avec leurs aperçus" width="860" />
+</p>
 
 ## Temps d'écran
 

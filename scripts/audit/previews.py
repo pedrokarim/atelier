@@ -7,9 +7,13 @@ programme. Les widgets du bureau sont capturés dans leur fenêtre (fond
 transparent), puis posés sur le fond bleu nuit des captures du README.
 
 Usage, depuis la racine du dépôt, après `cargo build --release` (des noms
-d’aperçus en argument pour ne refaire que ceux-là) :
+d’aperçus en argument pour ne refaire que ceux-là) :
 
     .venv\\Scripts\\python scripts\\audit\\previews.py
+
+Avec `--docs`, les images du README de Jeux s'écrivent aussi dans
+`docs/images` : le lanceur en grille (`lanceur.jpg`) et trois widgets du
+bureau posés ensemble (`bureau-jeux.png`).
 """
 
 from __future__ import annotations
@@ -29,6 +33,10 @@ import scenarios  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = ROOT / "assets" / "previews"
+DOCS = ROOT / "docs" / "images"
+# Les formes que montre bureau-jeux.png, et l'image du lanceur.
+DOCS_DESK = ["island-rail", "shelf-shelf", "media-bar"]
+DOCS_LAUNCHER = "overlay-grid"
 PORT = 9641
 SIZE = (480, 300)
 
@@ -88,6 +96,28 @@ def cover(shot: Image.Image) -> Image.Image:
     return canvas
 
 
+def trim(piece: Image.Image) -> Image.Image:
+    box = piece.getchannel("A").point(lambda alpha: 255 if alpha > 8 else 0).getbbox()
+    return piece.crop(box) if box else piece
+
+
+def compose_desk(pieces: dict[str, Image.Image], scale: float) -> Image.Image:
+    """L'Île à gauche, l'étagère des jeux et la barre Média à côté, l'une
+    sous l'autre, sur le fond des captures du README."""
+    margin, gap = int(56 * scale), int(40 * scale)
+    island, shelf, media = (trim(pieces[name]) for name in DOCS_DESK)
+    column = max(shelf.width, media.width)
+    width = margin * 2 + island.width + gap + column
+    height = margin * 2 + max(island.height, shelf.height + gap + media.height)
+    canvas = background((width, height))
+    canvas.alpha_composite(island, (margin, (height - island.height) // 2))
+    left = margin + island.width + gap
+    top = (height - (shelf.height + gap + media.height)) // 2
+    canvas.alpha_composite(shelf, (left, top))
+    canvas.alpha_composite(media, (left, top + shelf.height + gap))
+    return canvas.convert("RGB")
+
+
 def page_of(browser, kind: str) -> Page | None:
     for page in browser.contexts[0].pages:
         if audit.kind_of(page) == kind:
@@ -117,6 +147,9 @@ def main() -> int:
     scenarios.prepare_showcase(run_dir / "data")
     OUT.mkdir(parents=True, exist_ok=True)
 
+    docs = "--docs" in sys.argv
+    names = [arg for arg in sys.argv[1:] if not arg.startswith("--")]
+    docs_pieces: dict[str, Image.Image] = {}
     process = audit.launch(run_dir, PORT)
     try:
         with sync_playwright() as playwright:
@@ -126,7 +159,7 @@ def main() -> int:
             for look, widget, forms in LOOKS:
                 for form in forms:
                     name = f"{look}-{form}"
-                    if len(sys.argv) > 1 and name not in sys.argv[1:]:
+                    if names and name not in names:
                         continue
                     shell.evaluate("""async ([look, form, widget]) => {
                         const s = await Atelier.request('games', 'settings');
@@ -148,6 +181,7 @@ def main() -> int:
                         time.sleep(1.6)
                         piece = Image.open(io.BytesIO(page.screenshot(omit_background=True))).convert("RGBA")
                         image = frame(piece)
+                        docs_pieces[name] = piece
                     else:
                         page = wait_for(browser, "overlay")
                         time.sleep(1.2)
@@ -164,10 +198,19 @@ def main() -> int:
                             print(f"{name} : capture noire, nouvel essai")
                             time.sleep(1.5)
                         image = cover(shot)
+                        if docs and name == DOCS_LAUNCHER:
+                            # Une capture plein écran pèse plusieurs Mo en PNG.
+                            full = shot.convert("RGB")
+                            full = full.resize((1600, round(full.height * 1600 / full.width)), Image.LANCZOS)
+                            full.save(DOCS / "lanceur.jpg", quality=86, optimize=True, progressive=True)
+                            print("lanceur.jpg")
                         page.keyboard.press("Escape")
                         time.sleep(0.6)
                     image.save(OUT / f"{name}.jpg", quality=84, optimize=True, progressive=True)
                     print(f"{name}.jpg")
+            if docs and all(name in docs_pieces for name in DOCS_DESK):
+                compose_desk(docs_pieces, shell.evaluate("devicePixelRatio")).save(DOCS / "bureau-jeux.png", optimize=True)
+                print("bureau-jeux.png")
     finally:
         audit.stop(process)
     return 0

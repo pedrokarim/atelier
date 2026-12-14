@@ -65,6 +65,14 @@ démarre pas : aucun suivi, aucune page, aucun widget. Ses données et ses
 widgets restent en place pour son retour. Le choix s'applique au redémarrage
 suivant, que la page propose.
 
+## Lanceur de jeux
+
+Ctrl + Alt + G ouvre la bibliothèque du module Jeux en plein écran, par-dessus
+le jeu ou l'application devant. Le raccourci se change dans Jeux › Réglages,
+avec la forme du lanceur (Liste, Grille ou Carrousel) et celle des trois
+widgets du bureau (Jeux, Média, Île). Le détail est dans le
+[README du module](../src/modules/games/README.md).
+
 ## Ce qui sort de l'ordinateur
 
 Aucune mesure, aucun historique n'est envoyé. Seuls sortent :
@@ -72,7 +80,8 @@ Aucune mesure, aucun historique n'est envoyé. Seuls sortent :
 - la vérification des mises à jour, une lecture de la page des versions sur GitHub, qui se coupe dans les Réglages ;
 - à la demande, le texte confié à la synthèse vocale, et sa traduction ;
 - le ping du module Performances, quand on lui donne un serveur à viser (par défaut, il vise la box et reste sur le réseau local) ;
-- la recherche des jaquettes du module Jeux sur le magasin Steam, par le nom du jeu, quand ni le cache de Steam ni HoYoPlay n'en ont une ;
+- les images des jeux du module Jeux : la liste des jeux de HoYoPlay et ses images, lue sur le serveur de HoYoverse, puis la recherche sur le magasin Steam, par le nom du jeu, quand ni le cache de Steam ni HoYoPlay n'en ont une ;
+- la recherche sur SteamGridDB, par le nom du jeu, seulement si une clé personnelle a été collée dans Jeux › Réglages ;
 - les messages à l'assistant, s'il est activé : la conversation et ce dont il a besoin pour répondre (noms d'applications, durées, processus) partent au service choisi, Claude ou Codex. Désactivé, il n'envoie rien.
 
 ## Mises à jour
@@ -126,6 +135,12 @@ remplacer `atelier.exe` par celui de la nouvelle archive.
   modules\assistant\
     config.json                  service choisi, mascotte, clés d'API chiffrées par Windows
     conversation.json            la conversation en cours
+  modules\games\
+    config.json                  apparence, raccourci du lanceur, sources, clé SteamGridDB
+    detected.json                la dernière recherche de jeux
+    library.json                 fiches modifiées à la main, fiches retirées
+    played.json                  dernier lancement de chaque jeu
+    art.json, images\            jaquettes, bannières, logos et icônes
 ```
 
 **Mode portable** : si un dossier `data` existe à côté de l'exécutable, tout y

@@ -66,6 +66,14 @@ start: no tracking, no pages, no widgets. Its data and widgets stay in place
 for when it comes back. The choice applies at the next restart, which the
 page offers.
 
+## Game launcher
+
+Ctrl + Alt + G opens the Games module library full screen, over the game or
+app in front. The hotkey is changed in *Jeux › Réglages* (Games › Settings),
+along with the launcher form (List, Grid or Carousel) and the form of the
+three desktop widgets (Games, Media, Island). Details are in the
+[module README](../src/modules/games/README.en.md).
+
 ## What leaves the computer
 
 No measurement and no history is ever sent. What does go out:
@@ -75,8 +83,11 @@ No measurement and no history is ever sent. What does go out:
 - on request, the text given to text to speech, and its translation;
 - the Performance module's ping, when you give it a server to target (by
   default it targets the router and stays on the local network);
-- the Games module's cover art search on the Steam store, by game name, when
+- the Games module's game art: HoYoPlay's game list and its images, read from
+  HoYoverse's server, then a search on the Steam store, by game name, when
   neither Steam's cache nor HoYoPlay has one;
+- a SteamGridDB search, by game name, only if a personal key was pasted in
+  Games › Settings;
 - messages to the assistant, if it is turned on: the conversation and what it
   needs to answer (app names, durations, processes) go to the chosen service,
   Claude or Codex. Turned off, it sends nothing.
@@ -132,6 +143,12 @@ the one from the new archive.
   modules\assistant\
     config.json                  chosen service, mascot, API keys encrypted by Windows
     conversation.json            the current conversation
+  modules\games\
+    config.json                  appearance, launcher hotkey, sources, SteamGridDB key
+    detected.json                the latest game search
+    library.json                 hand-edited entries, removed entries
+    played.json                  last launch of each game
+    art.json, images\            covers, banners, logos and icons
 ```
 
 **Portable mode**: if a `data` folder exists next to the executable,

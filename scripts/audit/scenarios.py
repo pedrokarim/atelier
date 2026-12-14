@@ -22,6 +22,9 @@ from __future__ import annotations
 import base64
 import json
 import random
+import shutil
+import urllib.parse
+import urllib.request
 from datetime import date, datetime, timedelta
 from pathlib import Path
 
@@ -647,6 +650,9 @@ def prepare_showcase(data_dir: Path) -> None:
     for key, url in icons.items():
         name = "showcase-" + key.replace(" ", "-").replace(".exe", ".png")
         (images / name).write_bytes(base64.b64decode(url.split(",", 1)[1]))
+    # Les jaquettes, bannières et logos officiels, téléchargés par _showcase_games.
+    for file in ART_CACHE.glob("showcase-art-*"):
+        shutil.copy2(file, images / file.name)
 
     rng = random.Random(12)
     today = date.today()
@@ -761,6 +767,66 @@ def _games(scenario: str) -> dict:
     return {"games": games, "sources": sources, "time": time, "played": played}
 
 
+# Les images officielles des jeux de la vitrine, cherchées comme Atelier le
+# fait (magasin Steam, HoYoPlay) et gardées hors du dépôt, dans audit-report.
+SHOWCASE_STEAM = {"Wuthering Waves": 3513350, "Arknights: Endfield": 4732690, "Counter-Strike 2": 730}
+SHOWCASE_HOYOPLAY = {"Genshin Impact": "hk4e_global"}
+STEAM_ASSETS = "https://shared.akamai.steamstatic.com/store_item_assets/"
+ART_CACHE = Path(__file__).resolve().parents[2] / "audit-report" / "showcase-art"
+
+
+def _fetch(url: str) -> bytes | None:
+    try:
+        request = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            return response.read()
+    except OSError:
+        return None
+
+
+def _cached(url: str, file: str) -> str | None:
+    """Télécharge une fois, puis relit le cache. Rend le nom du fichier."""
+    ART_CACHE.mkdir(parents=True, exist_ok=True)
+    path = ART_CACHE / file
+    if not path.is_file():
+        data = _fetch(url)
+        if not data:
+            return None
+        path.write_bytes(data)
+    return file
+
+
+def _steam_art(name: str, app: int) -> dict:
+    query = json.dumps({"ids": [{"appid": app}], "context": {"language": "french", "country_code": "FR"},
+                        "data_request": {"include_assets": True}})
+    raw = _fetch("https://api.steampowered.com/IStoreBrowseService/GetItems/v1?input_json=" + urllib.parse.quote(query))
+    assets = json.loads(raw)["response"]["store_items"][0].get("assets", {}) if raw else {}
+    pattern = assets.get("asset_url_format", "")
+    slug = "showcase-art-" + str(app)
+    art = {"source": "Magasin Steam"}
+    for slot, keys, ext in [("cover", ["library_capsule_2x", "library_capsule"], "jpg"),
+                            ("hero", ["library_hero_2x", "library_hero"], "jpg")]:
+        file = next((assets[key] for key in keys if assets.get(key)), None)
+        if file and (saved := _cached(STEAM_ASSETS + pattern.replace("${FILENAME}", file), f"{slug}-{slot}.{ext}")):
+            art[slot] = saved
+    if saved := _cached(f"{STEAM_ASSETS}steam/apps/{app}/logo.png", f"{slug}-logo.png"):
+        art["logo"] = saved
+    return art
+
+
+def _hoyoplay_art(biz: str) -> dict:
+    raw = _fetch("https://sg-hyp-api.hoyoverse.com/hyp/hyp-connect/api/getGames?launcher_id=VYTpXlbWo8&language=fr-fr")
+    games = json.loads(raw)["data"]["games"] if raw else []
+    display = next((game["display"] for game in games if game["biz"] == biz), {})
+    art = {"source": "HoYoPlay"}
+    for slot, key in [("hero", "background"), ("logo", "logo"), ("icon", "icon")]:
+        url = display.get(key, {}).get("url")
+        ext = url.rsplit(".", 1)[-1].lower() if url else "png"
+        if url and (saved := _cached(url, f"showcase-art-{biz}-{slot}.{ext}")):
+            art[slot] = saved
+    return art
+
+
 def _showcase_games() -> dict:
     """La bibliothèque de la vitrine : des jeux connus, des chemins plausibles."""
     library = _games("demo")
@@ -801,6 +867,9 @@ def _showcase_games() -> dict:
         if icon:
             # Le fichier est écrit dans le dossier des images par `prepare_showcase`.
             game["art"] = {"icon": "showcase-" + icon.replace(" ", "-").replace(".exe", ".png")}
+        official = (_steam_art(game["name"], SHOWCASE_STEAM[game["name"]]) if game["name"] in SHOWCASE_STEAM
+                    else _hoyoplay_art(SHOWCASE_HOYOPLAY[game["name"]]) if game["name"] in SHOWCASE_HOYOPLAY else {})
+        game.setdefault("art", {}).update(official)
     library["media"], library["audio"] = _showcase_media(icons)
     return library
 

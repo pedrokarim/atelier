@@ -47,7 +47,13 @@ starts the game without opening Atelier.
 Ctrl + Alt + G (configurable in Settings) blurs the screen under the mouse
 and shows the library on it, as List, Grid or Carousel. Everything works
 from the keyboard: arrows to pick, Enter to start through the launcher,
-Shift + Enter for the game alone, F for favorites, Esc to close.
+Shift + Enter for the game alone, F for favorites, Esc to close. The bottom
+of the screen shows these keys drawn as keyboard keys; clicking a hint does
+the same as pressing the key.
+
+<p align="center">
+  <img src="../../../docs/images/lanceur.jpg" alt="Launcher in grid view: game covers over the blurred banner of the selected game, the keys shown at the bottom" width="860" />
+</p>
 
 ## Desktop widgets
 
@@ -63,6 +69,16 @@ clickable areas, clicks go through to the desktop.
 - Island: a bar docked to the screen edge (Rail, Top or Bubble) that opens
   panels: games, media, per-app volume, network, today's screen time, screen
   capture and power. The power buttons need a second click.
+
+<p align="center">
+  <img src="../../../docs/images/bureau-jeux.png" alt="The Island as a Rail with the volume panel open, the Games widget as a Shelf and the Media widget as a Bar" width="860" />
+</p>
+
+The Games › Settings page previews each form before you pick it.
+
+<p align="center">
+  <img src="../../../docs/images/jeux-reglages.png" alt="Games module Settings page: the launcher and widget forms with their previews" width="860" />
+</p>
 
 ## Screen time
 

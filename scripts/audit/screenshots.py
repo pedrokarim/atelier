@@ -56,6 +56,7 @@ PAGES = [
     ("stockage", "storage/overview", HEIGHT, "sombre"),
     ("lecture", "speech/read", HEIGHT, "sombre"),
     ("jeux", "games/library", HEIGHT, "sombre"),
+    ("jeux-reglages", "games/settings", HEIGHT, "sombre"),
 ]
 
 # Les widgets épinglés que montre l'image du bureau.
