@@ -88,3 +88,17 @@ cargo build --release
 La journée inventée finit à 23 h 25 : lancée plus tôt, la capture de la page
 Journée montre la ligne « maintenant » au milieu des sessions. Les autres
 pages ne dépendent pas de l'heure.
+
+## Aperçus de Jeux › Réglages
+
+Les images de `assets/previews`, une par forme du lanceur et des widgets du
+bureau, sortent de `previews.py`, sur la même vitrine. Les widgets sont
+capturés dans leur fenêtre, détourés, puis posés sur le fond bleu nuit des
+captures du README. Le programme les garde (`src/modules/games/previews.rs`) :
+il faut recompiler après les avoir refaites.
+
+```sh
+cargo build --release
+.venv\Scripts\python scripts\audit\previews.py
+.venv\Scripts\python scripts\audit\previews.py media-bar island-rail
+```

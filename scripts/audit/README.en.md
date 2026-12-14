@@ -86,3 +86,17 @@ cargo build --release
 The made-up day ends at 11:25 pm: run earlier, the Day page capture shows the
 "now" line in the middle of the sessions. The other pages do not depend on
 the time of day.
+
+## Games › Settings previews
+
+The images in `assets/previews`, one per form of the launcher and the desktop
+widgets, come from `previews.py`, on the same showcase. Widgets are captured in
+their own window, cut out, then placed on the dark blue background of the README
+screenshots. The program embeds them (`src/modules/games/previews.rs`): rebuild
+after redoing them.
+
+```sh
+cargo build --release
+.venv\Scripts\python scripts\audit\previews.py
+.venv\Scripts\python scripts\audit\previews.py media-bar island-rail
+```

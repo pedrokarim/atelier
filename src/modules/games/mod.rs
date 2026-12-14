@@ -97,6 +97,9 @@ struct Demo {
     sources: Vec<Value>,
     time: Value,
     played: BTreeMap<String, i64>,
+    /// Lecture en cours et mélangeur fictifs, pour les widgets du bureau.
+    media: Option<Value>,
+    audio: Option<Value>,
 }
 
 fn load_demo() -> Option<Demo> {
@@ -422,6 +425,21 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
 
         "shortcuts" => Ok(shortcuts::status(shared)),
         "launcher.icons" => Ok(json!(launcher_icons(shared))),
+        // En démonstration, les widgets du bureau lisent des données fictives
+        // et leurs boutons (son, capture, alimentation) n'agissent pas.
+        "media" | "audio" | "audio.set" | "capture" | "power" | "media.control"
+            if shared.demo.is_some() =>
+        {
+            let demo = shared.demo.as_ref().unwrap();
+            Ok(match method {
+                "media" => demo.media.clone().unwrap_or_else(|| json!([])),
+                "audio" => demo
+                    .audio
+                    .clone()
+                    .ok_or_else(|| anyhow!("pas de son en démonstration"))?,
+                _ => Value::Null,
+            })
+        }
         "media" => Ok(json!(media::sources()?)),
         "audio" => Ok(json!(audio::mixer()?)),
         "audio.set" => {

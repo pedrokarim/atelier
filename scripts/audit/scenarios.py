@@ -19,6 +19,7 @@ le module Performances lit `modules/performance/demo.json` sans rien mesurer.
 
 from __future__ import annotations
 
+import base64
 import json
 import random
 from datetime import date, datetime, timedelta
@@ -639,6 +640,13 @@ def prepare_showcase(data_dir: Path) -> None:
         folder = data_dir / "modules" / name
         folder.mkdir(parents=True, exist_ok=True)
         (folder / "demo.json").write_text(json.dumps(data), encoding="utf-8")
+    # Les icônes des jeux de la vitrine, lues comme des images téléchargées.
+    images = data_dir / "modules" / "games" / "images"
+    images.mkdir(parents=True, exist_ok=True)
+    icons = json.loads((Path(__file__).parent / "showcase-icons.json").read_text(encoding="utf-8"))
+    for key, url in icons.items():
+        name = "showcase-" + key.replace(" ", "-").replace(".exe", ".png")
+        (images / name).write_bytes(base64.b64decode(url.split(",", 1)[1]))
 
     rng = random.Random(12)
     today = date.today()
@@ -786,7 +794,42 @@ def _showcase_games() -> dict:
     }
     for source in library["sources"]:
         source["how"], source["found"] = how[source["id"]]
+    icons = json.loads((Path(__file__).parent / "showcase-icons.json").read_text(encoding="utf-8"))
+    for game in library["games"]:
+        icon = {"Genshin Impact": "genshinimpact.exe", "Wuthering Waves": "launcher_main.exe",
+                "Arknights: Endfield": "endfield.exe", "Counter-Strike 2": "steam.exe", "Obsidian": "obsidian.exe"}.get(game["name"])
+        if icon:
+            # Le fichier est écrit dans le dossier des images par `prepare_showcase`.
+            game["art"] = {"icon": "showcase-" + icon.replace(" ", "-").replace(".exe", ".png")}
+    library["media"], library["audio"] = _showcase_media(icons)
     return library
+
+
+def _showcase_art(top: str, bottom: str) -> str:
+    """Une pochette inventée : un dégradé, rien de reconnaissable."""
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x2="1" y2="1">'
+           f'<stop offset="0" stop-color="{top}"/><stop offset="1" stop-color="{bottom}"/></linearGradient></defs>'
+           f'<rect width="120" height="120" fill="url(#g)"/><circle cx="84" cy="36" r="22" fill="#fff" fill-opacity=".18"/></svg>')
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
+def _showcase_media(icons: dict) -> tuple[list, dict]:
+    """Ce que les widgets Média et Île montrent dans la vitrine : deux
+    lectures et le mélangeur de volume."""
+    now_ms = int(datetime.now().timestamp() * 1000)
+    media = [
+        {"id": "vlc", "app": "VLC media player", "icon": icons["vlc.exe"], "title": "Nuit sur la côte", "artist": "Orchestre de démonstration",
+         "art": _showcase_art("#f08a3c", "#7a2f8f"), "playing": True, "position": 74, "duration": 241,
+         "arrived": now_ms - 1_260_000, "started": now_ms - 74_000},
+        {"id": "brave", "app": "Brave Browser", "icon": icons["brave.exe"], "title": "Partie classée en direct", "artist": "Chaîne de démonstration",
+         "art": _showcase_art("#2f6fdf", "#20c4a8"), "playing": True, "position": 0, "duration": 0,
+         "arrived": now_ms - 3_900_000, "started": now_ms - 3_900_000},
+    ]
+    apps = [("Brave Browser", "brave.exe", 0.8, True), ("Discord", "discord.exe", 0.55, True), ("VLC media player", "vlc.exe", 1.0, True)]
+    audio = {"device": "Haut-parleurs", "master": 0.62, "muted": False,
+             "apps": [{"key": _showcase_key(name), "name": name, "icon": icons[icon], "volume": volume, "active": active}
+                      for name, icon, volume, active in apps]}
+    return media, audio
 
 
 def prepare(scenario: str, data_dir: Path) -> None:
