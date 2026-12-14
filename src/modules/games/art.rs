@@ -6,7 +6,15 @@
 //! 1. le cache local de Steam (`appcache\librarycache`), sans réseau ;
 //! 2. le launcher lui-même : HoYoPlay publie le fond, le logo et l'icône ;
 //! 3. le magasin Steam, pour tout jeu qui y est vendu, même installé ailleurs ;
-//! 4. l'icône du programme, dont la page tire une jaquette composée.
+//! 4. le Microsoft Store, pour les jeux Xbox ;
+//! 5. l'Epic Games Store ;
+//! 6. le site officiel des jeux connus (`art_stores`) ;
+//! 7. SteamGridDB, avec la clé de l'utilisateur ;
+//! 8. l'icône du programme, dont la page tire une jaquette composée.
+//!
+//! Une image verrouillée (choisie à la main, ou verrouillée dans la fiche)
+//! ne bouge plus. Les autres sont cherchées à nouveau au bout de
+//! `MAX_AGE_SECS`, ou sur demande ; sans réponse, l'ancienne reste.
 //!
 //! Les images sont copiées dans `images\` du dossier du module : rien n'est
 //! retéléchargé. La page les demande une à une par `art.image`.
@@ -20,8 +28,9 @@ use base64::Engine as _;
 use base64::engine::general_purpose::STANDARD;
 use serde_json::Value;
 
+use super::art_stores;
 use super::config::Settings;
-use super::library::{Art, Entry, slug};
+use super::library::{Art, Entry, Overrides, SLOTS, slug};
 
 /// Taille maximale d'une image téléchargée.
 const IMAGE_LIMIT: usize = 12 * 1024 * 1024;
@@ -33,6 +42,9 @@ pub const ART_SOURCES: &[(&str, &str)] = &[
     ("steam-cache", "Cache local du launcher"),
     ("launcher", "Le launcher lui-même"),
     ("steam-store", "Magasin Steam"),
+    ("microsoft-store", "Microsoft Store"),
+    ("epic", "Epic Games Store"),
+    ("official", "Site officiel du jeu"),
     ("steamgriddb", "SteamGridDB"),
     ("icon", "Jaquette composée"),
 ];
@@ -85,20 +97,119 @@ pub fn incomplete(art: Option<&Art>) -> bool {
     art.is_none_or(|art| art.cover.is_none() && art.hero.is_none())
 }
 
-/// Cherche les images d'une fiche. Les emplacements déjà remplis restent.
+/// Âge au-delà duquel les images non verrouillées sont cherchées à nouveau :
+/// les éditeurs changent leurs visuels à chaque grande mise à jour.
+pub const MAX_AGE_SECS: u64 = 7 * 24 * 3600;
+
+pub fn now_secs() -> u64 {
+    u64::try_from(chrono::Utc::now().timestamp()).unwrap_or(0)
+}
+
+/// Images jamais cherchées, ou cherchées il y a plus de `MAX_AGE_SECS`.
+pub fn expired(art: Option<&Art>, now: u64) -> bool {
+    art.is_none_or(|art| now.saturating_sub(art.fetched) > MAX_AGE_SECS)
+}
+
+/// Ancien format : une image choisie à la main vivait aussi dans
+/// `library.json`, et la fiche entière portait la source « Choisie à la
+/// main ». Ces images passent dans l'index, chacune verrouillée. Rend vrai
+/// s'il y a quelque chose à enregistrer.
+pub fn migrate(overrides: &mut Overrides, index: &mut ArtIndex) -> bool {
+    let mut changed = false;
+    for (id, entry) in &mut overrides.entries {
+        if entry.art == Art::default() {
+            continue;
+        }
+        let target = index.entry(id.clone()).or_default();
+        for slot in SLOTS {
+            if let Some(file) = entry.art.slot(slot).cloned() {
+                if let Some(place) = target.slot_mut(slot) {
+                    *place = Some(file);
+                }
+                target.set_locked(slot, true);
+                target.sources.insert(slot.into(), CHOSEN.into());
+            }
+        }
+        if target.source.is_empty() {
+            target.source = CHOSEN.into();
+        }
+        entry.art = Art::default();
+        changed = true;
+    }
+    for art in index.values_mut() {
+        if art.source == CHOSEN && art.locked.is_empty() {
+            for slot in SLOTS {
+                if art.slot(slot).is_some() {
+                    art.set_locked(slot, true);
+                    art.sources
+                        .entry(slot.into())
+                        .or_insert_with(|| CHOSEN.into());
+                }
+            }
+            changed = true;
+        }
+    }
+    changed
+}
+
+/// Cherche les images d'une fiche. Les images verrouillées restent ; les
+/// autres prennent ce que donnent les sources aujourd'hui, et gardent
+/// l'ancienne quand aucune ne répond (réseau coupé, magasin en panne).
 pub fn fetch(
     entry: &Entry,
     known: Option<&Art>,
     settings: &Settings,
     hoyo: &mut Option<Value>,
 ) -> Art {
-    let mut art = known.cloned().unwrap_or_default();
+    let old = known.cloned().unwrap_or_default();
+    let mut art = Art {
+        focus: old.focus.clone(),
+        locked: old.locked.clone(),
+        ..Art::default()
+    };
+    for slot in SLOTS.into_iter().filter(|slot| old.is_locked(slot)) {
+        keep(&mut art, &old, slot);
+    }
     let name = slug(&entry.id);
+    search(entry, &name, settings, hoyo, &mut art);
+    for slot in SLOTS {
+        if art.slot(slot).is_none() {
+            keep(&mut art, &old, slot);
+        }
+    }
+    art.source = SLOTS
+        .iter()
+        .find_map(|slot| art.sources.get(*slot))
+        .cloned()
+        .unwrap_or(old.source);
+    art.fetched = now_secs();
+    art
+}
 
+/// Reprend l'image d'un emplacement et sa source.
+fn keep(art: &mut Art, old: &Art, slot: &str) {
+    let Some(file) = old.slot(slot).cloned() else {
+        return;
+    };
+    if let Some(place) = art.slot_mut(slot) {
+        *place = Some(file);
+    }
+    if let Some(source) = old
+        .sources
+        .get(slot)
+        .or(Some(&old.source))
+        .filter(|s| !s.is_empty())
+    {
+        art.sources.insert(slot.into(), source.clone());
+    }
+}
+
+fn search(entry: &Entry, name: &str, settings: &Settings, hoyo: &mut Option<Value>, art: &mut Art) {
+    let missing = |art: &Art| art.cover.is_none() || art.hero.is_none();
     if settings.art_on("steam-cache")
         && let Some(app) = entry.steam_app
     {
-        steam_cache(app, &name, &mut art);
+        steam_cache(app, name, art);
     }
     if settings.art_on("launcher")
         && let Some(biz) = &entry.hoyo_biz
@@ -107,43 +218,60 @@ pub fn fetch(
             *hoyo = download_json(HOYOPLAY_GAMES).ok();
         }
         if let Some(games) = hoyo {
-            hoyoplay(games, biz, &name, &mut art);
+            hoyoplay(games, biz, name, art);
         }
     }
-    if settings.art_on("steam-store") && (art.cover.is_none() || art.hero.is_none()) {
-        let app = entry.steam_app.or_else(|| steam_search(&entry.name));
+    if settings.art_on("steam-store") && missing(art) {
+        let app = entry
+            .steam_app
+            .or_else(|| steam_search(&art_stores::search_name(entry)));
         if let Some(app) = app {
-            steam_store(app, &name, &mut art);
+            steam_store(app, name, art);
         }
+    }
+    if settings.art_on("microsoft-store") && missing(art) {
+        art_stores::microsoft_store(entry, name, art);
+    }
+    if settings.art_on("epic") && missing(art) {
+        art_stores::epic(entry, name, art);
+    }
+    if settings.art_on("official") && art.hero.is_none() {
+        art_stores::official_site(entry, name, art);
     }
     if settings.art_on("steamgriddb")
         && !settings.steamgriddb_key.is_empty()
-        && (art.cover.is_none() || art.hero.is_none() || art.logo.is_none())
+        && (missing(art) || art.logo.is_none())
     {
-        steamgriddb(entry, &settings.steamgriddb_key, &name, &mut art);
+        steamgriddb(entry, &settings.steamgriddb_key, name, art);
     }
     if settings.art_on("icon")
         && art.icon.is_none()
         && let Some(program) = entry.direct.as_deref().or(entry.launcher_path.as_deref())
         && Path::new(program).is_absolute()
     {
-        icon(program, &name, &mut art);
+        icon(program, name, art);
     }
-    art
 }
 
 /// La source d'une fiche qui n'avait que l'icône de son programme.
 const ICON_SOURCE: &str = "Icône du programme";
 
-fn fill(slot: &mut Option<String>, source: &mut String, label: &str, file: Option<String>) {
-    if slot.is_none()
-        && let Some(file) = file
-    {
-        *slot = Some(file);
-        // Une vraie image trouvée ensuite nomme sa source à la place de l'icône.
-        if source.is_empty() || source == ICON_SOURCE {
-            *source = label.to_string();
-        }
+/// Remplit un emplacement vide. `get` ne télécharge rien quand
+/// l'emplacement est déjà pris : une image verrouillée garde son fichier.
+pub(super) fn fill(art: &mut Art, slot: &str, label: &str, get: impl FnOnce() -> Option<String>) {
+    if art.slot(slot).is_some() {
+        return;
+    }
+    let Some(file) = get() else {
+        return;
+    };
+    if let Some(place) = art.slot_mut(slot) {
+        *place = Some(file);
+    }
+    art.sources.insert(slot.to_string(), label.to_string());
+    // Une vraie image trouvée ensuite nomme sa source à la place de l'icône.
+    if art.source.is_empty() || art.source == ICON_SOURCE {
+        art.source = label.to_string();
     }
 }
 
@@ -168,19 +296,21 @@ fn steam_cache(app: u32, name: &str, art: &mut Art) {
         })
     };
     let label = "Cache de Steam";
-    let cover = pick(&[
-        "library_600x900_2x.jpg",
-        "library_600x900.jpg",
-        "library_capsule_2x.jpg",
-        "library_capsule.jpg",
-    ])
-    .and_then(|path| copy(path, name, "cover"));
-    fill(&mut art.cover, &mut art.source, label, cover);
-    let hero = pick(&["library_hero_2x.jpg", "library_hero.jpg"])
-        .and_then(|path| copy(path, name, "hero"));
-    fill(&mut art.hero, &mut art.source, label, hero);
-    let logo = pick(&["logo_2x.png", "logo.png"]).and_then(|path| copy(path, name, "logo"));
-    fill(&mut art.logo, &mut art.source, label, logo);
+    fill(art, "cover", label, || {
+        pick(&[
+            "library_600x900_2x.jpg",
+            "library_600x900.jpg",
+            "library_capsule_2x.jpg",
+            "library_capsule.jpg",
+        ])
+        .and_then(|path| copy(path, name, "cover"))
+    });
+    fill(art, "hero", label, || {
+        pick(&["library_hero_2x.jpg", "library_hero.jpg"]).and_then(|path| copy(path, name, "hero"))
+    });
+    fill(art, "logo", label, || {
+        pick(&["logo_2x.png", "logo.png"]).and_then(|path| copy(path, name, "logo"))
+    });
 }
 
 fn collect(folder: &Path, depth: usize, files: &mut Vec<PathBuf>) {
@@ -222,24 +352,11 @@ fn hoyoplay(games: &Value, biz: &str, name: &str, art: &mut Art) {
             .map(str::to_string)
     };
     let label = "HoYoPlay";
-    fill(
-        &mut art.hero,
-        &mut art.source,
-        label,
-        url("background").and_then(|url| download(&url, name, "hero")),
-    );
-    fill(
-        &mut art.logo,
-        &mut art.source,
-        label,
-        url("logo").and_then(|url| download(&url, name, "logo")),
-    );
-    fill(
-        &mut art.icon,
-        &mut art.source,
-        label,
-        url("icon").and_then(|url| download(&url, name, "icon")),
-    );
+    for (slot, key) in [("hero", "background"), ("logo", "logo"), ("icon", "icon")] {
+        fill(art, slot, label, || {
+            url(key).and_then(|url| download(&url, name, slot))
+        });
+    }
 }
 
 // --- Magasin Steam --------------------------------------------------------
@@ -276,7 +393,7 @@ fn steam_search(name: &str) -> Option<u32> {
 /// « The » en tête aussi. Le premier résultat peut porter un sous-titre
 /// (« NTE: Neverness to Everness » pour « NTE » comme pour « Neverness to
 /// Everness ») ; plus bas dans la liste, ce serait un contenu additionnel.
-fn same_game(store: &str, wanted: &str, first: bool) -> bool {
+pub(super) fn same_game(store: &str, wanted: &str, first: bool) -> bool {
     let wanted = simple(wanted);
     let bare = |text: &str| {
         let text = simple(text);
@@ -292,7 +409,7 @@ fn same_game(store: &str, wanted: &str, first: bool) -> bool {
 }
 
 /// « SevenDeadlySins Origin » → « Seven Deadly Sins Origin ».
-fn split_words(name: &str) -> String {
+pub(super) fn split_words(name: &str) -> String {
     let mut out = String::new();
     let mut previous: Option<char> = None;
     for c in name.chars() {
@@ -324,19 +441,21 @@ fn steam_store(app: u32, name: &str, art: &mut Art) {
             .map(|file| format!("{STEAM_ASSETS}{}", format.replace("${FILENAME}", file)))
     };
     let label = "Magasin Steam";
-    let cover = asset(&["library_capsule_2x", "library_capsule"])
-        .and_then(|url| download(&url, name, "cover"));
-    fill(&mut art.cover, &mut art.source, label, cover);
-    let hero =
-        asset(&["library_hero_2x", "library_hero"]).and_then(|url| download(&url, name, "hero"));
-    fill(&mut art.hero, &mut art.source, label, hero);
+    fill(art, "cover", label, || {
+        asset(&["library_capsule_2x", "library_capsule"])
+            .and_then(|url| download(&url, name, "cover"))
+    });
+    fill(art, "hero", label, || {
+        asset(&["library_hero_2x", "library_hero"]).and_then(|url| download(&url, name, "hero"))
+    });
     // Le logo n'est pas dans la liste : son ancienne adresse sert encore.
-    let logo = download(
-        &format!("{STEAM_ASSETS}steam/apps/{app}/logo.png"),
-        name,
-        "logo",
-    );
-    fill(&mut art.logo, &mut art.source, label, logo);
+    fill(art, "logo", label, || {
+        download(
+            &format!("{STEAM_ASSETS}steam/apps/{app}/logo.png"),
+            name,
+            "logo",
+        )
+    });
 }
 
 const STEAMGRIDDB: &str = "https://www.steamgriddb.com/api/v2/";
@@ -363,8 +482,9 @@ fn steamgriddb(entry: &Entry, key: &str, name: &str, art: &mut Art) {
         None => None,
     }
     .or_else(|| {
-        get(&format!("search/autocomplete/{}", encode(&entry.name)))
-            .and_then(|json| pick_game(&json, &entry.name))
+        let wanted = art_stores::search_name(entry);
+        get(&format!("search/autocomplete/{}", encode(&wanted)))
+            .and_then(|json| pick_game(&json, &wanted))
     });
     let Some(game) = game else {
         return;
@@ -372,23 +492,20 @@ fn steamgriddb(entry: &Entry, key: &str, name: &str, art: &mut Art) {
     let first =
         |path: &str| get(path).and_then(|json| json["data"][0]["url"].as_str().map(str::to_string));
     let label = "SteamGridDB";
-    if art.cover.is_none() {
-        let cover = first(&format!(
+    fill(art, "cover", label, || {
+        first(&format!(
             "grids/game/{game}?dimensions=600x900,342x482,660x930&types=static"
         ))
-        .and_then(|url| download(&url, name, "cover"));
-        fill(&mut art.cover, &mut art.source, label, cover);
-    }
-    if art.hero.is_none() {
-        let hero = first(&format!("heroes/game/{game}?types=static"))
-            .and_then(|url| download(&url, name, "hero"));
-        fill(&mut art.hero, &mut art.source, label, hero);
-    }
-    if art.logo.is_none() {
-        let logo = first(&format!("logos/game/{game}?types=static"))
-            .and_then(|url| download(&url, name, "logo"));
-        fill(&mut art.logo, &mut art.source, label, logo);
-    }
+        .and_then(|url| download(&url, name, "cover"))
+    });
+    fill(art, "hero", label, || {
+        first(&format!("heroes/game/{game}?types=static"))
+            .and_then(|url| download(&url, name, "hero"))
+    });
+    fill(art, "logo", label, || {
+        first(&format!("logos/game/{game}?types=static"))
+            .and_then(|url| download(&url, name, "logo"))
+    });
 }
 
 /// Le jeu de la recherche qui porte ce nom, sinon le premier proposé.
@@ -405,7 +522,7 @@ fn pick_game(json: &Value, name: &str) -> Option<u64> {
         .and_then(|game| game["id"].as_u64())
 }
 
-fn simple(text: &str) -> String {
+pub(super) fn simple(text: &str) -> String {
     text.to_lowercase()
         .chars()
         .filter(|c| c.is_alphanumeric())
@@ -427,22 +544,17 @@ fn encode(text: &str) -> String {
 // --- Icône du programme ---------------------------------------------------
 
 fn icon(program: &str, name: &str, art: &mut Art) {
-    let Some(data_url) = crate::modules::screen_time::probe::executable_icon(program) else {
-        return;
-    };
-    let Some(bytes) = data_url
-        .strip_prefix("data:image/png;base64,")
-        .and_then(|data| STANDARD.decode(data).ok())
-    else {
-        return;
-    };
-    let file = format!("{name}-icon.png");
-    if images_dir()
-        .and_then(|dir| crate::paths::write_atomic(&dir.join(&file), &bytes))
-        .is_ok()
-    {
-        fill(&mut art.icon, &mut art.source, ICON_SOURCE, Some(file));
-    }
+    fill(art, "icon", ICON_SOURCE, || {
+        let data_url = crate::modules::screen_time::probe::executable_icon(program)?;
+        let bytes = data_url
+            .strip_prefix("data:image/png;base64,")
+            .and_then(|data| STANDARD.decode(data).ok())?;
+        let file = format!("{name}-icon.png");
+        images_dir()
+            .and_then(|dir| crate::paths::write_atomic(&dir.join(&file), &bytes))
+            .ok()?;
+        Some(file)
+    });
 }
 
 // --- Fichiers -------------------------------------------------------------
@@ -493,7 +605,7 @@ fn copy(path: &Path, name: &str, slot: &str) -> Option<String> {
     store(&fs::read(path).ok()?, name, slot)
 }
 
-fn download(url: &str, name: &str, slot: &str) -> Option<String> {
+pub(super) fn download(url: &str, name: &str, slot: &str) -> Option<String> {
     let bytes = crate::http::get(url, "image/*", IMAGE_LIMIT).ok()?;
     store(&bytes, name, slot)
 }

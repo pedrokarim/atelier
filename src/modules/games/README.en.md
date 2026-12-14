@@ -98,12 +98,22 @@ Cover, banner, logo and icon come from, in order:
 1. Steam's cache (`appcache\librarycache`), with no download;
 2. HoYoPlay, for its own games;
 3. the Steam store, searched by game name (no account needed);
-4. SteamGridDB, with the user's personal key (free, pasted in Settings), for
+4. the Microsoft Store catalog, for Xbox games, found by their package;
+5. the Epic Games Store, searched by game name (no account needed);
+6. the game's official site (its `og:image`), for a few known games missing
+   from the stores, listed in `art_stores.rs`;
+7. SteamGridDB, with the user's personal key (free, pasted in Settings), for
    games that are not on Steam;
-5. the program's icon, from which a cover is composed.
+8. the program's icon, from which a cover is composed.
 
-Images stay in the module folder, and an image chosen by hand is never
-replaced by a search.
+Each image keeps its source, shown under it in the game's sheet. Images stay
+in the module folder and are searched again after seven days; a search that
+finds nothing keeps the old image.
+
+The padlock under an image locks it: a search no longer replaces it. An image
+chosen by hand is locked from the start. "Chercher à nouveau" in the sheet
+searches one game again; "Mettre à jour les images", in the library and in
+Settings, searches every game.
 
 ## Data
 

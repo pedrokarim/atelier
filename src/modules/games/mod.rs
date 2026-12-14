@@ -16,6 +16,7 @@
 //! bibliothèque, marqué hors ligne.
 
 mod art;
+mod art_stores;
 mod audio;
 mod config;
 mod detect;
@@ -48,6 +49,8 @@ pub const ID: &str = "games";
 
 /// Intervalle de surveillance des disques branchés.
 const DRIVE_POLL: Duration = Duration::from_secs(10);
+/// Intervalle entre deux vérifications de l'âge des images.
+const ART_CHECK: Duration = Duration::from_secs(3600);
 /// Délai avant la première détection : laisser l'application démarrer.
 const FIRST_SCAN_DELAY: Duration = Duration::from_secs(4);
 /// Attente maximale d'une réponse du module Temps d'écran.
@@ -80,6 +83,10 @@ struct Shared {
     stopping: AtomicBool,
     /// Fiches dont les images ont déjà été cherchées depuis le démarrage.
     art_tried: Mutex<HashSet<String>>,
+    /// Fiches dont l'utilisateur a demandé une nouvelle recherche ; `*` pour toutes.
+    art_forced: Mutex<HashSet<String>>,
+    /// Une recherche d'images est en cours : une demande de plus la rejoint.
+    art_running: AtomicBool,
     /// Bibliothèque fictive de l'audit, à la place de la détection.
     demo: Option<Demo>,
     shortcuts: Mutex<shortcuts::Shortcuts>,
@@ -114,14 +121,21 @@ pub struct Games {
 
 impl Games {
     pub fn new() -> Self {
+        let mut overrides = Overrides::load();
+        let mut index = art::load_index();
+        if art::migrate(&mut overrides, &mut index)
+            && let Err(error) = art::save_index(&index).and_then(|()| overrides.save())
+        {
+            log_line!("images choisies à la main non migrées : {error:#}");
+        }
         Self {
             shared: Arc::new(Shared {
                 state: Mutex::new(State {
                     config: Config::load(),
-                    overrides: Overrides::load(),
+                    overrides,
                     detected: read_json("detected.json").unwrap_or_default(),
                     reports: Vec::new(),
-                    art: art::load_index(),
+                    art: index,
                     played: read_json("played.json").unwrap_or_default(),
                     scanned_at: None,
                 }),
@@ -129,6 +143,8 @@ impl Games {
                 scanning: AtomicBool::new(false),
                 stopping: AtomicBool::new(false),
                 art_tried: Mutex::new(HashSet::new()),
+                art_forced: Mutex::new(HashSet::new()),
+                art_running: AtomicBool::new(false),
                 demo: load_demo(),
                 shortcuts: Mutex::new(shortcuts::Shortcuts::default()),
                 launcher_icons: Mutex::new(BTreeMap::new()),
@@ -174,21 +190,10 @@ impl Shared {
             })
             .collect();
         let mut list = library::merge(detected, &state.overrides);
-        for entry in list.iter_mut().filter(|entry| entry.source == "custom") {
+        // L'index des images fait foi, images choisies à la main comprises.
+        for entry in &mut list {
             if let Some(found) = state.art.get(&entry.id) {
-                let mut art = found.clone();
-                // Une image choisie à la main passe devant.
-                for (slot, chosen) in [
-                    (&mut art.cover, &entry.art.cover),
-                    (&mut art.hero, &entry.art.hero),
-                    (&mut art.logo, &entry.art.logo),
-                    (&mut art.icon, &entry.art.icon),
-                ] {
-                    if chosen.is_some() {
-                        slot.clone_from(chosen);
-                    }
-                }
-                entry.art = art;
+                entry.art = found.clone();
             }
         }
         list
@@ -264,19 +269,45 @@ fn keep_offline(previous: &[Entry], mut found: Vec<Entry>) -> Vec<Entry> {
 }
 
 /// Cherche les images des fiches qui n'en ont pas, une fois par démarrage.
+/// Cherche les images qui manquent, qui ont expiré ou qu'on a demandées.
+/// Une seule recherche à la fois : une demande arrivée pendant celle-ci est
+/// traitée par un passage de plus.
 fn fetch_art(shared: &Arc<Shared>) {
+    if shared.art_running.swap(true, Ordering::SeqCst) {
+        return;
+    }
+    shared.broadcast("games.art", json!({ "running": true }));
+    loop {
+        fetch_art_pass(shared);
+        if shared.art_forced.lock().unwrap().is_empty() || shared.stopping.load(Ordering::Relaxed) {
+            break;
+        }
+    }
+    shared.art_running.store(false, Ordering::SeqCst);
+    shared.broadcast("games.art", json!({ "running": false }));
+    // Une demande arrivée entre la dernière vérification et la fin.
+    if !shared.art_forced.lock().unwrap().is_empty() && !shared.stopping.load(Ordering::Relaxed) {
+        fetch_art(shared);
+    }
+}
+
+fn fetch_art_pass(shared: &Arc<Shared>) {
     let entries = shared.library();
     let settings = shared.state.lock().unwrap().config.settings.clone();
     let mut hoyo = None;
     let mut changed = 0;
+    let now = art::now_secs();
+    let all = shared.art_forced.lock().unwrap().remove("*");
     for entry in entries {
         if shared.stopping.load(Ordering::Relaxed) {
             return;
         }
         let known = shared.state.lock().unwrap().art.get(&entry.id).cloned();
-        if !art::incomplete(known.as_ref())
-            || !shared.art_tried.lock().unwrap().insert(entry.id.clone())
-        {
+        let forced = all || shared.art_forced.lock().unwrap().remove(&entry.id);
+        // Une fiche incomplète n'est retentée qu'une fois par démarrage.
+        let retry = art::incomplete(known.as_ref())
+            && shared.art_tried.lock().unwrap().insert(entry.id.clone());
+        if !forced && !retry && !art::expired(known.as_ref(), now) {
             continue;
         }
         let found = art::fetch(&entry, known.as_ref(), &settings, &mut hoyo);
@@ -310,6 +341,7 @@ fn watch_drives(shared: Arc<Shared>) {
     std::thread::sleep(FIRST_SCAN_DELAY);
     start_scan(&shared);
     let mut known = detect::drives();
+    let mut art_checked = std::time::Instant::now();
     while !shared.stopping.load(Ordering::Relaxed) {
         std::thread::sleep(DRIVE_POLL);
         let now = detect::drives();
@@ -317,6 +349,13 @@ fn watch_drives(shared: Arc<Shared>) {
             log_line!("jeux : disques modifiés, nouvelle détection");
             known = now;
             start_scan(&shared);
+        }
+        // Atelier peut tourner des semaines : les images expirées sont
+        // cherchées à nouveau sans attendre le prochain démarrage.
+        if art_checked.elapsed() >= ART_CHECK {
+            art_checked = std::time::Instant::now();
+            let shared = shared.clone();
+            std::thread::spawn(move || fetch_art(&shared));
         }
     }
 }
@@ -403,6 +442,10 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
                 "scannedAt": state.scanned_at,
                 "drives": detect::drives(),
                 "cache": art::cache_summary(),
+                "artRunning": shared.art_running.load(Ordering::SeqCst),
+                // Dernière recherche d'images, en millisecondes ; null : jamais.
+                "artUpdated": state.art.values().map(|art| art.fetched).max()
+                    .filter(|&secs| secs > 0).map(|secs| secs * 1000),
                 "demo": shared.demo.is_some(),
             }))
         }
@@ -480,12 +523,8 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
                 serde_json::from_value(params.get("entry").cloned().unwrap_or(Value::Null))
                     .context("fiche invalide")?;
             entry.name = entry.name.trim().to_string();
-            // Les images trouvées en ligne restent dans l'index, qui suit
-            // leurs mises à jour ; seules celles choisies à la main sont
-            // gardées avec la fiche.
-            if entry.art.source != art::CHOSEN {
-                entry.art = library::Art::default();
-            }
+            // Les images vivent dans l'index, choisies à la main comprises.
+            entry.art = library::Art::default();
             if entry.name.is_empty() {
                 return Err(anyhow!("la fiche n’a pas de nom"));
             }
@@ -595,47 +634,56 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
             let path = string_param(&params, "path")?;
             let mut entry = find(shared, &id)?;
             let file = art::import(Path::new(&path), &id, &slot)?;
-            match slot.as_str() {
-                "cover" => entry.art.cover = Some(file),
-                "hero" => entry.art.hero = Some(file),
-                "logo" => entry.art.logo = Some(file),
-                "icon" => entry.art.icon = Some(file),
-                _ => return Err(anyhow!("emplacement inconnu : {slot}")),
-            }
+            let place = entry
+                .art
+                .slot_mut(&slot)
+                .ok_or_else(|| anyhow!("emplacement inconnu : {slot}"))?;
+            *place = Some(file);
+            // Choisie à la main : verrouillée, une recherche ne la remplace pas.
+            entry.art.set_locked(&slot, true);
+            entry.art.sources.insert(slot.clone(), art::CHOSEN.into());
             entry.art.source = art::CHOSEN.into();
             let mut state = shared.state.lock().unwrap();
             state.art.insert(id.clone(), entry.art.clone());
             art::save_index(&state.art)?;
-            if let Some(edited) = state.overrides.entries.get_mut(&id) {
-                edited.art = entry.art.clone();
-                state.overrides.save()?;
-            }
             drop(state);
             shared.broadcast("games.changed", json!({ "reason": "art" }));
             Ok(json!(entry.art))
         }
 
-        "art.refresh" => {
+        // Verrouille ou libère une image : libérée, elle suit les recherches.
+        "art.lock" => {
             let id = string_param(&params, "id")?;
-            {
-                let mut state = shared.state.lock().unwrap();
-                state.art.remove(&id);
-                art::save_index(&state.art)?;
+            let slot = string_param(&params, "slot")?;
+            if !library::SLOTS.contains(&slot.as_str()) {
+                return Err(anyhow!("emplacement inconnu : {slot}"));
             }
-            shared.art_tried.lock().unwrap().remove(&id);
-            let shared = shared.clone();
-            std::thread::spawn(move || fetch_art(&shared));
-            Ok(json!({ "started": true }))
+            let locked = params
+                .get("locked")
+                .and_then(Value::as_bool)
+                .unwrap_or(true);
+            let art = {
+                let mut state = shared.state.lock().unwrap();
+                let art = state.art.entry(id).or_default();
+                art.set_locked(&slot, locked);
+                let art = art.clone();
+                art::save_index(&state.art)?;
+                art
+            };
+            shared.broadcast("games.changed", json!({ "reason": "art" }));
+            Ok(json!(art))
         }
 
-        // Toutes les images cherchées à nouveau ; celles choisies à la main restent.
-        "art.refresh.all" => {
-            {
-                let mut state = shared.state.lock().unwrap();
-                state.art.retain(|_, art| art.source == art::CHOSEN);
-                art::save_index(&state.art)?;
-            }
-            shared.art_tried.lock().unwrap().clear();
+        // Nouvelle recherche des images non verrouillées d'une fiche, ou de
+        // toutes (`id` absent). Les anciennes restent tant qu'il n'y a pas mieux.
+        "art.refresh" | "art.refresh.all" => {
+            let id = params
+                .get("id")
+                .and_then(Value::as_str)
+                .filter(|_| method == "art.refresh")
+                .unwrap_or("*")
+                .to_string();
+            shared.art_forced.lock().unwrap().insert(id);
             let shared = shared.clone();
             std::thread::spawn(move || fetch_art(&shared));
             Ok(json!({ "started": true }))

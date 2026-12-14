@@ -80,7 +80,7 @@ Aucune mesure, aucun historique n'est envoyé. Seuls sortent :
 - la vérification des mises à jour, une lecture de la page des versions sur GitHub, qui se coupe dans les Réglages ;
 - à la demande, le texte confié à la synthèse vocale, et sa traduction ;
 - le ping du module Performances, quand on lui donne un serveur à viser (par défaut, il vise la box et reste sur le réseau local) ;
-- les images des jeux du module Jeux : la liste des jeux de HoYoPlay et ses images, lue sur le serveur de HoYoverse, puis la recherche sur le magasin Steam, par le nom du jeu, quand ni le cache de Steam ni HoYoPlay n'en ont une ;
+- les images des jeux du module Jeux : la liste des jeux de HoYoPlay et ses images, lue sur le serveur de HoYoverse, puis, quand ni le cache de Steam ni HoYoPlay n'en ont une, la recherche par le nom du jeu sur le magasin Steam et l'Epic Games Store, la fiche du jeu dans le catalogue du Microsoft Store (pour un jeu Xbox) et, pour quelques jeux connus, la page d'accueil de leur site officiel ; ces recherches reviennent chaque semaine pour les images non verrouillées ;
 - la recherche sur SteamGridDB, par le nom du jeu, seulement si une clé personnelle a été collée dans Jeux › Réglages ;
 - les messages à l'assistant, s'il est activé : la conversation et ce dont il a besoin pour répondre (noms d'applications, durées, processus) partent au service choisi, Claude ou Codex. Désactivé, il n'envoie rien.
 

@@ -61,6 +61,49 @@ pub struct Art {
     pub source: String,
     /// Point d'intérêt de la bannière (`50% 30%`), pour y tailler une jaquette.
     pub focus: Option<String>,
+    /// Source de chaque image : `cover` → « Magasin Steam ».
+    pub sources: BTreeMap<String, String>,
+    /// Emplacements qu'une recherche ne remplace pas : choisis à la main, ou
+    /// verrouillés par l'utilisateur.
+    pub locked: Vec<String>,
+    /// Dernière recherche en ligne, en secondes depuis 1970 ; 0 : jamais.
+    pub fetched: u64,
+}
+
+/// Les quatre emplacements d'images d'une fiche.
+pub const SLOTS: [&str; 4] = ["cover", "hero", "logo", "icon"];
+
+impl Art {
+    pub fn slot(&self, slot: &str) -> Option<&String> {
+        match slot {
+            "cover" => self.cover.as_ref(),
+            "hero" => self.hero.as_ref(),
+            "logo" => self.logo.as_ref(),
+            "icon" => self.icon.as_ref(),
+            _ => None,
+        }
+    }
+
+    pub fn slot_mut(&mut self, slot: &str) -> Option<&mut Option<String>> {
+        match slot {
+            "cover" => Some(&mut self.cover),
+            "hero" => Some(&mut self.hero),
+            "logo" => Some(&mut self.logo),
+            "icon" => Some(&mut self.icon),
+            _ => None,
+        }
+    }
+
+    pub fn is_locked(&self, slot: &str) -> bool {
+        self.locked.iter().any(|locked| locked == slot)
+    }
+
+    pub fn set_locked(&mut self, slot: &str, locked: bool) {
+        self.locked.retain(|other| other != slot);
+        if locked {
+            self.locked.push(slot.to_string());
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]

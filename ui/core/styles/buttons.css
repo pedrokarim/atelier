@@ -53,3 +53,11 @@
 .btn-icon:hover { background: var(--surface-2); color: var(--text); }
 .btn-icon:active:not(:disabled) { scale: 0.92; }
 .btn-icon:focus-visible { outline: none; box-shadow: var(--ring); }
+
+/* Bouton compact, dans un en-tête de section. */
+.btn.btn-small { height: 30px; padding: 0 12px; gap: 6px; font-size: 13px; }
+
+/* Bouton dont l'action tourne en fond : son icône tourne. */
+.btn.busy > svg { animation: spin 0.9s linear infinite; }
+@keyframes spin { to { rotate: 360deg; } }
+@media (prefers-reduced-motion: reduce) { .btn.busy > svg { animation: none; } }

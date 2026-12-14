@@ -37,7 +37,7 @@ async function renderSettings(root, ctx) {
       <div class="set-list" id="gmSources">${sourcesHtml(model)}</div>
     </section>
     <section class="gm-section">
-      <div class="set-head"><h2>Jaquettes et bannières</h2><p>Atelier essaie les sources dans cet ordre, et chaque image garde la première trouvée. Elles restent sur le disque${NB}: rien n’est retéléchargé.</p></div>
+      <div class="set-head"><h2>Jaquettes et bannières</h2><p>Atelier essaie les sources dans cet ordre, et chaque image garde la première trouvée. Elles restent sur le disque et sont cherchées à nouveau au bout d’une semaine, sauf celles verrouillées dans la fiche du jeu.</p></div>
       <div class="set-list" id="gmArt">${artHtml(model)}</div>
     </section>`;
 
@@ -79,7 +79,10 @@ async function renderSettings(root, ctx) {
     root.querySelector("#gmSourcesLede").textContent = sourcesLede(model.data);
     redrawSources();
     root.querySelector("#gmArt").innerHTML = artHtml(model);
+    artBusy(Boolean(model.data.artRunning));
   });
+  ctx.on("games.art", (payload) => artBusy(Boolean(payload?.running)));
+  artBusy(Boolean(model.data.artRunning));
 
   T.motion.stagger(root.querySelectorAll(".gm-section"), { step: 45 });
 }

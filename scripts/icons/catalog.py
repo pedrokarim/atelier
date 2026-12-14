@@ -18,7 +18,7 @@ CONCEPTS = [
     "pause", "play", "eyeOff", "eye", "info", "alert", "ban", "send", "monitor", "arrowUp", "arrowDown",
     "arrowRight", "minus", "gauge", "cpu", "memory", "move", "keyboard", "refresh", "languages",
     "clipboard", "hardDrive", "palette", "sidebar", "sparkles", "gamepad", "star", "bolt", "image", "link",
-    "music", "previous", "next", "wifi", "scissors", "crop", "moon",
+    "music", "previous", "next", "wifi", "scissors", "crop", "moon", "lock", "unlock",
 ]
 
 # id du jeu dans Atelier → paquet Iconify et présentation.
@@ -82,6 +82,8 @@ NAMES = {
     "speaker": ("volume-loud", "volume-2", "speaker-high", ["volume-high", "volume-up"]),
     "keyboard": ("keyboard", "keyboard", "keyboard", "keyboard"),
     "refresh": ("refresh", "refresh-cw", "arrow-clockwise", "refresh"),
+    "lock": (["lock-keyhole-minimalistic", "lock"], "lock", "lock", ["square-lock-02", "lock"]),
+    "unlock": (["lock-keyhole-minimalistic-unlocked", "lock-unlocked"], "lock-open", "lock-open", ["square-unlock-02", "unlock"]),
     "languages": (["translation-2", "translation"], "languages", "translate", ["translate", "language-square"]),
     "clipboard": (["clipboard-text", "clipboard"], "clipboard", "clipboard-text", "clipboard"),
     "hardDrive": (["ssd-square", "server-square"], "hard-drive", "hard-drive", ["hard-drive", "database"]),

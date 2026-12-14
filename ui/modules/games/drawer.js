@@ -16,8 +16,17 @@ function createDrawer(page) {
   document.body.append(scrim, drawer);
   ctx.onCleanup(() => { scrim.remove(); drawer.remove(); });
 
-  function slotMeta(label, source) {
-    return `<span class="gm-slot-meta"><b>${label}</b><span title="${esc(source)}">${esc(source)}</span></span>`;
+  /* Une image de la fiche : un clic la remplace par un fichier ; le cadenas
+     la garde telle quelle, une recherche ne la remplace plus. */
+  function lockHtml(entry, slot) {
+    const on = (entry.art?.locked || []).includes(slot);
+    const tip = on ? "Verrouillée : une recherche ne la remplace pas. Clic pour la libérer." : "Suit les mises à jour. Clic pour la garder telle quelle.";
+    return `<button class="gm-lock${on ? " on" : ""}" type="button" data-lock="${slot}" aria-pressed="${on}" title="${tip}" aria-label="Verrouiller l’image">${T.icon(on ? "lock" : "unlock", 14)}</button>`;
+  }
+
+  function slotHtml(entry, slot, label, box, source) {
+    return `<div class="gm-slot"><button class="gm-slot-pick" type="button" data-slot="${slot}" title="Remplacer par un fichier">${box}</button>`
+      + `<span class="gm-slot-meta"><b>${label}</b><span title="${esc(source)}">${esc(source)}</span>${lockHtml(entry, slot)}</span></div>`;
   }
 
   function procGroup(entry, kind, seconds) {
@@ -36,6 +45,7 @@ function createDrawer(page) {
     ui.open = id;
     for (const row of root.querySelectorAll(".gm-row")) row.setAttribute("aria-selected", String(row.dataset.id === id));
     const art = entry.art || {};
+    const source = (slot) => art.sources?.[slot] || art.source || "";
     const time = ui.time.games?.[entry.id]?.today || { game: 0, launcher: 0 };
     const launcherName = entry.launcherName || targetLabel(entry.launcherPath);
     const viaLauncher = usesLauncher(entry);
@@ -49,15 +59,15 @@ function createDrawer(page) {
         <div class="gm-field" style="margin-bottom:24px"><label for="gmName">Nom</label><input class="input" id="gmName" value="${esc(entry.name)}"></div>
 
         <div class="gm-d-sec">
-          <h3>Images</h3>
-          <p class="gm-hint">Clic sur une image pour la remplacer par un fichier, ou la chercher à nouveau en ligne.</p>
+          <div class="gm-sec-head"><h3>Images</h3><button class="btn btn-small" type="button" data-art-refresh data-art-run>${T.icon("refresh", 14)}Chercher à nouveau</button></div>
+          <p class="gm-hint">Clic sur une image pour la remplacer par un fichier. Les autres sont cherchées à nouveau chaque semaine ; le cadenas garde une image telle quelle.</p>
           <div class="gm-slots">
-            <button class="gm-slot" type="button" data-slot="cover"><span class="gm-slot-box">${coverHtml(entry)}</span>${slotMeta("Jaquette", coverMethod(entry))}</button>
-            <button class="gm-slot" type="button" data-slot="hero"><span class="gm-slot-box wide">${bannerHtml(entry)}</span>${slotMeta("Bannière", art.hero ? art.source : "aucune")}</button>
+            ${slotHtml(entry, "cover", "Jaquette", `<span class="gm-slot-box">${coverHtml(entry)}</span>`, coverMethod(entry))}
+            ${slotHtml(entry, "hero", "Bannière", `<span class="gm-slot-box wide">${bannerHtml(entry)}</span>`, art.hero ? source("hero") : "aucune")}
           </div>
           <div class="gm-slots-2">
-            <button class="gm-slot" type="button" data-slot="logo"><span class="gm-slot-box logo">${art.logo ? artImg(art.logo, "") : "<span>Pas de logo : le nom s’affiche en texte</span>"}</span>${slotMeta("Logo", art.logo ? art.source : "aucun")}</button>
-            <button class="gm-slot" type="button" data-slot="icon"><span class="gm-slot-box icon">${art.icon ? artImg(art.icon, "") : T.icon("image", 20)}</span>${slotMeta("Icône", "")}</button>
+            ${slotHtml(entry, "logo", "Logo", `<span class="gm-slot-box logo">${art.logo ? artImg(art.logo, "") : "<span>Pas de logo : le nom s’affiche en texte</span>"}</span>`, art.logo ? source("logo") : "aucun")}
+            ${slotHtml(entry, "icon", "Icône", `<span class="gm-slot-box icon">${art.icon ? artImg(art.icon, "") : T.icon("image", 20)}</span>`, "")}
           </div>
         </div>
 
@@ -202,13 +212,21 @@ function createDrawer(page) {
       }
 
       const slot = target.closest("[data-slot]");
-      if (slot) {
-        T.popover(slot, [
-          { label: "Choisir un fichier…", icon: "image", action: () => chooseImage(entry, slot.dataset.slot) },
-          { label: "Chercher à nouveau en ligne", icon: "refresh", action: () => refreshArt(entry) },
-        ]);
+      if (slot) { chooseImage(entry, slot.dataset.slot); return; }
+
+      const lock = target.closest("[data-lock]");
+      if (lock) {
+        const on = lock.getAttribute("aria-pressed") !== "true";
+        try {
+          entry.art = await ctx.request("art.lock", { id: entry.id, slot: lock.dataset.lock, locked: on });
+          lock.outerHTML = lockHtml(entry, lock.dataset.lock);
+        } catch (error) {
+          T.toast(T.sentence(error.message || error), "error");
+        }
         return;
       }
+
+      if (target.closest("[data-art-refresh]")) { refreshArt(entry); return; }
 
       const unrule = target.closest("[data-unrule]");
       if (unrule) {
@@ -306,8 +324,9 @@ function createDrawer(page) {
 
   async function refreshArt(entry) {
     try {
+      artBusy(true);
       await ctx.request("art.refresh", { id: entry.id });
-      T.toast(`Atelier cherche à nouveau les images de ${entry.name}.`, "info");
+      T.toast(`Atelier cherche à nouveau les images de ${entry.name}. Celles verrouillées restent.`, "info");
     } catch (error) {
       T.toast(T.sentence(error.message || error), "error");
     }

@@ -103,7 +103,10 @@ async function openRemoved(ctx) {
 const ART_TEXT = {
   "steam-cache": "Steam garde les images des jeux installés dans appcache\\librarycache. Rien à télécharger.",
   launcher: "HoYoPlay publie le fond, le logo et l’icône de chacun de ses jeux.",
-  "steam-store": "Pour tout jeu vendu sur Steam, même installé ailleurs : jaquette, bannière et logo. Sans compte ni clé.",
+  "steam-store": "Pour tout jeu vendu sur Steam, même installé ailleurs : jaquette, bannière et logo. Sans compte ni clé.",
+  "microsoft-store": "Pour les jeux Xbox, retrouvés par leur paquet : jaquette, bannière et icône. Sans compte ni clé.",
+  epic: "Pour les jeux vendus sur Epic : jaquette et bannière officielles. Sans compte ni clé.",
+  official: "Le visuel principal du site de l’éditeur, pour quelques jeux connus absents des magasins.",
   steamgriddb: "Des images faites par des joueurs, pour les jeux absents de Steam. Il faut une clé personnelle, gratuite.",
   icon: "En dernier recours, l’icône du programme : la jaquette est composée à partir d’elle.",
 };
@@ -129,8 +132,9 @@ function artHtml(model) {
     </label>${source.id === "steamgriddb" ? keyRowHtml(model) : ""}`).join("") + `
     <div class="set-row">
       <span class="gm-order">${T.icon("folder", 14)}</span>
-      <span class="set-text"><span class="set-title">Images gardées</span><span class="set-desc clip" title="${esc(cache.path || "")}">${T.bytes(cache.bytes || 0)} pour ${cache.files || 0} image${cache.files > 1 ? "s" : ""}, dans ${esc(cache.path || "le dossier du module")}</span></span>
-      <span class="set-control"><button class="btn" type="button" data-art-folder>Ouvrir le dossier</button><button class="btn" type="button" data-art-all>Tout rechercher à nouveau</button></span>
+      <span class="set-text"><span class="set-title">Images gardées</span><span class="set-desc clip" title="${esc(cache.path || "")}">${T.bytes(cache.bytes || 0)} pour ${cache.files || 0} image${cache.files > 1 ? "s" : ""}, dans ${esc(cache.path || "le dossier du module")}</span>
+        <span class="set-desc">Cherchées à nouveau chaque semaine, sauf celles verrouillées. ${model.data.artUpdated ? `Dernière mise à jour ${dayTime(model.data.artUpdated)}.` : "Pas encore mises à jour."}</span></span>
+      <span class="set-control"><button class="btn" type="button" data-art-folder>Ouvrir le dossier</button><button class="btn" type="button" data-art-all data-art-run>${T.icon("refresh", 15)}Mettre à jour</button></span>
     </div>`;
 }
 
@@ -154,8 +158,9 @@ function bindArt(box, model) {
     try {
       if (event.target.closest("[data-art-folder]")) await model.ctx.request("art.folder");
       if (event.target.closest("[data-art-all]")) {
+        artBusy(true);
         await model.ctx.request("art.refresh.all");
-        T.toast("Atelier cherche à nouveau toutes les images. Celles choisies à la main restent.", "info");
+        T.toast("Atelier cherche à nouveau les images de tous les jeux. Celles verrouillées restent.", "info");
       }
     } catch (error) {
       T.toast(T.sentence(error.message || error), "error");

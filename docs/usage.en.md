@@ -84,8 +84,11 @@ No measurement and no history is ever sent. What does go out:
 - the Performance module's ping, when you give it a server to target (by
   default it targets the router and stays on the local network);
 - the Games module's game art: HoYoPlay's game list and its images, read from
-  HoYoverse's server, then a search on the Steam store, by game name, when
-  neither Steam's cache nor HoYoPlay has one;
+  HoYoverse's server, then, when neither Steam's cache nor HoYoPlay has one,
+  a search by game name on the Steam store and the Epic Games Store, the
+  game's entry in the Microsoft Store catalog (for an Xbox game) and, for a
+  few known games, their official site's home page; these searches come back
+  every week for images that are not locked;
 - a SteamGridDB search, by game name, only if a personal key was pasted in
   Games › Settings;
 - messages to the assistant, if it is turned on: the conversation and what it

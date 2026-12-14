@@ -97,11 +97,25 @@
 .gm-hint .kc.wide { min-width: 34px; }
 .gm-hint .kc svg { width: 12px; height: 12px; }
 .gm-slots { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; align-items: start; }
-.gm-slots-2 { display: grid; grid-template-columns: minmax(0, 1fr) 56px; gap: 12px; align-items: end; margin-top: 12px; }
-.gm-slot { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding: 0; border: 0; background: none; color: inherit; text-align: left; cursor: pointer; }
+.gm-slots-2 { display: grid; grid-template-columns: minmax(0, 1fr) max-content; gap: 12px; align-items: end; margin-top: 12px; }
+/* Fenêtre étroite : les actions secondaires de l'en-tête gardent leur icône,
+   leur nom passe en infobulle, et « Ajouter » reste sur la même ligne. */
+@media (max-width: 1099px) { .gm-page .page-actions .btn:not(.btn-primary) > span { display: none; } }
+.gm-sec-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.gm-sec-head h3 { margin: 0; }
+.gm-slot { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; }
+.gm-slot-pick { display: grid; grid-template-columns: minmax(0, 1fr); min-width: 0; padding: 0; border: 0; background: none; color: inherit; cursor: pointer; }
 .gm-slot-box { position: relative; overflow: hidden; width: 100%; border-radius: 12px; background: var(--surface-2); }
-.gm-slot:hover .gm-slot-box, .gm-slot:focus-visible .gm-slot-box { box-shadow: 0 0 0 2px var(--border-strong); }
-.gm-slot:focus-visible { outline: none; }
+.gm-slot-pick:hover .gm-slot-box, .gm-slot-pick:focus-visible .gm-slot-box { box-shadow: 0 0 0 2px var(--border-strong); }
+.gm-slot-pick:focus-visible { outline: none; }
+/* Cadenas d'une image : fermé, une recherche ne la remplace plus. */
+.gm-lock { flex: none; display: grid; place-items: center; width: 24px; height: 24px; margin-left: auto; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer; transition: background var(--dur-instant) ease, color var(--dur-instant) ease; }
+.gm-lock:hover { background: var(--surface-2); color: var(--text); }
+.gm-lock:focus-visible { outline: none; box-shadow: var(--ring); }
+.gm-lock.on { background: var(--surface-2); color: var(--ink); }
+.gm-lock > svg { animation: gm-lock-in 180ms var(--ease-out); }
+@keyframes gm-lock-in { from { scale: 0.7; opacity: 0.4; } }
+@media (prefers-reduced-motion: reduce) { .gm-lock > svg { animation: none; } }
 .gm-slot-box .gm-cover, .gm-slot-box .gm-banner { border-radius: 0; }
 .gm-slot-box.wide { aspect-ratio: 16 / 9; }
 .gm-slot-box.wide .gm-banner { position: absolute; inset: 0; }
@@ -114,8 +128,9 @@
 .gm-slot-meta b { flex: none; color: var(--text); font-weight: 600; }
 .gm-slot-meta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* La jaquette est étroite : sa méthode passe sous le libellé. */
-.gm-slots > .gm-slot:first-child .gm-slot-meta { flex-direction: column; align-items: flex-start; gap: 2px; }
-.gm-slots > .gm-slot:first-child .gm-slot-meta span { white-space: normal; }
+/* Jaquette étroite : le nom et le cadenas sur une ligne, la source dessous. */
+.gm-slots > .gm-slot:first-child .gm-slot-meta { flex-wrap: wrap; row-gap: 2px; }
+.gm-slots > .gm-slot:first-child .gm-slot-meta > span { order: 3; flex-basis: 100%; white-space: normal; }
 .gm-field { display: grid; gap: 6px; min-width: 0; }
 .gm-field + .gm-field { margin-top: 12px; }
 .gm-field > label { font-size: 12.5px; color: var(--text-2); }

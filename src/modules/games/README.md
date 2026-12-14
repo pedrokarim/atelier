@@ -101,12 +101,23 @@ Jaquette, bannière, logo et icône viennent, dans l'ordre :
 1. du cache de Steam (`appcache\librarycache`), sans téléchargement ;
 2. de HoYoPlay pour ses jeux ;
 3. du magasin Steam, recherché par le nom du jeu, sans compte ni clé ;
-4. de SteamGridDB, avec la clé personnelle de l'utilisateur (gratuite, à coller
+4. du catalogue du Microsoft Store, pour les jeux Xbox, retrouvés par leur
+   paquet ;
+5. de l'Epic Games Store, recherché par le nom du jeu, sans compte ni clé ;
+6. du site officiel du jeu (son image `og:image`), pour quelques jeux connus
+   absents des magasins, listés dans `art_stores.rs` ;
+7. de SteamGridDB, avec la clé personnelle de l'utilisateur (gratuite, à coller
    dans Réglages), pour les jeux absents de Steam ;
-5. de l'icône du programme, sur laquelle la jaquette est composée.
+8. de l'icône du programme, sur laquelle la jaquette est composée.
 
-Les images restent dans le dossier du module, et une image choisie à la main
-n'est jamais remplacée par une recherche.
+Chaque image garde sa source, affichée sous elle dans la fiche du jeu. Les
+images restent dans le dossier du module et sont cherchées à nouveau au bout de
+sept jours ; une recherche qui ne trouve rien garde l'ancienne image.
+
+Le cadenas sous une image la verrouille : une recherche ne la remplace plus.
+Une image choisie à la main est verrouillée d'office. « Chercher à nouveau »,
+dans la fiche, relance la recherche d'un jeu ; « Mettre à jour les images »,
+dans la bibliothèque et dans Réglages, celle de tous les jeux.
 
 ## Données
 

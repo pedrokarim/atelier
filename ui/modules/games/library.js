@@ -6,7 +6,8 @@ async function renderLibrary(root, ctx) {
   const $ = (selector) => root.querySelector(selector);
 
   root.innerHTML = pageHead("Jeux", "Les jeux et logiciels qu’Atelier lance, et le temps passé dans chacun.", `
-      <button class="btn" type="button" id="gmScan">${T.icon("refresh", 15)}<span>Chercher de nouveaux jeux</span></button>
+      <button class="btn" type="button" id="gmArtAll" data-art-run title="Mettre à jour les images">${T.icon("image", 15)}<span>Mettre à jour les images</span></button>
+      <button class="btn" type="button" id="gmScan" title="Chercher de nouveaux jeux">${T.icon("refresh", 15)}<span>Chercher de nouveaux jeux</span></button>
       <button class="btn btn-primary" type="button" id="gmAdd">${T.icon("plus", 15)}Ajouter</button>`) + `
     <section class="gm-section">
       <div class="gm-tools">
@@ -36,6 +37,7 @@ async function renderLibrary(root, ctx) {
     ui.settings = settings;
     drawList();
     drawScan();
+    artBusy(Boolean(data.artRunning));
     if (ui.open) {
       const typing = drawer.contains(document.activeElement) && document.activeElement.matches("input");
       if (!byId(ui.open)) closeDrawer();
@@ -171,6 +173,7 @@ async function renderLibrary(root, ctx) {
     const button = $("#gmScan");
     button.disabled = Boolean(ui.data?.scanning);
     button.querySelector("span").textContent = ui.data?.scanning ? "Recherche en cours…" : "Chercher de nouveaux jeux";
+    button.title = button.querySelector("span").textContent;
   }
   $("#gmScan").addEventListener("click", async () => {
     ui.data.scanning = true;
@@ -182,6 +185,17 @@ async function renderLibrary(root, ctx) {
     }
   });
   ctx.on("games.scanning", () => { if (ui.data) { ui.data.scanning = true; drawScan(); } });
+  ctx.on("games.art", (payload) => artBusy(Boolean(payload?.running)));
+  $("#gmArtAll").addEventListener("click", async () => {
+    try {
+      artBusy(true);
+      await ctx.request("art.refresh.all");
+      T.toast("Atelier cherche à nouveau les images de tous les jeux. Celles verrouillées restent.", "info");
+    } catch (error) {
+      artBusy(false);
+      T.toast(T.sentence(error.message || error), "error");
+    }
+  });
 
   let reloading = 0;
   ctx.on("games.changed", (payload) => {

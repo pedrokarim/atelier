@@ -6,6 +6,27 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Trois nouvelles sources d'images pour les jeux, sans compte ni clé :
+  le catalogue du Microsoft Store (Minecraft et les autres jeux Xbox), l'Epic
+  Games Store (Silver Palace, Mongil : Star Dive, Genshin Impact) et le
+  site officiel de quelques jeux absents des magasins (Azur Promilia).
+- Un cadenas sous chaque image de la fiche d'un jeu. Verrouillée, l'image ne
+  change plus ; une image choisie à la main est verrouillée d'office, et
+  celles choisies avant cette version le sont au premier démarrage.
+- « Mettre à jour les images » dans la bibliothèque et dans Réglages, et
+  « Chercher à nouveau » en haut des images de la fiche. L'icône du bouton
+  tourne tant que la recherche dure.
+
+### Modifié
+
+- Les images non verrouillées sont cherchées à nouveau au bout de sept
+  jours, même si Atelier reste ouvert. Une recherche qui ne trouve rien garde
+  l'ancienne image : avant, « Chercher à nouveau » effaçait d'abord toutes
+  les images du jeu, y compris celles choisies à la main.
+- Réglages affiche la date de la dernière mise à jour des images.
+
 ## [0.7.1] - 2026-12-14
 
 ### Corrigé
