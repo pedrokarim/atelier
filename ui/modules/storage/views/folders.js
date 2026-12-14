@@ -82,8 +82,10 @@ function createFolders(el, ctx, page) {
     scanButton.querySelector("span").textContent = analyzed() ? "Analyser de nouveau" : "Analyser";
 
     if (job.running) {
+      const replacing = body !== "running";
       body = "running";
       host.innerHTML = progressHtml(`Analyse de ${job.subject}`, job, '<button class="btn" id="cancel" type="button">Annuler</button>');
+      if (replacing) M.enter(host.firstElementChild, "fade");
       host.querySelector("#cancel").addEventListener("click", safely(async () => {
         cancelling = true;
         await ctx.request("explore.cancel");

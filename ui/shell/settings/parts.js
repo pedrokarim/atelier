@@ -59,21 +59,14 @@ A.copyText = copyText;
 
 /* « Enregistrement… » pendant la requête, puis « Enregistré » et sa coche tracée. */
 async function saving(task) {
-  const show = (html, kind = "") => {
-    const target = $("page").querySelector(".save-state");
-    if (!target) return null;
-    target.dataset.kind = kind;
-    target.innerHTML = html;
-    return target;
-  };
-  show("<span>Enregistrement…</span>");
+  const show = (kind, text) => A.saveMark($("page").querySelector(".save-state"), kind, text);
+  show("busy");
   try {
     const result = await task;
-    const target = show('<svg class="save-check" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span>Enregistré</span>', "ok");
-    if (target) A.motion.draw(target.querySelector("path"), 380);
+    show("ok");
     return result;
   } catch (error) {
-    show(`${A.icon("alert", 14)}<span>Non enregistré</span>`, "error");
+    show("error", "Non enregistré");
     A.toast(A.sentence(error.message), "error");
     throw error;
   }

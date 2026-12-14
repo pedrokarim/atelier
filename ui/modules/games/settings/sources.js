@@ -6,22 +6,22 @@ function sourcesHtml(model) {
   const { data, settings } = model;
   const off = new Set(settings.sourcesOff || []);
   const sources = (data.sources || []).map((source) => `
-    <label class="set-row toggle">
+    <label class="set-row toggle" data-key="source:${esc(source.id)}">
       <span class="set-text"><span class="set-title">${esc(source.name)}</span><span class="set-desc clip" title="${esc(source.how)}">${esc(source.how || (off.has(source.id) ? "Coupée" : ""))}</span></span>
       <span class="set-control">${off.has(source.id) ? "" : `<span class="gm-tag">${source.found} trouvé${source.found > 1 ? "s" : ""}</span>`}
         <input type="checkbox" data-source="${esc(source.id)}" ${off.has(source.id) ? "" : "checked"}><span class="track"><span class="thumb"></span></span></span>
     </label>`).join("");
   const folders = (settings.folders || []).map((folder) => `
-    <div class="set-row">
+    <div class="set-row" data-key="folder:${esc(folder)}">
       <span class="set-text"><span class="set-title">Dossier ajouté</span><span class="set-desc clip" title="${esc(folder)}">${esc(folder)}</span></span>
       <span class="set-control"><button class="btn" type="button" data-unfolder="${esc(folder)}">Retirer</button></span>
     </div>`).join("");
   return sources + folders + `
-    <div class="set-row">
+    <div class="set-row" data-key="add-folder">
       <span class="set-text"><span class="set-title">Ajouter un dossier</span><span class="set-desc">Atelier y reconnaît les jeux à leurs fichiers (Unity, Unreal, Godot…), sur deux niveaux de sous-dossiers.</span></span>
       <span class="set-control"><button class="btn" type="button" data-pick-folder>${T.icon("folder", 15)}Choisir un dossier</button></span>
     </div>
-    <div class="set-row">
+    <div class="set-row" data-key="removed">
       <span class="set-text"><span class="set-title">Fiches retirées</span><span class="set-desc">Les jeux retirés de la bibliothèque ne reviennent pas à la recherche suivante.</span></span>
       <span class="set-control"><button class="btn" type="button" data-removed>Voir la liste</button></span>
     </div>`;
@@ -55,6 +55,7 @@ function bindSources(box, model, redraw) {
     try {
       if (remove) {
         await model.save({ folders: (model.settings.folders || []).filter((folder) => folder !== remove.dataset.unfolder) });
+        await M.collapse(remove.closest(".set-row"));
         redraw();
       } else if (event.target.closest("[data-pick-folder]")) {
         const folder = await model.ctx.request("pick.folder");
@@ -88,7 +89,7 @@ async function openRemoved(ctx) {
         if (!button) return;
         try {
           await ctx.request("entry.reset", { id: button.dataset.restore });
-          button.closest(".gm-alt").remove();
+          await M.collapse(button.closest(".gm-alt"));
           if (!body.querySelector(".gm-alt")) close();
         } catch (error) {
           T.toast(T.sentence(error.message || error), "error");

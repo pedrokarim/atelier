@@ -121,26 +121,10 @@ function replay(element, className) {
   « Enregistrement… », puis « Enregistré » avec une coche qui se trace.
 */
 function saveIndicator(node) {
-  // Même coche que l'indicateur de la fenêtre principale (shell/settings/parts.js, saving).
-  // shortcut: recopie de l'indicateur du shell, qui n'est pas exposé hors d'autosave ; à retirer quand le noyau l'exposera.
-  const CHECK = '<svg class="save-check" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg>';
   return {
-    saving() {
-      node.dataset.kind = "";
-      node.title = "";
-      node.innerHTML = "<span>Enregistrement…</span>";
-    },
-    saved(animate = true) {
-      node.dataset.kind = "ok";
-      node.title = "";
-      node.innerHTML = `${CHECK}<span>Enregistré</span>`;
-      if (animate) M.draw(node.querySelector("path"), 380);
-    },
-    error(text) {
-      node.dataset.kind = "error";
-      node.title = text;
-      node.innerHTML = `${T.icon("alert", 14)}<span>${T.escape(text)}</span>`;
-    },
+    saving: () => T.saveMark(node, "busy"),
+    saved: (animate = true) => T.saveMark(node, "ok", "", "", animate),
+    error: (text) => T.saveMark(node, "error", text, text),
   };
 }
 

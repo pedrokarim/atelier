@@ -56,7 +56,8 @@
 .st-spot-detail { margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 18px; }
 .st-spot-bar { height: 6px; border-radius: 3px; background: var(--surface-2); overflow: hidden; }
 .st-spot-bar i { display: block; width: 0; height: 100%; border-radius: 3px; background: var(--mod); transition: width 900ms var(--ease-out); }
-.st-spot-size { font-weight: 600; text-align: right; white-space: nowrap; }
+.st-spot-size { font-weight: 600; text-align: right; white-space: nowrap; transition: color var(--dur-base) ease; }
+.st-spot-title { transition: color var(--dur-base) ease; }
 .st-spot-action { display: flex; justify-content: flex-end; }
 .st-spot.done .st-spot-title { color: var(--text-2); font-weight: 500; }
 .st-spot.done .st-spot-size { color: var(--muted); font-weight: 500; }

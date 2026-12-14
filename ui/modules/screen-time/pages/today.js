@@ -165,6 +165,8 @@ async function renderDay(root, ctx) {
     const before = [...ranks.querySelectorAll(".scr-rank")];
     const wanted = new Set(shown.map((app) => app.key));
     const entering = [];
+    // Autre jour, liste réduite : les lignes qui partent s'effacent sur place.
+    if (animate) M.ghost(before.filter((row) => !wanted.has(row.dataset.key)));
     M.reorder(before.filter((row) => wanted.has(row.dataset.key)), () => {
       for (const row of before) if (!wanted.has(row.dataset.key)) { row.remove(); rankRows.delete(row.dataset.key); }
       for (const app of shown) {
@@ -186,10 +188,15 @@ async function renderDay(root, ctx) {
       row.querySelector(".scr-track i").style.width = `${(app.active / max) * 100}%`;
       M.tween(row.querySelector(".scr-rank-time"), app.active, { format: T.duration, duration: 800 });
     }
-    $("#ranksEmpty").hidden = apps.length > 0;
+    // Ce qui apparaît après une action (état vide, bouton « Afficher ») arrive en fondu.
+    const reveal = (node, hidden) => {
+      if (animate && node.hidden && !hidden) M.enter(node, "rise");
+      node.hidden = hidden;
+    };
+    reveal($("#ranksEmpty"), apps.length > 0);
     $("#rankMeta").textContent = day.isToday ? "Aujourd’hui" : T.capitalize(T.dateLabel(date, "short"));
     const more = $("#more");
-    more.hidden = apps.length <= TOP;
+    reveal(more, apps.length <= TOP);
     more.textContent = showAll ? "Réduire la liste" : `Afficher les ${apps.length - TOP}${NB}autres`;
   }
 
@@ -197,7 +204,9 @@ async function renderDay(root, ctx) {
     const box = $("#timeline");
     const keys = day.apps.filter((app) => app.active > 0 || app.open > 0).slice(0, 8).map((app) => app.key);
     if (!keys.length) {
+      const already = box.querySelector(":scope > .empty");
       box.innerHTML = `<div class="empty">${T.icon("clock", 26)}Rien d’enregistré pour cette journée.</div>`;
+      if (animate && !already) M.enter(box.firstElementChild, "fade");
       return;
     }
     const left = (second) => `${(second / 86400) * 100}%`;

@@ -6,15 +6,11 @@ const { collapse, grow } = M;
    (dossiers de projets, projets ignorés). */
 async function saving(root, work) {
   const node = root.querySelector(".save-state");
-  const show = (kind, text) => {
-    if (!node) return;
-    node.dataset.kind = kind;
-    node.innerHTML = `${kind === "ok" ? T.icon("check", 14) : kind === "error" ? T.icon("alert", 14) : ""}<span>${T.escape(text)}</span>`;
-  };
-  show("", "Enregistrement…");
+  const show = (kind, text) => T.saveMark(node, kind, text);
+  show("busy");
   try {
     const result = await work();
-    show("ok", "Enregistré");
+    show("ok");
     return result;
   } catch (error) {
     show("error", "Non enregistré");

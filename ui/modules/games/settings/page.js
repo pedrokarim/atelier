@@ -45,7 +45,9 @@ async function renderSettings(root, ctx) {
   loadPreviews(looks, ctx);
   bindLooks(looks, model);
   const sources = root.querySelector("#gmSources");
-  bindSources(sources, model, () => { sources.innerHTML = sourcesHtml(model); });
+  // Les lignes gardées glissent, une ligne nouvelle (dossier ajouté) arrive en fondu.
+  const redrawSources = () => M.swap(sources, () => { sources.innerHTML = sourcesHtml(model); });
+  bindSources(sources, model, redrawSources);
   bindArt(root.querySelector("#gmArt"), model);
 
   root.querySelector("#gmCount").addEventListener("change", async (event) => {
@@ -75,7 +77,7 @@ async function renderSettings(root, ctx) {
   ctx.on("games.changed", async () => {
     model.data = await ctx.request("library").catch(() => model.data);
     root.querySelector("#gmSourcesLede").textContent = sourcesLede(model.data);
-    sources.innerHTML = sourcesHtml(model);
+    redrawSources();
     root.querySelector("#gmArt").innerHTML = artHtml(model);
   });
 

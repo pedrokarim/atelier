@@ -41,6 +41,7 @@ const api = {
   saveState,
   invalidInput,
   autosave,
+  saveMark,
   icon,
   sep,
   get none() { return noneMark(); },

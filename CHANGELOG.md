@@ -34,6 +34,19 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
   fermeture descend en accélérant. Les notifications du bureau en profitent.
 - Les lignes de réglages ont la même allure dans les Réglages d'Atelier et
   dans ceux de chaque module.
+- Des transitions là où l'interface changeait d'un coup. Un widget retiré
+  de l'accueil se replie et les autres viennent prendre sa place ; un widget
+  ajouté apparaît à l'endroit où il se pose. Une recherche ou un filtre
+  efface les lignes écartées pendant que les autres remontent (Processus,
+  Applications, bibliothèque des jeux). Les menus et le bouton de
+  l'assistant repartent comme ils sont venus. Un changement de palette ou
+  d'icônes passe en fondu. La coche « Enregistré » se trace partout de la
+  même façon. Les boutons ronds s'enfoncent sous le clic.
+
+### Corrigé
+
+- La pastille de l'entrée active, dans la barre latérale, masquait le nom
+  de la page pendant qu'elle glissait vers elle.
 - Pour les contributeurs : plus aucun fichier d'interface ne dépasse
   400 lignes, et `cargo test` n'admet plus d'exception.
 

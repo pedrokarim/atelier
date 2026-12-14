@@ -119,6 +119,9 @@ async function renderApps(root, ctx) {
     const rows = [...rowsByKey.values()];
     const before = rows.filter((row) => !row.hidden);
     const entering = rows.filter((row) => row.hidden && shown.has(row.dataset.key));
+    // Les lignes écartées par le filtre s'effacent sur place pendant que les autres remontent.
+    if (!initial) M.ghost(before.filter((row) => !shown.has(row.dataset.key)));
+    const release = initial ? () => {} : M.holdHeight(rowsBox);
     M.reorder(before, () => {
       for (const row of rows) {
         row.hidden = !shown.has(row.dataset.key);
@@ -126,6 +129,7 @@ async function renderApps(root, ctx) {
       }
       for (const app of list) rowsBox.appendChild(rowsByKey.get(app.key));
     });
+    release();
     if (!initial) {
       M.stagger(entering, { step: 25 });
       entering.forEach((row) => growSpark(row, 120));
@@ -144,6 +148,7 @@ async function renderApps(root, ctx) {
       ? (showHidden ? `Dont ${hiddenCount}${NB}masquée${hiddenCount > 1 ? "s" : ""}` : `${hiddenCount}${NB}masquée${hiddenCount > 1 ? "s" : ""} non affichée${hiddenCount > 1 ? "s" : ""}`)
       : "";
     const empty = $("#empty");
+    if (empty.hidden && !list.length && !initial) M.enter(empty, "rise");
     empty.hidden = list.length > 0;
     $("#thead").style.visibility = list.length ? "" : "hidden";
     if (!list.length) {

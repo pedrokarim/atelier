@@ -69,7 +69,8 @@ function mountPanel() {
     if (!panel.hidden && panel.classList.contains("shown")) return;
     clearTimeout(closing);
     panel.hidden = false;
-    fab.hidden = true;
+    // Le bouton rond rétrécit pendant que le panneau entre.
+    M.hide(fab, "shrink");
     fab.setAttribute("aria-expanded", "true");
     chat.redraw();
     requestAnimationFrame(() => requestAnimationFrame(() => panel.classList.add("shown")));
@@ -84,7 +85,8 @@ function mountPanel() {
     const done = () => {
       if (panel.classList.contains("shown")) return;
       panel.hidden = true;
-      fab.hidden = route.startsWith("assistant/");
+      if (route.startsWith("assistant/")) fab.hidden = true;
+      else M.show(fab, "shrink");
     };
     if (M.still()) done();
     else closing = setTimeout(done, 240);

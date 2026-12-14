@@ -192,16 +192,17 @@ function conversation(root, ctx, options = {}) {
   }
 
   function setMenu(open) {
-    if (open === !menu.hidden) return;
+    // Un menu qui repart (inert) peut être rouvert avant d'avoir disparu.
+    if (open === !menu.hidden && !menu.inert) return;
     modelButton.setAttribute("aria-expanded", String(open));
+    const side = () => (menu.classList.contains("below") ? "drop" : "rise");
+    // Il repart par où il est venu ; rouvert pendant sa sortie, il reste.
     if (!open) {
-      menu.hidden = true;
+      M.hide(menu, side());
       return;
     }
     menu.innerHTML = menuHtml();
-    menu.hidden = false;
-    placeMenu();
-    M.enter(menu, menu.classList.contains("below") ? "drop" : "rise");
+    M.show(menu, () => { placeMenu(); return side(); });
     menu.querySelector('[aria-checked="true"]')?.focus({ preventScroll: true });
     if (!detected) {
       detect(ctx).then((found) => {
@@ -231,7 +232,7 @@ function conversation(root, ctx, options = {}) {
 
   modelButton.addEventListener("click", (event) => {
     event.stopPropagation();
-    setMenu(menu.hidden);
+    setMenu(menu.hidden || menu.inert);
   });
   const outside = (event) => {
     if (!menu.hidden && !menu.contains(event.target) && !modelButton.contains(event.target)) setMenu(false);
@@ -267,10 +268,13 @@ function conversation(root, ctx, options = {}) {
       .map((idea) => (typeof idea === "string" ? { icon: options.ideaIcon?.() || "sparkles", text: idea } : idea));
     const text = list.map((idea) => idea.text).join("\n");
     if (text === ideasText) return;
+    const replacing = Boolean(ideasText);
     ideasText = text;
     ideas.querySelectorAll(".as-idea").forEach((node) => node.remove());
     ideas.insertAdjacentHTML("beforeend", list.map((idea) =>
       `<button class="as-idea" type="button" data-idea="${T.escape(idea.text)}">${idea.brand ? T.brand(idea.brand, 16) : T.icon(idea.icon, 16)}<span>${T.escape(idea.text)}</span></button>`).join(""));
+    // D'autres idées (une autre page derrière le panneau) arrivent l'une après l'autre.
+    if (replacing && moving()) M.stagger(ideas.querySelectorAll(".as-idea"), { step: 40 });
   }
 
   /* --- Le fil --- */

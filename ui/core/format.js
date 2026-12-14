@@ -144,6 +144,23 @@ function saveState() {
   return '<span class="save-state" aria-live="polite"></span>';
 }
 
+/* Écrit l'état dans un .save-state : `busy` (« Enregistrement… »), `ok`
+   (« Enregistré », coche tracée sauf `animate` faux) ou `error` (`text`,
+   détail en infobulle). */
+function saveMark(node, kind, text = "", detail = "", animate = true) {
+  if (!node) return;
+  node.dataset.kind = kind === "busy" ? "" : kind;
+  node.title = detail;
+  if (kind === "ok") {
+    node.innerHTML = '<svg class="save-check" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.5 8.5l3 3 6-7"/></svg><span>Enregistré</span>';
+    if (animate) draw(node.querySelector("path"), 380);
+  } else if (kind === "error") {
+    node.innerHTML = `${icon("alert", 14)}<span>${escape(text)}</span>`;
+  } else {
+    node.innerHTML = "<span>Enregistrement…</span>";
+  }
+}
+
 function invalidInput(message) {
   const error = new Error(message);
   error.invalid = true;
@@ -157,25 +174,19 @@ function autosave(root, save) {
   const typed = (target) => target.matches('textarea, input:not([type]), input[type="text"], input[type="number"], input[type="search"], input[type="url"]');
   const skipped = (target) => Boolean(target.closest('[data-autosave="off"]'));
 
-  function show(text, kind = "", detail = "") {
-    const node = root.querySelector(".save-state");
-    if (!node) return;
-    node.dataset.kind = kind;
-    node.title = detail;
-    node.innerHTML = `${kind === "ok" ? icon("check", 14) : kind === "error" ? icon("alert", 14) : ""}<span>${escape(text)}</span>`;
-  }
+  const show = (kind, text, detail) => saveMark(root.querySelector(".save-state"), kind, text, detail);
 
   function flush() {
     clearTimeout(timer);
     dirty = false;
     queue = queue.then(async () => {
-      show("Enregistrement…");
+      show("busy");
       try {
         await save();
-        show("Enregistré", "ok");
+        show("ok");
       } catch (error) {
         const message = sentence(error.message || error);
-        show(error.invalid ? `À corriger${NBSP}: ${message}` : "Non enregistré", "error", message);
+        show("error", error.invalid ? `À corriger${NBSP}: ${message}` : "Non enregistré", message);
         if (!error.invalid) toast(message, "error");
       }
     });

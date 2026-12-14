@@ -216,7 +216,11 @@
 .as-fab { position: fixed; right: 24px; bottom: 24px; z-index: 20; display: grid; place-items: center; width: 52px; height: 52px; border: 0; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-lg), var(--highlight); cursor: pointer; transition: transform var(--dur-base) var(--ease-out); }
 .as-fab:active { transform: scale(0.94); }
 .as-fab:focus-visible { outline: none; box-shadow: var(--shadow-lg), var(--ring); }
-.as-fab[data-waiting]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); }
+/* La pastille d'une confirmation en attente surgit, puis bat doucement. */
+.as-fab[data-waiting]::after { content: ""; position: absolute; top: 4px; right: 4px; width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 2px var(--surface); animation: as-dot-in 420ms var(--ease-pop) both, as-dot-beat 2.4s ease-out 600ms infinite; }
+@keyframes as-dot-in { from { transform: scale(0); } }
+@keyframes as-dot-beat { 0% { box-shadow: 0 0 0 2px var(--surface), 0 0 0 2px color-mix(in srgb, var(--accent) 45%, transparent); } 70%, 100% { box-shadow: 0 0 0 2px var(--surface), 0 0 0 9px transparent; } }
+@media (prefers-reduced-motion: reduce) { .as-fab[data-waiting]::after { animation: none; } }
 body:has(.as-fab:not([hidden])) .page { padding-bottom: 96px; }
 /* Les toasts montent au-dessus du bouton, ou passent à gauche du panneau ouvert. */
 body:has(.as-fab:not([hidden])) { --toast-bottom: 92px; }

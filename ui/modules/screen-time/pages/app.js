@@ -17,6 +17,11 @@ async function renderApp(root, ctx) {
     const month = app.days.reduce((sum, day) => sum + day.active, 0);
     const budget = app.budget;
 
+    // Après une action (masquer, renommer, budget), ce qui change entre en
+    // fondu ; le relevé des 15 s, lui, réécrit la page sans bouger.
+    const oldTitle = root.querySelector(".page-title")?.textContent;
+    const oldBudget = root.querySelector("#budgetCard");
+    if (oldBudget && !budget) M.ghost([oldBudget]);
     root.innerHTML = `
       <div class="page-head">
         <button class="btn-icon" id="back" type="button" title="Retour aux applications">${T.icon("chevronLeft", 17)}</button>
@@ -53,7 +58,7 @@ async function renderApp(root, ctx) {
         </section>
 
         ${budget ? `
-        <section class="card">
+        <section class="card" id="budgetCard">
           <div class="card-head"><div class="card-title">Budget du jour</div><div class="spacer"></div><span class="state ${budget.state}">${stateLabel(budget.state)}</span></div>
           ${budgetMeter(budget)}
           <div class="stat-note" style="margin-top:8px">${T.duration(budget.used)} sur ${T.duration(budget.limit)} ${metricLabel(budget.metric)}${budget.extension ? ` (dont ${budget.extension}${NB}min de rallonge)` : ""}${T.sep}${actionLabel(budget.action)}</div>
@@ -77,6 +82,9 @@ async function renderApp(root, ctx) {
 
     root.querySelectorAll("[data-fit]").forEach((node) => { node.title = node.textContent; });
     bigDuration(root.querySelector("#todayValue"), app.today.active);
+    const title = root.querySelector(".page-title");
+    if (oldTitle !== undefined && oldTitle !== title.textContent) M.enter(title, "fade");
+    if (oldTitle !== undefined && budget && !oldBudget) M.grow(root.querySelector("#budgetCard"));
     bigDuration(root.querySelector("#weekValue"), week);
     bigDuration(root.querySelector("#thirdValue"), app.runningSince ? (Date.now() - app.runningSince) / 1000 : month);
 

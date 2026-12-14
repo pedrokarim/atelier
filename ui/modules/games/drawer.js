@@ -175,6 +175,8 @@ function createDrawer(page) {
     // Le choix du clic et le favori changent ce que montre la fiche.
     if (event.target.name === "gmVia" || event.target.id === "gmFavorite") {
       await autosave.flush();
+      // L'interrupteur ou la carte finit son mouvement avant que la fiche se redessine.
+      await M.wait(M.still() ? 0 : 220);
       openDrawer(ui.open, true);
     }
   });
@@ -215,6 +217,10 @@ function createDrawer(page) {
         const rules = [...(entry[key] || [])];
         rules.splice(Number(index), 1);
         await saveEntry({ ...entry, [key]: rules });
+        // La puce rétrécit et s'efface, puis la fiche se resynchronise à l'identique.
+        const chip = unrule.closest(".gm-proc");
+        await M.leave(chip, "shrink");
+        M.reorder([...chip.parentElement.children].filter((node) => node !== chip), () => chip.remove());
         openDrawer(entry.id, true);
         return;
       }
@@ -224,7 +230,9 @@ function createDrawer(page) {
         const group = addRule.closest(".gm-proc-group");
         if (group.querySelector(".gm-proc-input")) return;
         group.insertAdjacentHTML("beforeend", `<input class="input gm-proc-input" data-autosave="off" data-rulefor="${addRule.dataset.addrule}" placeholder="Nom du programme (jeu.exe) ou dossier suivi de \\*, puis Entrée" aria-label="Processus à ajouter">`);
-        group.querySelector(".gm-proc-input").focus();
+        const input = group.querySelector(".gm-proc-input");
+        input.focus();
+        M.grow(input);
         return;
       }
 
@@ -236,6 +244,7 @@ function createDrawer(page) {
         const alts = [...(entry.altLaunchers || [])];
         alts.splice(Number(altRemove.dataset.altRemove), 1);
         await saveEntry({ ...entry, altLaunchers: alts });
+        await M.collapse(altRemove.closest(".gm-alt"));
         openDrawer(entry.id, true);
         return;
       }
@@ -263,7 +272,7 @@ function createDrawer(page) {
   drawer.addEventListener("keydown", async (event) => {
     const input = event.target.closest(".gm-proc-input");
     if (!input) return;
-    if (event.key === "Escape") { event.stopPropagation(); input.remove(); return; }
+    if (event.key === "Escape") { event.stopPropagation(); M.collapse(input); return; }
     if (event.key !== "Enter") return;
     const value = input.value.trim();
     if (!value) return;
@@ -272,6 +281,10 @@ function createDrawer(page) {
     try {
       await saveEntry({ ...entry, [key]: [...(entry[key] || []), value] });
       openDrawer(entry.id, true);
+      // La nouvelle puce, dernière de son groupe, apparaît.
+      const kind = input.dataset.rulefor;
+      const chips = drawer.querySelectorAll(`[data-addrule="${kind}"]`)[0]?.parentElement.querySelectorAll(".gm-proc");
+      M.enter(chips?.[chips.length - 1], "shrink");
     } catch (error) {
       T.toast(T.sentence(error.message || error), "error");
     }
@@ -328,6 +341,7 @@ function createDrawer(page) {
               await saveEntry({ ...entry, altLaunchers: [...(entry.altLaunchers || []), alt] });
               close();
               openDrawer(entry.id, true);
+              M.grow([...drawer.querySelectorAll(".gm-alt")].pop());
             } catch (error) {
               T.toast(T.sentence(error.message || error), "error");
             }

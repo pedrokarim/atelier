@@ -122,8 +122,11 @@ function createSpace(el, ctx, page) {
     if (job.running || !spots) {
       spotsMeta.textContent = "Mesure en cours";
       if (spotsKey !== "progress") {
+        // La liste cède la place à la barre de progression en fondu.
+        const replacing = spotsKey !== "";
         spotsKey = "progress";
         spotsHost.innerHTML = progressHtml("Mesure en cours", job);
+        if (replacing) M.enter(spotsHost.firstElementChild, "fade");
       }
       return;
     }
@@ -172,7 +175,9 @@ function createSpace(el, ctx, page) {
       row.classList.toggle("done", done);
       const action = row.querySelector(".st-spot-action");
       const button = action.querySelector("[data-clear]");
-      if (done) action.innerHTML = "";
+      // Vidé : le bouton rétrécit et s'efface avant de partir.
+      if (done && button) M.leave(button, "shrink").then(() => { if (row.classList.contains("done")) action.innerHTML = ""; });
+      else if (done) action.innerHTML = "";
       else if (button) Object.assign(button, { disabled: false, textContent: "Vider" });
       else action.innerHTML = `<button class="btn" type="button" data-clear="${T.escape(spot.id)}">Vider</button>`;
     }

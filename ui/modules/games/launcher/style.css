@@ -40,13 +40,14 @@
 .gl-search input::placeholder { color: rgb(255 255 255 / 55%); }
 .gl-search:focus-within { box-shadow: 0 0 0 2px rgb(255 255 255 / 35%); }
 .gl-chips { display: flex; flex: 1; gap: 6px; min-width: 0; overflow-x: auto; overflow-y: hidden; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 calc(100% - 40px), transparent); }
-.gl-chip { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border: 0; border-radius: 16px; background: rgb(255 255 255 / 8%); color: var(--gl-ink-2); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.gl-chip { display: inline-flex; flex: none; align-items: center; gap: 6px; height: 32px; padding: 0 12px 0 6px; border: 0; border-radius: 16px; background: rgb(255 255 255 / 8%); color: var(--gl-ink-2); font: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; transition: background var(--dur-fast) ease, color var(--dur-fast) ease, scale 80ms ease; }
+.gl-chip:active { scale: 0.96; }
 .gl-chip.plain { padding-left: 12px; }
 .gl-chip img { width: 20px; height: 20px; border-radius: 50%; object-fit: cover; }
 .gl-chip[aria-pressed="true"] { background: var(--gl-ink); color: var(--gl-dark); font-weight: 600; }
 .gl-chip small { opacity: 0.6; }
 .gl-modes { display: flex; flex: none; gap: 2px; padding: 4px; border-radius: 14px; background: rgb(255 255 255 / 8%); }
-.gl-modes button { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: rgb(255 255 255 / 75%); font: inherit; font-size: 12.5px; cursor: pointer; }
+.gl-modes button { display: flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px; border: 0; border-radius: 10px; background: transparent; color: rgb(255 255 255 / 75%); font: inherit; font-size: 12.5px; cursor: pointer; transition: background var(--dur-fast) ease, color var(--dur-fast) ease; }
 .gl-modes button[aria-pressed="true"] { background: var(--gl-ink); color: var(--gl-dark); font-weight: 600; }
 .gl-close { display: grid; flex: none; place-items: center; width: 40px; height: 40px; border: 0; border-radius: 20px; background: var(--gl-faint); color: var(--gl-ink); cursor: pointer; }
 .gl-root button:focus-visible { outline: 2px solid rgb(255 255 255 / 70%); outline-offset: 2px; }

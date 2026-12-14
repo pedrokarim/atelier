@@ -16,14 +16,18 @@
 
 .board.editing .widget { cursor: grab; }
 .board.editing .widget .widget-menu { opacity: 1; }
-.board.editing .widget::after {
+/* Le contour du mode Organiser apparaît et s'efface en fondu. */
+.board .widget::after {
   content: "";
   position: absolute;
   inset: 0;
   border-radius: inherit;
   box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--accent) 45%, transparent);
   pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--dur-base) var(--ease-out);
 }
+.board.editing .widget::after { opacity: 1; }
 .board .widget.dragging { opacity: 0.35; }
 .board .widget.drop-target { transform: scale(0.98); box-shadow: 0 0 0 2px var(--accent); }
 

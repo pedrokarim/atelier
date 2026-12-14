@@ -234,7 +234,8 @@ function threadNodes(view) {
       node.classList.remove("open");
       setTimeout(() => node.remove(), 400);
     } else {
-      node.remove();
+      // « Réflexion… », une erreur qu'on relance : le bloc se replie au lieu de sauter.
+      M.collapse(node);
     }
   }
 

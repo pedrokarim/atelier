@@ -70,6 +70,7 @@ function openMenu() {
         await A.request("core", "widget.update", { size });
         mount.destroy();
         mount = A.mountWidget(frame, instance);
+        A.motion.enter(frame.querySelector(".widget-body"), "fade");
       },
     });
     items.push("separator");

@@ -58,16 +58,29 @@ function mountLauncher(root, ctx) {
   }
 
   function renderChrome() {
-    $(".gl-chips").innerHTML = launcherChips(state).map((chip) => {
+    // Mêmes filtres qu'avant : seuls l'état pressé et les nombres changent,
+    // le fond du bouton choisi passe en fondu au lieu d'être redessiné.
+    const chips = launcherChips(state);
+    const host = $(".gl-chips");
+    const shown = [...host.querySelectorAll("[data-filter]")];
+    if (shown.length === chips.length && chips.every((chip, index) => shown[index].dataset.filter === chip.id)) {
+      chips.forEach((chip, index) => {
+        shown[index].setAttribute("aria-pressed", String(state.filter === chip.id));
+        shown[index].querySelector("small").textContent = chip.count;
+      });
+    } else host.innerHTML = chips.map((chip) => {
       const sample = state.games.find((entry) => (entry.launcher || entry.launcherName) === chip.id);
       const icon = sample ? launcherIconHtml(state, sample, "") : "";
       return `<button class="gl-chip${icon ? "" : " plain"}" type="button" data-filter="${esc(chip.id)}" aria-pressed="${state.filter === chip.id}">${icon}${esc(chip.label)} <small>${chip.count}</small></button>`;
     }).join("");
-    $(".gl-modes").innerHTML = LAUNCHER_MODES.map((mode) =>
+    const modes = $(".gl-modes");
+    if (modes.children.length) modes.querySelectorAll("[data-mode]").forEach((button) => button.setAttribute("aria-pressed", String(state.mode === button.dataset.mode)));
+    else modes.innerHTML = LAUNCHER_MODES.map((mode) =>
       `<button type="button" data-mode="${mode.id}" aria-pressed="${state.mode === mode.id}">${T.icon(mode.icon, 15)}${mode.label}</button>`).join("");
     shell.dataset.mode = state.mode;
   }
 
+  let shownMode = null;
   function render() {
     current?.destroy?.();
     renderChrome();
@@ -75,6 +88,11 @@ function mountLauncher(root, ctx) {
     $(".gl-status").textContent = `${list.length} sur ${state.games.length}`;
     current = LAUNCHER_VIEWS[state.mode]({ state, list, root: $(".gl-view"), byId, backdrop });
     current.select(false);
+    // Changement d'affichage : la liste et le carrousel entrent comme la grille.
+    if (shownMode && shownMode !== state.mode && state.mode !== "grid") {
+      T.motion.stagger($(".gl-view").querySelectorAll(".gl-row, .gl-car-card"), { step: 18, y: 12 });
+    }
+    shownMode = state.mode;
   }
 
   function move(delta, row = false) {

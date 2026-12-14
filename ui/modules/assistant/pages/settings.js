@@ -153,16 +153,13 @@ async function renderSettings(root, ctx) {
   /* Mascotte : enregistrée seule, même pendant une réponse. */
   async function saveLook(payload) {
     const status = root.querySelector(".save-state");
-    status.dataset.kind = "";
-    status.innerHTML = "<span>Enregistrement…</span>";
+    T.saveMark(status, "busy");
     try {
       state = await ctx.request("settings.save", payload);
       applyMascot(state);
-      status.dataset.kind = "ok";
-      status.innerHTML = `${T.icon("check", 14)}<span>Enregistré</span>`;
+      T.saveMark(status, "ok");
     } catch (error) {
-      status.dataset.kind = "error";
-      status.innerHTML = `${T.icon("alert", 14)}<span>Non enregistré</span>`;
+      T.saveMark(status, "error", "Non enregistré");
       T.toast(T.sentence(error.message), "error");
     }
   }

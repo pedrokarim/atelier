@@ -20,6 +20,7 @@ async function renderChat(root, ctx) {
       // Le titre de la conversation : sa première demande.
       const first = state.entries.find((entry) => entry.kind === "user");
       const show = state.enabled && Boolean(first);
+      if (clearButton.hidden && show) M.enter(clearButton, "fade");
       clearButton.hidden = !show;
       clearButton.disabled = state.busy;
       title.textContent = show ? first.text.split("\n")[0] : "";

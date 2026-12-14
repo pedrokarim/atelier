@@ -11,7 +11,7 @@
 .gm-head, .gm-row { display: grid; grid-template-columns: 44px minmax(0, 1.6fr) minmax(0, 1.2fr) 196px 92px minmax(0, 1.1fr) 36px; align-items: center; gap: 16px; padding: 0 20px; }
 .gm-head { height: 40px; color: var(--muted); font-size: 12px; border-bottom: 1px solid var(--border); }
 .gm-head .num { text-align: right; }
-.gm-row { position: relative; min-height: 76px; cursor: pointer; }
+.gm-row { position: relative; min-height: 76px; cursor: pointer; transition: background var(--dur-instant) ease; }
 .gm-row + .gm-row::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--border); }
 .gm-row:hover, .gm-row[aria-selected="true"] { background: var(--surface-2); }
 .gm-row:focus-visible { outline: none; box-shadow: inset var(--ring); }
@@ -33,10 +33,15 @@
 .gm-row .segmented button[disabled] { opacity: 0.4; cursor: default; }
 /* Au repos, la colonne dit ce que fait le clic ; le choix s'ouvre sur la
    ligne survolée ou atteinte au clavier. */
-.gm-click { min-width: 0; display: flex; }
+/* Les deux occupent la même case et se relaient en fondu. */
+.gm-click { min-width: 0; display: grid; align-items: center; }
+.gm-click > * { grid-area: 1 / 1; transition: opacity var(--dur-fast) var(--ease-out), visibility 0s linear var(--dur-fast); }
+.gm-click .segmented { justify-self: start; }
 .gm-click-val { min-width: 0; color: var(--text-2); font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.gm-row:not(:hover):not(:focus-within) .gm-click .segmented { display: none; }
-.gm-row:is(:hover, :focus-within) .gm-click-val { display: none; }
+.gm-row:not(:hover):not(:focus-within) .gm-click .segmented,
+.gm-row:is(:hover, :focus-within) .gm-click-val { opacity: 0; visibility: hidden; }
+.gm-row:is(:hover, :focus-within) .gm-click .segmented,
+.gm-row:not(:hover):not(:focus-within) .gm-click-val { transition-delay: 0s; }
 .gm-empty { padding: 40px 20px; text-align: center; color: var(--muted); }
 .gm-empty b { display: block; margin-bottom: 4px; color: var(--text); font-weight: 600; }
 .gm-empty .btn { margin-top: 12px; }

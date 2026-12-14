@@ -20,6 +20,7 @@
 
 const MODULE = "games";
 const T = Atelier;
+const M = T.motion;
 const NB = T.NBSP;
 const esc = T.escape;
 const { pageHead } = T;

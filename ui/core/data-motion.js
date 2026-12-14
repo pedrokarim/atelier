@@ -251,7 +251,83 @@ function grow(element) {
   ], { duration: 420, easing: token("--ease-out") }).onfinish = () => { element.style.overflow = ""; };
 }
 
+/*
+  Fantômes : une copie figée de chaque élément visible, posée à sa place
+  (position fixe), s'efface pendant que l'original est masqué ou retiré tout
+  de suite. Les voisins peuvent glisser en même temps (reorder) : rien
+  n'attend la fin de la sortie. La copie reste à côté de l'original, pour
+  garder les styles qui dépendent de ses parents.
+*/
+function ghost(nodes, duration = 120) {
+  if (still()) return;
+  for (const node of nodes) {
+    const box = node.getBoundingClientRect();
+    if (!node.isConnected || !box.width || !box.height || box.bottom < 0 || box.top > innerHeight) continue;
+    const copy = node.cloneNode(true);
+    copy.removeAttribute("id");
+    copy.querySelectorAll("[id]").forEach((inner) => inner.removeAttribute("id"));
+    copy.inert = true;
+    copy.setAttribute("aria-hidden", "true");
+    Object.assign(copy.style, {
+      position: "fixed", left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px`,
+      margin: "0", pointerEvents: "none", zIndex: "1",
+    });
+    node.after(copy);
+    // Courbe qui chute d'emblée : la copie est presque effacée quand les
+    // voisins arrivent sur elle, aucun texte ne passe sur un autre.
+    copy.animate([{ opacity: 1 }, { opacity: 0, transform: "scale(0.98)" }], { duration, easing: token("--ease-out"), fill: "forwards" })
+      .finished.then(() => copy.remove(), () => copy.remove());
+  }
+}
+
+/*
+  Une liste qui raccourcit d'un coup (filtre, recherche) ferait remonter le
+  défilement de la page, et les lignes qui glissent passeraient sur ce qui
+  les précède. holdHeight() fige la hauteur de `host` ; release(), appelé
+  une fois les lignes masquées, la ramène en douceur à celle du contenu.
+*/
+function holdHeight(host) {
+  const old = host.offsetHeight;
+  host.style.minHeight = `${old}px`;
+  return function release() {
+    const rows = [...host.children].filter((child) => !child.hidden && child.offsetParent);
+    const base = rows[0]?.offsetParent === host ? 0 : host.offsetTop;
+    const natural = rows.length
+      ? Math.max(...rows.map((child) => child.offsetTop + child.offsetHeight)) - base + parseFloat(getComputedStyle(host).paddingBottom)
+      : 0;
+    host.style.minHeight = "";
+    if (natural < old && !still()) host.animate([{ minHeight: `${old}px` }, { minHeight: `${natural}px` }], { duration: 420, easing: token("--ease-out") });
+  };
+}
+
+/*
+  Masquer après la sortie, montrer avec une entrée. Un show() pendant la
+  sortie l'annule : l'élément reste, sans clignoter. `kind` peut être une
+  fonction, appelée une fois l'élément affiché (pour mesurer où il s'ouvre).
+*/
+function hide(element, kind = "rise", duration = undefined) {
+  if (!element || element.hidden) return Promise.resolve();
+  const ticket = (element.motionTicket = (element.motionTicket || 0) + 1);
+  return leave(element, kind, duration).then(() => {
+    if (element.motionTicket !== ticket) return;
+    element.hidden = true;
+    element.inert = false;
+    element.getAnimations().forEach((animation) => animation.cancel());
+  });
+}
+
+function show(element, kind = "rise", duration = undefined) {
+  if (!element) return;
+  element.motionTicket = (element.motionTicket || 0) + 1;
+  const appearing = element.hidden || element.inert;
+  element.getAnimations().forEach((animation) => animation.cancel());
+  element.inert = false;
+  element.hidden = false;
+  const resolved = typeof kind === "function" ? kind() : kind;
+  if (appearing) enter(element, resolved, duration);
+}
+
 const motion = {
   still, token, wait, filled, enter, leave, from, snapshot, play, swap, transition,
-  tween, roll, onEnter, loop, reorder, draw, stagger, trail, glide, placeOn, collapse, grow,
+  tween, roll, onEnter, loop, reorder, draw, stagger, trail, glide, placeOn, collapse, grow, ghost, hide, show, holdHeight,
 };

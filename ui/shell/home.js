@@ -91,6 +91,7 @@ function buildBoard() {
         <button class="btn btn-primary" type="button" id="emptyAdd">${A.icon("plus", 15)}Ajouter un widget</button>
       </div>`;
     $("emptyAdd").addEventListener("click", openCatalog);
+    A.motion.stagger($("board").children, { step: 50 });
     return;
   }
 
@@ -108,6 +109,23 @@ function buildBoard() {
   applyEditing();
 }
 
+/* Un widget ajouté : seul son cadre se pose, les autres gardent leur état. */
+function addFrame(instance) {
+  const board = $("board");
+  if (!board || board.classList.contains("board-empty")) {
+    buildBoard();
+    A.motion.stagger($("board")?.children || [], { step: 50 });
+    return;
+  }
+  const frame = widgetFrame(instance);
+  board.appendChild(frame);
+  mounts.set(instance.id, A.mountWidget(frame, instance));
+  wireFrame(frame, instance);
+  applyEditing();
+  frame.scrollIntoView({ block: "nearest", behavior: A.motion.still() ? "auto" : "smooth" });
+  A.motion.enter(frame, "shrink", 360);
+}
+
 function wireFrame(frame, instance) {
   const menu = frame.querySelector(".widget-menu");
   menu.addEventListener("click", (event) => {
@@ -123,10 +141,14 @@ function wireFrame(frame, instance) {
         current: instance.size,
         choose: (size) => {
           instance.size = size;
-          frame.className = `widget size-${size}`;
-          frame.draggable = editing;
+          // Le widget change de case, ses voisins glissent jusqu'à leur nouvelle place.
+          A.motion.reorder([...$("board").children], () => {
+            frame.className = `widget size-${size}`;
+            frame.draggable = editing;
+          });
           mounts.get(instance.id).destroy();
           mounts.set(instance.id, A.mountWidget(frame, { ...instance, size }));
+          A.motion.enter(frame.querySelector(".widget-body"), "fade");
           saveBoard();
         },
       });
@@ -158,13 +180,20 @@ function wireFrame(frame, instance) {
       label: "Retirer de l’accueil",
       icon: "trash",
       danger: true,
-      action: () => {
+      action: async () => {
         mounts.get(instance.id)?.destroy();
         mounts.delete(instance.id);
         layout.board = layout.board.filter((candidate) => candidate.id !== instance.id);
-        frame.remove();
         saveBoard();
-        if (!layout.board.length) buildBoard();
+        // Le widget rétrécit en s'effaçant, puis les autres comblent sa place.
+        await A.motion.leave(frame, "shrink", A.motion.token("--dur-base"));
+        const board = $("board");
+        if (!layout.board.length || !board) {
+          frame.remove();
+          buildBoard();
+          return;
+        }
+        A.motion.reorder([...board.children].filter((node) => node !== frame), () => frame.remove());
       },
     });
     A.popover(menu, items);
@@ -201,9 +230,11 @@ function wireFrame(frame, instance) {
     layout.board.splice(to, 0, moved);
 
     const board = $("board");
-    for (const item of layout.board) {
-      board.appendChild(board.querySelector(`[data-instance="${item.id}"]`));
-    }
+    A.motion.reorder([...board.children], () => {
+      for (const item of layout.board) {
+        board.appendChild(board.querySelector(`[data-instance="${item.id}"]`));
+      }
+    });
     saveBoard();
   });
 }
@@ -244,10 +275,11 @@ function openCatalog() {
             </div>
             <button class="btn" type="button">${A.icon("plus", 15)}Ajouter</button>`;
           item.querySelector("button").addEventListener("click", () => {
-            layout.board.push({ id: newId(), widget: widget.id, size: widget.sizes[0], settings: {} });
+            const instance = { id: newId(), widget: widget.id, size: widget.sizes[0], settings: {} };
+            layout.board.push(instance);
             saveBoard();
             close();
-            if (currentRoute === "home") buildBoard();
+            if (currentRoute === "home") addFrame(instance);
             else navigate("home");
             A.toast(`« ${widget.title} » ajouté à l’accueil.`, "success");
           });

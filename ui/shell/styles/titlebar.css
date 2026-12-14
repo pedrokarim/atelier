@@ -36,8 +36,10 @@
   background: transparent;
   color: var(--text-2);
   cursor: pointer;
+  transition: background var(--dur-instant) ease, color var(--dur-instant) ease, scale 80ms ease;
 }
 .title-button:hover { background: var(--surface-2); color: var(--text); }
+.title-button:active { scale: 0.92; }
 .title-button:focus-visible { outline: none; box-shadow: var(--ring); }
 .title-where {
   flex: 1;

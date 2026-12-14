@@ -87,20 +87,29 @@ async function renderLibrary(root, ctx) {
     $("#gmCount").textContent = all.length
       ? `${list.length} sur ${all.length}, dont ${installed} installé${installed > 1 ? "s" : ""} sur ce PC`
       : "";
+    const host = $("#gmRows");
+    const wasEmpty = Boolean(host.querySelector(".gm-empty"));
+    // L'état vide arrive en fondu, sauf s'il était déjà là.
+    const showEmpty = (html) => {
+      host.innerHTML = html;
+      if (!wasEmpty) M.enter(host.firstElementChild, "rise");
+    };
     if (!all.length) {
-      $("#gmRows").innerHTML = `<div class="gm-empty"><b>Aucun jeu trouvé pour l’instant</b>${ui.data.scanning ? "La recherche est en cours." : "Atelier n’a reconnu aucun jeu sur ce PC. Un jeu, un logiciel ou un lien s’ajoute à la main."}${ui.data.scanning ? "" : `<br><button class="btn" type="button" data-add>${T.icon("plus", 15)}Ajouter</button>`}</div>`;
+      showEmpty(`<div class="gm-empty"><b>Aucun jeu trouvé pour l’instant</b>${ui.data.scanning ? "La recherche est en cours." : "Atelier n’a reconnu aucun jeu sur ce PC. Un jeu, un logiciel ou un lien s’ajoute à la main."}${ui.data.scanning ? "" : `<br><button class="btn" type="button" data-add>${T.icon("plus", 15)}Ajouter</button>`}</div>`);
       return;
     }
     if (!list.length) {
-      $("#gmRows").innerHTML = `<div class="gm-empty"><b>Aucun résultat</b>Rien ne correspond à ce filtre${ui.q.trim() ? ` ni à «${NB}${esc(ui.q.trim())}${NB}»` : ""}.</div>`;
+      showEmpty(`<div class="gm-empty"><b>Aucun résultat</b>Rien ne correspond à ce filtre${ui.q.trim() ? ` ni à «${NB}${esc(ui.q.trim())}${NB}»` : ""}.</div>`);
       return;
     }
-    $("#gmRows").innerHTML = list.map((entry) => {
+    // Les lignes qui restent glissent à leur nouvelle place, les nouvelles arrivent en fondu.
+    const before = M.snapshot(host);
+    host.innerHTML = list.map((entry) => {
       const time = ui.time.games?.[entry.id];
       const week = time?.period?.total || 0;
       const today = time?.today?.total || 0;
       const launcherName = entry.launcherName || targetLabel(entry.launcherPath);
-      return `<div class="gm-row" role="option" tabindex="0" data-id="${esc(entry.id)}" aria-selected="${ui.open === entry.id}">
+      return `<div class="gm-row" role="option" tabindex="0" data-id="${esc(entry.id)}" data-key="${esc(entry.id)}" aria-selected="${ui.open === entry.id}">
         ${coverHtml(entry)}
         <span class="gm-name" title="${esc(entry.name)}"><b><span>${esc(entry.name)}</span>${entry.favorite ? T.icon("star", 14, 'aria-label="Favori"') : ""}</b>${subline(entry, ui.data.played || {})}</span>
         <span class="gm-cell">${launcherCell(entry)}</span>
@@ -110,7 +119,8 @@ async function renderLibrary(root, ctx) {
         <button class="btn-icon" type="button" data-edit title="Modifier" aria-label="Modifier ${esc(entry.name)}">${T.icon("edit", 16)}</button>
       </div>`;
     }).join("");
-    hydrate($("#gmRows"));
+    hydrate(host);
+    M.play(host, before);
   }
 
   $("#gmRows").addEventListener("click", async (event) => {
@@ -125,7 +135,13 @@ async function renderLibrary(root, ctx) {
       if (!entry || entry.click === mode.dataset.click) return;
       try {
         await saveEntry({ ...entry, click: mode.dataset.click });
-        drawList();
+        // Seule la ligne change : le choix glisse au lieu de se redessiner.
+        const updated = byId(row.dataset.id) || entry;
+        const label = usesLauncher(updated) ? `Ouvre ${updated.launcherName || targetLabel(updated.launcherPath)}` : "Lance le jeu";
+        const value = row.querySelector(".gm-click-val");
+        value.textContent = label;
+        value.title = label;
+        row.querySelectorAll("[data-click]").forEach((button) => button.setAttribute("aria-pressed", String((button.dataset.click === "launcher") === usesLauncher(updated))));
       } catch (error) {
         T.toast(T.sentence(error.message || error), "error");
       }

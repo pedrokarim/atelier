@@ -142,8 +142,12 @@ async function renderHistory(root, ctx) {
     line.style.bottom = `${(range.average / max) * 100}%`;
     line.style.opacity = range.average ? 1 : 0;
     M.tween($("#avgText"), range.average, { format: T.duration, duration: 700 });
-    plot.querySelector(".scr-chart-empty")?.remove();
-    if (!range.total) plot.insertAdjacentHTML("beforeend", '<div class="scr-chart-empty">Aucun jour enregistré sur cette période.</div>');
+    const hadEmpty = plot.querySelector(".scr-chart-empty");
+    if (range.total) hadEmpty?.remove();
+    else if (!hadEmpty) {
+      plot.insertAdjacentHTML("beforeend", '<div class="scr-chart-empty">Aucun jour enregistré sur cette période.</div>');
+      M.enter(plot.lastElementChild, "fade");
+    }
 
     // Étiquettes : chaque jour sur 7 jours, sinon tous les 5 ou 15 jours en partant d'aujourd'hui.
     const every = n <= 7 ? 1 : n <= 30 ? 5 : 15;
@@ -186,6 +190,7 @@ async function renderHistory(root, ctx) {
     const wanted = new Set(apps.map((app) => app.key));
     const before = [...ranking.querySelectorAll(".scr-rk:not([hidden])")];
     const entering = [];
+    M.ghost(before.filter((row) => !wanted.has(row.dataset.key)));
     M.reorder(before.filter((row) => wanted.has(row.dataset.key)), () => {
       for (const row of ranking.querySelectorAll(".scr-rk")) row.hidden = !wanted.has(row.dataset.key);
       for (const app of apps) {
@@ -216,7 +221,9 @@ async function renderHistory(root, ctx) {
       row.querySelector(".scr-track i").style.width = `${(app.active / max) * 100}%`;
       M.tween(row.querySelector(".scr-rk-time"), app.active, { format: T.duration, duration: 800 });
     });
-    $("#rankEmpty").hidden = apps.length > 0;
+    const empty = $("#rankEmpty");
+    if (empty.hidden && !apps.length && before.length) M.enter(empty, "rise");
+    empty.hidden = apps.length > 0;
     $("#rankMeta").textContent = `Sur ${period}${NB}jours`;
   }
 

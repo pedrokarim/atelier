@@ -142,7 +142,10 @@ function createProjects(el, ctx, page) {
       if (buildKey === state) return;
       buildKey = state;
       shown = null;
-      if (state === "running") build.innerHTML = progressHtml("Analyse en cours", job);
+      if (state === "running") {
+        build.innerHTML = progressHtml("Analyse en cours", job);
+        M.enter(build.firstElementChild, "fade");
+      }
       else {
         build.innerHTML = state === "none"
           ? emptyHtml("package", `Aucune analyse pour l’instant. «${NB}Analyser${NB}» cherche les dossiers de build sous les dossiers de projets.`)
@@ -217,15 +220,26 @@ function createProjects(el, ctx, page) {
     const previous = excludedKey;
     excludedKey = [...data.excluded];
     if (previous && previous.join("|") === excludedKey.join("|")) return;
+    // La carte des projets ignorés entre ou part, la carte voisine glisse
+    // jusqu'à sa nouvelle largeur.
     const card = el.querySelector('[data-card="excluded"]');
-    if (excludedKey.length) {
-      card.hidden = false;
-      el.querySelector(".st-pair").classList.remove("single");
+    const pair = el.querySelector(".st-pair");
+    if (excludedKey.length && card.hidden) {
+      M.reorder([...pair.children].filter((node) => node !== card), () => {
+        card.hidden = false;
+        pair.classList.remove("single");
+      });
+      if (previous) M.enter(card, "shrink");
     }
     await syncList(excludedHost, excludedKey, previous, excludedRow, "data-path", "");
-    if (!excludedKey.length) {
-      card.hidden = true;
-      el.querySelector(".st-pair").classList.add("single");
+    if (!excludedKey.length && !card.hidden) {
+      if (previous) await M.leave(card, "shrink");
+      M.reorder([...pair.children].filter((node) => node !== card), () => {
+        card.hidden = true;
+        card.inert = false;
+        card.getAnimations().forEach((animation) => animation.cancel());
+        pair.classList.add("single");
+      });
     }
   }
 

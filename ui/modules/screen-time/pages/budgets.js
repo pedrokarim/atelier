@@ -246,7 +246,10 @@ async function renderBudgets(root, ctx) {
   function apply(list, entering = null) {
     statuses = list;
     if (!list.length) {
+      const hadCards = cards.size > 0;
       showEmpty();
+      // Dernier budget supprimé : la carte vide entre au lieu d'apparaître d'un coup.
+      if (hadCards) M.stagger(grid.querySelectorAll(".scr-empty-card .empty > *"), { step: 40 });
       return;
     }
     if (!cards.size) grid.innerHTML = "";

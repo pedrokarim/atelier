@@ -83,10 +83,11 @@ input:focus-visible + .sp-radio { box-shadow: var(--ring); }
 .sp-range.unset::-webkit-slider-thumb { background: var(--surface-2); }
 .sp-slider-value { flex: none; width: 56px; color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
 .sp-slider-value.unset { color: var(--muted); font-weight: 400; }
-.sp-reset { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); cursor: pointer; }
+.sp-reset { flex: none; display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); cursor: pointer; transition: opacity var(--dur-fast) var(--ease-out), scale var(--dur-fast) var(--ease-out), visibility 0s, background var(--dur-instant), color var(--dur-instant); }
 .sp-reset:hover { background: var(--surface-2); color: var(--text); }
 .sp-reset:focus-visible { outline: none; box-shadow: var(--ring); }
-.sp-reset[disabled] { visibility: hidden; }
+/* Rien à rétablir : le bouton rétrécit et s'efface, puis ne prend plus le focus. */
+.sp-reset[disabled] { visibility: hidden; opacity: 0; scale: 0.6; transition: opacity var(--dur-fast) var(--ease-in), scale var(--dur-fast) var(--ease-in), visibility 0s linear var(--dur-fast); }
 
 .sp-buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .sp-url { max-height: 140px; margin-top: 12px; padding: 8px 12px; overflow-x: hidden; overflow-y: auto; border-radius: var(--radius); background: var(--surface-2); color: var(--text-2); font: 12px/18px var(--mono); word-break: break-all; user-select: text; }

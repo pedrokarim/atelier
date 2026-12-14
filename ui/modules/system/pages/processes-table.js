@@ -91,7 +91,9 @@ function tableSection(view) {
     if (multi && expanded.has(group.key)) updateKids(row, group);
   }
 
-  function drawTable({ animate = true } = {}) {
+  /* `filtering` : la recherche change. Les lignes écartées s'effacent sur
+     place, les autres remontent, celles qui reviennent arrivent en fondu. */
+  function drawTable({ animate = true, filtering = false } = {}) {
     const list = visibleGroups();
     const metric = sort === "name" ? "memory" : sort;
     const max = Math.max(1e-9, ...list.map((group) => SORTS.find((candidate) => candidate.id === metric).value(group)));
@@ -119,7 +121,17 @@ function tableSection(view) {
     if (fresh.length) void groupsHost.offsetWidth;
 
     const shown = new Set(list.map((group) => group.key));
-    for (const [key, row] of rows) row.hidden = !shown.has(key);
+    const back = filtering ? [...rows].filter(([key, row]) => row.hidden && shown.has(key) && !fresh.includes(row)).map(([, row]) => row) : [];
+    const hide = () => { for (const [key, row] of rows) row.hidden = !shown.has(key); };
+    if (filtering) {
+      M.ghost(before.filter((row) => !shown.has(row.dataset.key)));
+      // La liste garde sa hauteur le temps du glissement, puis se resserre :
+      // une page qui raccourcit d'un coup ferait remonter le défilement, et
+      // les lignes glisseraient sur l'en-tête.
+      const release = M.holdHeight(groupsHost);
+      M.reorder(before.filter((row) => shown.has(row.dataset.key)), hide);
+      release();
+    } else hide();
     list.forEach((group) => updateRow(rows.get(group.key), group, metric, max));
 
     const order = list.map((group) => rows.get(group.key));
@@ -136,9 +148,11 @@ function tableSection(view) {
       if (animate) M.reorder(moving, apply);
       else apply();
     }
-    if (!view.firstDraw) fresh.filter((row) => !row.hidden).forEach((row) => M.enter(row, "fade"));
+    if (!view.firstDraw) [...fresh, ...back].filter((row) => !row.hidden).forEach((row) => M.enter(row, "fade"));
 
-    $("#noMatch").hidden = list.length > 0;
+    const noMatch = $("#noMatch");
+    if (filtering && noMatch.hidden && !list.length) M.enter(noMatch, "rise");
+    noMatch.hidden = list.length > 0;
   }
 
   function toggleGroup(key) {
@@ -258,14 +272,14 @@ function tableSection(view) {
   });
   $("#search").addEventListener("input", (event) => {
     query = event.target.value.trim().toLowerCase();
-    drawTable({ animate: false });
+    drawTable({ animate: false, filtering: true });
   });
   $("#search").addEventListener("keydown", (event) => {
     if (event.key === "Escape" && event.target.value) {
       event.stopPropagation();
       event.target.value = "";
       query = "";
-      drawTable({ animate: false });
+      drawTable({ animate: false, filtering: true });
     }
   });
 

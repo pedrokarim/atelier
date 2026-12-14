@@ -107,7 +107,7 @@
   --audit-bleed: 1;
   border-radius: var(--radius-sm);
 }
-.rank-row.clickable { cursor: pointer; }
+.rank-row.clickable { cursor: pointer; transition: background var(--dur-instant) ease; }
 .rank-row.clickable:hover { background: var(--surface-2); }
 .rank-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 550; }
 .rank-name small { display: block; overflow: hidden; text-overflow: ellipsis; color: var(--muted); font-weight: 400; font-size: 11px; }

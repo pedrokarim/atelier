@@ -6,7 +6,6 @@
    de choix. */
 
 .settings { max-width: 760px; min-width: 0; }
-.save-check { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
 
 /* Dépli : une ligne ou un bloc qui s'ouvre sans à-coup. Fermé, il est
    aussi invisible : son contenu ne se prend plus le focus. */
@@ -68,6 +67,10 @@
 html:active-view-transition-type(theme) * { view-transition-name: none !important; }
 html:active-view-transition-type(theme)::view-transition-old(root) { display: block; animation: none; mix-blend-mode: normal; }
 html:active-view-transition-type(theme)::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Palette ou jeu d'icônes : toute la fenêtre passe de l'ancienne à la nouvelle en fondu. */
+html:active-view-transition-type(appearance) * { view-transition-name: none !important; }
+html:active-view-transition-type(appearance)::view-transition-old(root) { display: block; animation: vanish 320ms var(--ease-move) both; }
+html:active-view-transition-type(appearance)::view-transition-new(root) { animation: fade 320ms var(--ease-move) both; }
 
 @media (prefers-reduced-motion: reduce) {
   .fold, .fold.open, .toc-mark, .pick-radio::after, .set-chevron { transition: none; }

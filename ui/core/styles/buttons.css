@@ -47,6 +47,9 @@
   display: inline-grid;
   place-items: center;
   cursor: pointer;
+  /* « scale » et non « transform » : il se compose avec une rotation posée ailleurs. */
+  transition: background var(--dur-instant) ease, color var(--dur-instant) ease, scale 80ms ease;
 }
 .btn-icon:hover { background: var(--surface-2); color: var(--text); }
+.btn-icon:active:not(:disabled) { scale: 0.92; }
 .btn-icon:focus-visible { outline: none; box-shadow: var(--ring); }
