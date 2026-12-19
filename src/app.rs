@@ -70,6 +70,9 @@ pub struct App {
     /// Tous les modules, activés ou non, pour la liste de Réglages.
     catalog: Vec<Arc<dyn Module>>,
     switch: crate::module_switch::ModuleSwitch,
+    /// Tout premier lancement, set pas encore choisi : aucun module ne
+    /// démarre, la fenêtre s'ouvre sur l'écran d'accueil (`welcome`).
+    onboarding: bool,
     /// Les widgets que les pages déclarent (titre, tailles) : l'assistant ne
     /// pose sur l'accueil que ceux-là.
     widget_catalog: Vec<Value>,
@@ -98,9 +101,11 @@ impl App {
     pub fn new() -> Result<Self> {
         let catalog = crate::modules::registry();
         let switch = crate::module_switch::ModuleSwitch::load();
+        let layout = Layout::load();
+        let onboarding = switch.set.is_none() && !layout.initialized;
         let modules: Vec<_> = catalog
             .iter()
-            .filter(|module| switch.is_enabled(module.id()))
+            .filter(|module| !onboarding && switch.is_enabled(module.id(), module.sets()))
             .cloned()
             .collect();
         let _ = MODULES.set(modules.clone());
@@ -118,13 +123,14 @@ impl App {
             modules,
             catalog,
             switch,
+            onboarding,
             widget_catalog: Vec::new(),
             host: host.clone(),
             events,
             messages_sender,
             messages,
             context: WebContext::new(Some(webview_dir)),
-            layout: Layout::load(),
+            layout,
             main: None,
             widgets: Vec::new(),
             notice: None,
@@ -154,7 +160,7 @@ impl App {
         self.refresh_tray_tooltip();
 
         let first_run = !self.layout.initialized;
-        if first_run {
+        if first_run && !self.onboarding {
             for module in &self.modules {
                 for (widget, size) in module.default_widgets() {
                     self.layout.board.push(Instance {
@@ -174,10 +180,7 @@ impl App {
             .layout
             .desktop
             .iter()
-            .filter(|pinned| {
-                self.switch
-                    .is_enabled(crate::module_switch::widget_module(&pinned.instance.widget))
-            })
+            .filter(|pinned| self.is_active(&pinned.instance.widget))
             .cloned()
             .collect();
         for widget in &pinned {
@@ -304,11 +307,61 @@ impl App {
 
     // --- Fenêtres ----------------------------------------------------------
 
+    /// Chaque module du catalogue avec ses sets.
+    fn module_sets(&self) -> Vec<(&'static str, &'static [crate::module_switch::ModuleSet])> {
+        self.catalog
+            .iter()
+            .map(|module| (module.id(), module.sets()))
+            .collect()
+    }
+
+    /// Pour l'écran d'accueil et les réglages : chaque set, ses textes et
+    /// ses modules.
+    fn set_members(&self) -> Value {
+        crate::module_switch::ModuleSet::ALL
+            .iter()
+            .map(|set| {
+                let ids: Vec<&str> = self
+                    .catalog
+                    .iter()
+                    .filter(|module| module.sets().contains(set))
+                    .map(|module| module.id())
+                    .collect();
+                json!({ "id": set.id(), "name": set.name(), "summary": set.summary(), "modules": ids })
+            })
+            .collect()
+    }
+
+    /// Les modules qui ne tournent pas, pour les pages : tous pendant
+    /// l'écran d'accueil.
+    fn inactive_modules(&self) -> Vec<String> {
+        if self.onboarding {
+            let mut ids: Vec<String> = self
+                .catalog
+                .iter()
+                .map(|module| module.id().to_string())
+                .collect();
+            ids.sort();
+            return ids;
+        }
+        self.switch.inactive(&self.module_sets())
+    }
+
+    /// Le module d'un widget tourne-t-il ?
+    fn is_active(&self, widget: &str) -> bool {
+        let id = crate::module_switch::widget_module(widget);
+        self.modules.iter().any(|module| module.id() == id)
+    }
+
     fn boot(&self, extra: Value) -> Value {
         let mut boot = json!({
             "version": env!("CARGO_PKG_VERSION"),
             "modules": self.modules.iter().map(|module| module.id()).collect::<Vec<_>>(),
-            "disabled": self.switch.disabled,
+            "disabled": self.inactive_modules(),
+            "onboarding": self.onboarding,
+            "set": self.switch.current_set().id(),
+            "sets": self.set_members(),
+            "catalog": self.catalog.iter().map(|module| module.id()).collect::<Vec<_>>(),
             "cell": layout::CELL,
             "gap": layout::GAP,
             "sizes": layout::SIZES.iter().map(|(name, columns, rows)| json!({ "id": name, "columns": columns, "rows": rows })).collect::<Vec<_>>(),
@@ -322,6 +375,11 @@ impl App {
     }
 
     fn open_main(&mut self, page: Option<String>) {
+        let page = if self.onboarding {
+            Some("welcome".to_string())
+        } else {
+            page
+        };
         if let Some(window) = &self.main {
             window.show(true);
             if let Some(page) = page {
@@ -1184,26 +1242,38 @@ impl App {
                     .get("enabled")
                     .and_then(Value::as_bool)
                     .unwrap_or(true);
-                let known: Vec<&str> = self.catalog.iter().map(|module| module.id()).collect();
-                self.switch.set(id, enabled, &known);
+                let catalog = self.module_sets();
+                self.switch.toggle(id, enabled, &catalog);
                 self.switch.save()?;
-                Ok(json!({ "disabled": self.switch.disabled }))
+                Ok(json!({ "disabled": self.inactive_modules() }))
+            }
+
+            // Set choisi sur l'écran d'accueil, avec ou sans la liste des
+            // modules cochés un par un ; Atelier relance aussitôt.
+            "welcome.choose" => {
+                let set = params
+                    .get("set")
+                    .and_then(Value::as_str)
+                    .and_then(crate::module_switch::ModuleSet::from_id)
+                    .ok_or_else(|| anyhow!("set inconnu"))?;
+                let picked: Option<Vec<String>> =
+                    params.get("modules").and_then(Value::as_array).map(|ids| {
+                        ids.iter()
+                            .filter_map(Value::as_str)
+                            .map(str::to_string)
+                            .collect()
+                    });
+                let catalog = self.module_sets();
+                self.switch.choose(set, picked.as_deref(), &catalog);
+                self.switch.save()?;
+                relaunch(if self.onboarding { "home" } else { "settings" })?;
+                Ok(Value::Null)
             }
 
             // Relance : la nouvelle copie attend la fin de celle-ci, qui
             // enregistre tout en quittant normalement.
             "restart" => {
-                let exe = std::env::current_exe().context("chemin du programme")?;
-                std::process::Command::new(exe)
-                    .args([
-                        "--after",
-                        &std::process::id().to_string(),
-                        "--open",
-                        "settings",
-                    ])
-                    .spawn()
-                    .context("relance impossible")?;
-                unsafe { PostQuitMessage(0) };
+                relaunch("settings")?;
                 Ok(Value::Null)
             }
 
@@ -1295,11 +1365,11 @@ impl App {
                 }
                 // Les widgets des modules désactivés restent, invisibles, pour
                 // revenir avec leur module.
-                board.extend(previous.into_iter().filter(|instance| {
-                    !self
-                        .switch
-                        .is_enabled(crate::module_switch::widget_module(&instance.widget))
-                }));
+                board.extend(
+                    previous
+                        .into_iter()
+                        .filter(|instance| !self.is_active(&instance.widget)),
+                );
                 let count = board.len();
                 self.layout.board = board;
                 self.save_layout();
@@ -1534,6 +1604,18 @@ fn create_host_window() -> Result<HWND> {
     }
 
     Ok(hwnd)
+}
+
+/// Relance : la nouvelle copie attend la fin de celle-ci, qui enregistre
+/// tout en quittant normalement, puis s'ouvre sur `page`.
+fn relaunch(page: &str) -> Result<()> {
+    let exe = std::env::current_exe().context("chemin du programme")?;
+    std::process::Command::new(exe)
+        .args(["--after", &std::process::id().to_string(), "--open", page])
+        .spawn()
+        .context("relance impossible")?;
+    unsafe { PostQuitMessage(0) };
+    Ok(())
 }
 
 fn flush_modules() {

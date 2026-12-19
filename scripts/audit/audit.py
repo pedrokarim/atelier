@@ -85,6 +85,7 @@ def routes(scenario: str) -> list[str]:
         "speech/read?section=settings",
         "games/library",
         "settings",
+        "welcome",
     ]
     folder = scenarios.deep_folder(scenario)
     if folder:

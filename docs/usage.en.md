@@ -7,8 +7,17 @@ with a translation.
 
 ## First launch
 
-On first launch, the window opens on the home page, filled with the default
-widgets. After that, Atelier stays in the notification area:
+On first launch, Atelier asks which module set to turn on. Standard holds the
+everyday modules, to watch over and clean up the PC. Streamer keeps the ones
+that help during a live stream: System, Performance, Games and Text to speech.
+"Choose modules one by one" starts from a set and lets you tick the rest.
+
+A
+set only pre-ticks modules: each one can be turned on or off later in
+Settings › Modules, where "Change set" reopens the same screen. Atelier
+restarts once, then the window opens on the home page, filled with the
+widgets of the chosen modules. After that, Atelier stays in the notification
+area:
 
 - **left click** on the icon: open Atelier;
 - **right click**: show or hide the desktop widgets, start with Windows, quit.

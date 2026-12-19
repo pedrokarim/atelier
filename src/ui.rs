@@ -90,6 +90,7 @@ const SHELL_CSS: &str = crate::ui_files!(
     "shell/styles/content.css",
     "shell/styles/home.css",
     "shell/styles/settings.css",
+    "shell/styles/welcome.css",
 );
 const SHELL_JS: &str = crate::ui_files!(
     "shell/nav.js",
@@ -99,6 +100,7 @@ const SHELL_JS: &str = crate::ui_files!(
     "shell/settings/appearance.js",
     "shell/settings/page.js",
     "shell/updates.js",
+    "shell/welcome.js",
     "shell/sidebar.js",
     "shell/titlebar.js",
     "shell/boot.js",

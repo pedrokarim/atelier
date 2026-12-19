@@ -66,8 +66,8 @@ function renderNav() {
 function showWhere(path) {
   const where = $("titleWhere");
   where.style.removeProperty("--mod");
-  if (path === "home" || path === "settings" || path === "lab") {
-    const label = { home: "Accueil", settings: "Réglages", lab: "Laboratoire" }[path];
+  if (path === "home" || path === "settings" || path === "lab" || path === "welcome") {
+    const label = { home: "Accueil", settings: "Réglages", lab: "Laboratoire", welcome: boot.onboarding ? "Bienvenue" : "Modules" }[path];
     where.innerHTML = `<span><b>${label}</b></span>`;
     return;
   }
@@ -172,6 +172,7 @@ async function mountPage(view, path, query) {
   if (path === "home") return renderHome(view);
   if (path === "settings") return renderSettings(view);
   if (path === "lab") return renderLab(view, query.module);
+  if (path === "welcome") return renderWelcome(view);
 
   const [moduleId, pageId] = path.split("/");
   const module = A.modules.get(moduleId);

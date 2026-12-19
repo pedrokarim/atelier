@@ -6,6 +6,19 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+### Ajouté
+
+- Au premier lancement, Atelier demande quel set de modules activer :
+  Standard, ou Streamer (Système, Performances, Jeux et Synthèse vocale). Un
+  set ne fait que précocher des modules ; chacun s'allume ou s'éteint ensuite
+  dans Réglages › Modules, où « Changer de set » rouvre le même écran.
+
+### Modifié
+
+- Un module ajouté par une mise à jour ne s'allume plus chez tout le monde :
+  seulement chez ceux dont le set le contient. Les installations existantes
+  gardent leurs modules et passent au set Standard.
+
 ## [0.7.2] - 2026-12-14
 
 ### Ajouté

@@ -32,7 +32,12 @@ function renderModules(root) {
     .sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const wanted = new Set(root.dataset.disabled ? JSON.parse(root.dataset.disabled) : boot.disabled || []);
   const nameOf = (id) => (A.modules.get(id) || A.dormantModules.get(id))?.name || id;
-  root.innerHTML = all.map((module) => {
+  const setName = (boot.sets || []).find((set) => set.id === boot.set)?.name || boot.set;
+  root.innerHTML = `
+    <div class="set-row">
+      <span class="set-text"><span class="set-title">Set ${A.escape(setName)}</span><span class="set-desc">Le point de départ choisi au premier lancement. Chaque module s’allume ou s’éteint ci-dessous, qu’il soit dans le set ou non.</span></span>
+      <span class="set-control"><button class="btn" type="button" id="changeSet">Changer de set</button></span>
+    </div>` + all.map((module) => {
     const count = [...A.widgets.values()].filter((widget) => widget.module === module.id).length;
     const style = module.color ? ` style="--mod: var(--hue-${module.color})"` : "";
     return `<label class="set-row toggle"${style}>
@@ -65,6 +70,7 @@ function renderModules(root) {
       box.checked = !box.checked;
     }
   }));
+  root.querySelector("#changeSet").addEventListener("click", () => navigate("welcome"));
   root.querySelector("#restart").addEventListener("click", async (event) => {
     const done = busyButton(event.currentTarget, "Redémarrage…");
     try {

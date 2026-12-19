@@ -23,6 +23,7 @@ use std::sync::Arc;
 use serde_json::Value;
 
 use crate::ipc::{HostSender, Responder};
+use crate::module_switch::ModuleSet;
 
 pub mod assistant;
 pub mod games;
@@ -42,6 +43,12 @@ pub trait Module: Send + Sync {
     /// Identifiant stable : préfixe de ses widgets, nom de son dossier de
     /// données, cible des requêtes de ses pages.
     fn id(&self) -> &'static str;
+
+    /// Sets dans lesquels le module s'active de lui-même (voir
+    /// `module_switch`). Hors de ses sets, on l'allume dans Réglages › Modules.
+    fn sets(&self) -> &'static [ModuleSet] {
+        &[ModuleSet::Standard]
+    }
 
     /// Script de la moitié « page », embarqué dans le binaire.
     fn script(&self) -> &'static str;

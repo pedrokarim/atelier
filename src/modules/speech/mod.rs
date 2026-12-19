@@ -626,6 +626,11 @@ impl Module for Speech {
         ID
     }
 
+    // Utile pendant un live : il fait aussi partie du set Streamer.
+    fn sets(&self) -> &'static [crate::module_switch::ModuleSet] {
+        crate::module_switch::STANDARD_AND_STREAMER
+    }
+
     fn script(&self) -> &'static str {
         crate::ui_files!(
             "modules/speech/setup.js",

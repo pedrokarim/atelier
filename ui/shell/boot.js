@@ -34,6 +34,9 @@ A.on("board.changed", async () => {
   if (currentRoute === "home") navigate("home");
 });
 
+// Tout premier lancement : l'écran d'accueil occupe seul la fenêtre.
+if (boot.onboarding) document.documentElement.dataset.onboarding = "";
+
 $("brandVersion").textContent = `Version ${boot.version}`;
 updateToggle();
 renderNav();
@@ -41,4 +44,4 @@ A.motion.trail($("sideScroll"), ".nav-item");
 mountSidebarStatus();
 askWindow();
 updateEdges();
-navigate(boot.page || "home");
+navigate(boot.onboarding ? "welcome" : boot.page || "home");

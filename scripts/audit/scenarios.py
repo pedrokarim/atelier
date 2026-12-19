@@ -631,6 +631,13 @@ def _showcase_layout() -> dict:
     }
 
 
+def _module_switch(data_dir: Path) -> None:
+    """Le set Standard déjà choisi : sans lui, Atelier ouvrirait l'écran
+    d'accueil sans aucun module."""
+    data_dir.mkdir(parents=True, exist_ok=True)
+    (data_dir / "modules.json").write_text(json.dumps({"set": "standard"}), encoding="utf-8")
+
+
 def prepare_showcase(data_dir: Path) -> None:
     """La vitrine des captures du README : des applications connues, des
     durées inventées. Les budgets ne font que prévenir : aucune application
@@ -638,6 +645,7 @@ def prepare_showcase(data_dir: Path) -> None:
     module = data_dir / "modules" / "screen-time"
     (module / "days").mkdir(parents=True, exist_ok=True)
     (data_dir / "layout.json").write_text(json.dumps(_showcase_layout()), encoding="utf-8")
+    _module_switch(data_dir)
     for name, data in [("system", _showcase_system()), ("storage", _showcase_storage()),
                        ("performance", _showcase_performance()), ("games", _showcase_games())]:
         folder = data_dir / "modules" / name
@@ -906,6 +914,7 @@ def prepare(scenario: str, data_dir: Path) -> None:
     module = data_dir / "modules" / "screen-time"
     (module / "days").mkdir(parents=True, exist_ok=True)
     (data_dir / "layout.json").write_text(json.dumps(_layout(scenario)), encoding="utf-8")
+    _module_switch(data_dir)
     system = data_dir / "modules" / "system"
     system.mkdir(parents=True, exist_ok=True)
     (system / "demo.json").write_text(json.dumps(_system(scenario)), encoding="utf-8")

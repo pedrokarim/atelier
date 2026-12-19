@@ -4,8 +4,16 @@
 
 ## Premier lancement
 
-Au premier lancement, la fenêtre s'ouvre sur l'accueil, garni des widgets par
-défaut. Ensuite, Atelier reste dans la zone de notification :
+Au premier lancement, Atelier demande quel set de modules activer. Standard
+réunit les modules d'usage courant, pour suivre et entretenir le PC. Streamer
+garde ceux qui servent pendant un live : Système, Performances, Jeux et
+Synthèse vocale. « Choisir les modules un par un » part d'un set et laisse
+cocher le reste.
+
+Un set ne fait que précocher : chaque module s'allume ou s'éteint ensuite dans
+Réglages › Modules, et « Changer de set » y rouvre le même écran. Atelier
+redémarre une fois, puis la fenêtre s'ouvre sur l'accueil, garni des widgets
+des modules choisis. Ensuite, Atelier reste dans la zone de notification :
 
 - **clic gauche** sur l'icône : ouvrir Atelier ;
 - **clic droit** : afficher ou masquer les widgets du bureau, démarrage avec
