@@ -13,6 +13,11 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
   set ne fait que précocher des modules ; chacun s'allume ou s'éteint ensuite
   dans Réglages › Modules, où « Changer de set » rouvre le même écran.
 
+- Module Twitch, dans le set Streamer : connexion de la chaîne par code
+  d'appareil (le navigateur s'ouvre sur twitch.tv/activate), jeton chiffré par
+  Windows, chat reçu par EventSub. Atelier répond à `!song` et `!queue` sous le
+  nom de la chaîne ; la file d'attente et la lecture dans OBS viennent ensuite.
+
 ### Modifié
 
 - Un module ajouté par une mise à jour ne s'allume plus chez tout le monde :

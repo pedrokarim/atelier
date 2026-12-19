@@ -31,6 +31,7 @@ pub mod performance;
 pub mod screen_time;
 pub mod speech;
 pub mod storage;
+pub mod stream;
 pub mod system;
 
 /// Ce que l'hôte confie à un module au démarrage.
@@ -96,6 +97,7 @@ pub fn registry() -> Vec<Arc<dyn Module>> {
         Arc::new(performance::Performance::new()),
         Arc::new(storage::Storage::new()),
         Arc::new(games::Games::new()),
+        Arc::new(stream::Stream::new()),
         Arc::new(speech::Speech::new()),
     ]
 }

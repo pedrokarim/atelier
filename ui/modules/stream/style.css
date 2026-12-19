@@ -1,0 +1,74 @@
+/* --- Module Twitch ---------------------------------------------------------
+   Une colonne de 880 au plus. La couleur de Twitch ne sert qu'à sa marque :
+   le bouton de connexion et le logo. */
+
+.tw-page { max-width: 880px; min-width: 0; container-type: inline-size; }
+.tw-page h2 { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; }
+.tw-page h3 { margin: 0 0 12px; font-size: 14px; line-height: 20px; font-weight: 600; }
+.tw-page p { margin: 0; }
+/* Les commandes du chat : le texte qu'on tape, en graisse, dans la police du texte. */
+.tw-page code { font-family: inherit; font-size: inherit; font-weight: 600; color: var(--text); }
+
+/* Pas de compte : texte à gauche, schéma à droite. */
+.tw-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 32px; align-items: center; padding: 32px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); }
+@container (max-width: 760px) { .tw-hero { grid-template-columns: minmax(0, 1fr); } }
+.tw-hero-text > p { margin-top: 8px; max-width: 56ch; color: var(--text-2); }
+.tw-rights { display: flex; flex-direction: column; gap: 8px; margin: 20px 0 0; padding: 0; list-style: none; }
+.tw-rights li { display: flex; align-items: flex-start; gap: 12px; min-width: 0; color: var(--text-2); font-size: 13px; line-height: 20px; }
+.tw-rights svg { flex: none; margin-top: 1px; color: var(--mod, var(--text-2)); }
+.tw-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+.tw-connect { background: #9146ff; color: #fff; box-shadow: var(--shadow-sm); }
+.tw-connect:hover { background: #7c2ff0; }
+.tw-connect .brand-logo { fill: #fff; margin-right: 0; }
+.tw-note { margin-top: 12px; color: var(--muted); font-size: 12.5px; line-height: 18px; }
+
+.tw-scene { display: flex; align-items: center; justify-content: center; min-width: 0; padding: 28px 16px; border-radius: calc(var(--radius-lg) - 4px); background: var(--bg); }
+.tw-node { flex: none; display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--text-2); font-size: 12px; line-height: 16px; }
+.tw-node-mark { display: grid; place-items: center; width: 56px; height: 56px; border-radius: 16px; background: var(--surface); box-shadow: var(--shadow-sm), var(--highlight); }
+.tw-node-mark .brand-mark { width: 36px; height: 36px; }
+.tw-wire { position: relative; flex: 1 1 24px; min-width: 16px; height: 1px; margin-bottom: 24px; background: var(--border-strong); }
+.tw-wire > span { position: absolute; left: 50%; top: -22px; transform: translateX(-50%); display: flex; color: var(--text-2); font-size: 12px; line-height: 14px; font-weight: 600; white-space: nowrap; }
+
+/* Connexion en cours : le code en grand. */
+.tw-link { padding: 32px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); }
+.tw-link > p { margin-top: 8px; max-width: 60ch; color: var(--text-2); }
+.tw-code { margin-top: 24px; font-family: var(--font-display); font-size: 44px; line-height: 52px; font-weight: 500; letter-spacing: 0.08em; font-variant-numeric: tabular-nums; user-select: all; overflow-wrap: anywhere; }
+.tw-wait { display: flex; align-items: center; gap: 8px; margin-top: 12px !important; color: var(--muted); font-size: 12.5px; }
+.tw-spin { animation: spin 1.4s linear infinite; }
+
+/* Connecté. */
+.tw-account { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; padding: 20px 24px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); }
+.tw-avatar { flex: none; display: grid; place-items: center; width: 56px; height: 56px; border-radius: 50%; background: var(--surface-2); object-fit: cover; }
+.tw-account-text { flex: 1 1 200px; min-width: 0; }
+.tw-account-text h2 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tw-account-text p { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; color: var(--muted); font-size: 12.5px; line-height: 18px; }
+.tw-account-text p > span { min-width: 0; overflow-wrap: anywhere; }
+.tw-socket { display: flex; align-items: center; gap: 6px; color: var(--text-2); font-size: 13px; }
+.tw-socket[data-socket="live"] { color: var(--good-text); }
+.tw-socket:not([data-socket="live"]) svg { animation: spin 1.4s linear infinite; }
+.tw-socket[data-socket="off"] svg { animation: none; }
+.tw-points { margin-top: 12px; padding-inline: 4px; }
+
+.tw-columns { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); gap: 16px; margin-top: 16px; }
+.tw-panel { min-width: 0; padding: 20px 24px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); }
+.tw-commands { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.tw-commands li { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; align-items: baseline; gap: 12px; font-size: 13px; line-height: 20px; color: var(--text-2); }
+.tw-commands code { color: var(--text); }
+.tw-commands li.later { color: var(--muted); }
+.tw-commands li.later code { color: var(--muted); }
+.tw-commands em { font-style: normal; color: var(--muted); font-size: 12px; }
+
+.tw-empty { color: var(--muted); font-size: 13px; line-height: 20px; }
+.tw-lines { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.tw-lines li { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tw-line-head { display: flex; align-items: baseline; gap: 8px; min-width: 0; font-size: 13px; line-height: 20px; }
+.tw-line-head b { min-width: 0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-line-head time { margin-left: auto; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tw-reply { color: var(--text-2); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; }
+
+.tw-error { display: flex; align-items: flex-start; gap: 8px; margin-top: 16px; color: var(--critical-text); font-size: 13px; line-height: 20px; }
+.tw-error svg { flex: none; margin-top: 1px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tw-spin, .tw-socket svg { animation: none; }
+}

@@ -41,6 +41,7 @@ seul exécutable d'environ 3,6 Mo, et aucune mesure n'est envoyée
 | [Stockage](src/modules/storage/README.md) | Ce qui remplit le disque, et ce qui se vide sans rien perdre |
 | [Synthèse vocale](src/modules/speech/README.md) | Un raccourci qui fait lire le presse-papiers à voix haute |
 | [Jeux](src/modules/games/README.md) | Les jeux du PC, quel que soit leur launcher, avec leur temps de jeu et leur jaquette, un lanceur plein écran et trois widgets de bureau |
+| [Twitch](src/modules/stream/README.md) | Le song request du chat Twitch, joué dans OBS ; dans le set Streamer, éteint sinon |
 | [Assistant](src/modules/assistant/README.md) | Piloter Atelier en langage courant, par Claude ou Codex ; désactivé tant qu'on ne l'allume pas |
 
 ## Installation

@@ -223,6 +223,7 @@
   --hue-amber: #7d5300;
   --hue-pink: #a12a60;
   --hue-teal: #0d675f;
+  --hue-purple: #8e2aa8;
 }
 :root[data-theme="dark"] {
   --hue-violet: #b39cf5;
@@ -232,4 +233,5 @@
   --hue-amber: #e0b04a;
   --hue-pink: #f08bb8;
   --hue-teal: #5cc8bb;
+  --hue-purple: #df92f0;
 }

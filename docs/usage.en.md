@@ -103,6 +103,11 @@ No measurement and no history is ever sent. What does go out:
 - messages to the assistant, if it is turned on: the conversation and what it
   needs to answer (app names, durations, processes) go to the chosen service,
   Claude or Codex. Turned off, it sends nothing.
+- the Twitch module, if it is on (only the Streamer set turns it on) and once
+  the channel is connected: sign-in and token refresh go through
+  `id.twitch.tv`, chat comes in through `eventsub.wss.twitch.tv` and replies
+  go out through `api.twitch.tv`. The token stays encrypted on the computer,
+  and chat messages are not saved.
 
 ## Updates
 

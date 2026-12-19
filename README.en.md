@@ -43,6 +43,7 @@ The app itself is in French.
 | [Storage](src/modules/storage/README.en.md) | What fills the disk, and what can be cleared without losing anything |
 | [Text to speech](src/modules/speech/README.en.md) | A hotkey that reads the clipboard aloud |
 | [Games](src/modules/games/README.en.md) | The games on the PC, whatever their launcher, with their play time and cover art, a full-screen launcher and three desktop widgets |
+| [Twitch](src/modules/stream/README.en.md) | Song requests from Twitch chat, played in OBS; in the Streamer set, off otherwise |
 | [Assistant](src/modules/assistant/README.en.md) | Drive Atelier in plain language, through Claude or Codex; off until you turn it on |
 
 ## Installation

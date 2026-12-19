@@ -1,7 +1,8 @@
 //! Réglages de l'assistant, dans `modules/assistant/config.json`.
 //!
-//! Les clés d'API n'y sont jamais en clair : chiffrées par DPAPI, elles ne se
-//! déchiffrent que dans la session Windows qui les a enregistrées.
+//! Les clés d'API n'y sont jamais en clair : chiffrées par DPAPI
+//! (`crate::secret`), elles ne se déchiffrent que dans la session Windows qui
+//! les a enregistrées.
 
 use std::collections::BTreeSet;
 
@@ -118,7 +119,10 @@ impl Config {
         let stored = stored
             .as_deref()
             .ok_or_else(|| anyhow!("aucune clé d'API enregistrée"))?;
-        secret::reveal(stored)
+        // Le message d'origine, quel que soit l'échec : la page l'affiche.
+        crate::secret::unprotect(stored).map_err(|_| {
+            anyhow!("clé illisible dans cette session Windows : l'enregistrer de nouveau")
+        })
     }
 }
 
@@ -130,83 +134,4 @@ pub fn codex_default_model() -> Option<String> {
         let (name, value) = line.split_once('=')?;
         (name.trim() == "model").then(|| value.trim().trim_matches('"').to_string())
     })
-}
-
-pub mod secret {
-    //! Chiffrement des clés par DPAPI, lié à la session Windows.
-
-    use anyhow::{Result, anyhow};
-    use base64::Engine;
-    use base64::engine::general_purpose::STANDARD;
-    use windows::Win32::Foundation::{HLOCAL, LocalFree};
-    use windows::Win32::Security::Cryptography::{
-        CRYPT_INTEGER_BLOB, CRYPTPROTECT_UI_FORBIDDEN, CryptProtectData, CryptUnprotectData,
-    };
-    use windows::core::PCWSTR;
-
-    fn take(blob: CRYPT_INTEGER_BLOB) -> Vec<u8> {
-        let bytes =
-            unsafe { std::slice::from_raw_parts(blob.pbData, blob.cbData as usize) }.to_vec();
-        unsafe {
-            let _ = LocalFree(Some(HLOCAL(blob.pbData as *mut _)));
-        }
-        bytes
-    }
-
-    pub fn protect(plain: &str) -> Result<String> {
-        let input = CRYPT_INTEGER_BLOB {
-            cbData: plain.len() as u32,
-            pbData: plain.as_ptr() as *mut u8,
-        };
-        let mut output = CRYPT_INTEGER_BLOB::default();
-        unsafe {
-            CryptProtectData(
-                &input,
-                PCWSTR::null(),
-                None,
-                None,
-                None,
-                CRYPTPROTECT_UI_FORBIDDEN,
-                &mut output,
-            )
-        }
-        .map_err(|error| anyhow!("chiffrement de la clé impossible ({error})"))?;
-        Ok(STANDARD.encode(take(output)))
-    }
-
-    pub fn reveal(stored: &str) -> Result<String> {
-        let mut bytes = STANDARD
-            .decode(stored)
-            .map_err(|_| anyhow!("clé enregistrée illisible"))?;
-        let input = CRYPT_INTEGER_BLOB {
-            cbData: bytes.len() as u32,
-            pbData: bytes.as_mut_ptr(),
-        };
-        let mut output = CRYPT_INTEGER_BLOB::default();
-        unsafe {
-            CryptUnprotectData(
-                &input,
-                None,
-                None,
-                None,
-                None,
-                CRYPTPROTECT_UI_FORBIDDEN,
-                &mut output,
-            )
-        }
-        .map_err(|_| {
-            anyhow!("clé illisible dans cette session Windows : l'enregistrer de nouveau")
-        })?;
-        String::from_utf8(take(output)).map_err(|_| anyhow!("clé enregistrée illisible"))
-    }
-
-    #[cfg(test)]
-    mod tests {
-        #[test]
-        fn round_trip() {
-            let stored = super::protect("sk-test-123").unwrap();
-            assert!(!stored.contains("sk-test"));
-            assert_eq!(super::reveal(&stored).unwrap(), "sk-test-123");
-        }
-    }
 }

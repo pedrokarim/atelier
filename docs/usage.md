@@ -91,6 +91,7 @@ Aucune mesure, aucun historique n'est envoyé. Seuls sortent :
 - les images des jeux du module Jeux : la liste des jeux de HoYoPlay et ses images, lue sur le serveur de HoYoverse, puis, quand ni le cache de Steam ni HoYoPlay n'en ont une, la recherche par le nom du jeu sur le magasin Steam et l'Epic Games Store, la fiche du jeu dans le catalogue du Microsoft Store (pour un jeu Xbox) et, pour quelques jeux connus, la page d'accueil de leur site officiel ; ces recherches reviennent chaque semaine pour les images non verrouillées ;
 - la recherche sur SteamGridDB, par le nom du jeu, seulement si une clé personnelle a été collée dans Jeux › Réglages ;
 - les messages à l'assistant, s'il est activé : la conversation et ce dont il a besoin pour répondre (noms d'applications, durées, processus) partent au service choisi, Claude ou Codex. Désactivé, il n'envoie rien.
+- le module Twitch, s'il est allumé (il ne l'est que dans le set Streamer) et une fois la chaîne connectée : la connexion et le renouvellement du jeton passent par `id.twitch.tv`, le chat arrive par `eventsub.wss.twitch.tv` et les réponses partent par `api.twitch.tv`. Le jeton reste chiffré sur l'ordinateur, et les messages du chat ne sont pas enregistrés.
 
 ## Mises à jour
 

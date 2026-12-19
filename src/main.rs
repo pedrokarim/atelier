@@ -19,9 +19,11 @@ mod logging;
 mod module_switch;
 mod modules;
 mod paths;
+mod secret;
 mod shell;
 mod ui;
 mod update;
+mod websocket;
 mod webview;
 
 use anyhow::{Result, anyhow};

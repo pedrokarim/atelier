@@ -671,7 +671,7 @@ impl Inner {
                 let stored = if key.is_empty() {
                     None
                 } else {
-                    Some(config::secret::protect(&key)?)
+                    Some(crate::secret::protect(&key)?)
                 };
                 match provider {
                     Provider::ClaudeApi => config.claude_key = stored,
