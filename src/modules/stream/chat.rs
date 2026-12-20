@@ -1,17 +1,23 @@
-//! La boucle EventSub d'une session : état de la WebSocket, messages du
-//! chat, réponses aux commandes.
+//! La boucle EventSub d'une session : état de la WebSocket, messages du
+//! chat, commandes.
+//!
+//! Rien ici n'attend le réseau : les réponses partent par `outbox`, les
+//! recherches de `!sr` par `worker`.
 
 use std::sync::Arc;
 use std::time::Instant;
 
 use anyhow::Result;
 
-use super::commands;
-use super::session::{lose_access, now_ms, phrase};
+use super::commands::run::{self, Answer, Chatter};
+use super::commands::{self, Command};
+use super::outbox;
+use super::queue::model::Requester;
+use super::rules::Rank;
+use super::session::now_ms;
 use super::state::{Exchange, Shared, sentence};
 use super::twitch::eventsub::{ChatMessage, Listener, SocketState};
-use super::twitch::{AccessLost, helix, is_access_lost};
-use crate::logging::log_line;
+use super::twitch::{AccessLost, helix};
 use crate::websocket::Stopper;
 
 /// La boucle EventSub d'une session.
@@ -37,7 +43,7 @@ impl Listener for Chat {
 
     fn opened(&self, stopper: Stopper) {
         *self.shared.socket.lock().unwrap() = Some(stopper.clone());
-        // Déconnecté entre-temps : `next_session` n'a pas vu cette WebSocket.
+        // Déconnecté entre-temps : `next_session` n'a pas vu cette WebSocket.
         if self.stopped() {
             stopper.abort();
         }
@@ -53,7 +59,7 @@ impl Listener for Chat {
             return;
         }
         if socket == SocketState::Retrying {
-            // La WebSocket perdue est déjà fermée : sa poignée n'a plus à
+            // La WebSocket perdue est déjà fermée : sa poignée n'a plus à
             // rester ouverte jusqu'à la suivante.
             self.shared.socket.lock().unwrap().take();
         }
@@ -70,51 +76,58 @@ impl Listener for Chat {
     }
 
     fn chat(&self, message: ChatMessage) {
-        on_chat(&self.shared, self.session, message);
+        on_chat(&self.shared, message);
     }
 }
 
-/// Un message du chat : une commande reconnue reçoit sa réponse, au plus une
-/// fois toutes les 5 s par commande.
-fn on_chat(shared: &Shared, session: u64, message: ChatMessage) {
-    shared.update(|state| state.last_message_at = Some(now_ms()));
+/// Un message du chat : une commande reconnue et permise est exécutée ; sa
+/// réponse part au plus une fois toutes les 5 s (par commande, ou par
+/// viewer pour les actions).
+fn on_chat(shared: &Shared, message: ChatMessage) {
+    let now = now_ms();
+    shared.update(|state| state.last_message_at = Some(now));
     if message.shared {
         return;
     }
-    let names = shared.config.lock().unwrap().commands.clone();
-    let Some(invocation) = commands::recognize(&names, &message.text) else {
+    let rules = shared.rules();
+    let Some(invocation) = commands::recognize(&rules.commands, &message.text) else {
         return;
     };
-    let command = invocation.command;
-    let answer = commands::answer(command, &shared.queue.lock().unwrap()).filter(|_| {
-        shared
-            .cooldowns
-            .lock()
-            .unwrap()
-            .try_use(command, Instant::now())
-    });
-
-    let reply = answer.and_then(|text| {
-        let account = shared.credentials.account()?;
-        match helix::reply(&shared.credentials, &account.id, &message.id, &text) {
-            Ok(()) => Some(text),
-            Err(error) if is_access_lost(&error) => {
-                lose_access(shared, session);
-                None
-            }
-            Err(error) => {
-                log_line!("Twitch\u{a0}: réponse non envoyée\u{a0}: {error:#}");
-                shared.set_error(Some(phrase("Réponse non envoyée dans le chat", &error)));
-                None
-            }
-        }
-    });
-
-    shared.record(Exchange {
-        at: now_ms(),
+    let command: Command = invocation.command;
+    let chatter = Chatter {
+        requester: Requester {
+            user_id: message.user_id,
+            login: message.user_login,
+            display_name: message.user_name.clone(),
+            rank: Rank::from_badges(&message.badges),
+        },
+        message_id: message.id,
+    };
+    let exchange = Exchange {
+        at: now,
         user: message.user_name,
         text: message.text,
         command: Some(command),
-        reply,
-    });
+        reply: None,
+    };
+    let speak = shared.cooldowns.lock().unwrap().try_use(
+        command,
+        &chatter.requester.user_id,
+        Instant::now(),
+    );
+
+    let rule = rules.commands.get(command);
+    let answer = if chatter.requester.rank < rule.min_rank {
+        Answer::Now(format!(
+            "Cette commande est réservée {}.",
+            rule.min_rank.audience()
+        ))
+    } else {
+        run::execute(shared, &chatter, &invocation, &exchange, speak, now)
+    };
+    match answer {
+        Answer::Now(text) if speak => outbox::reply(shared, &chatter.message_id, text, exchange),
+        Answer::Now(_) => shared.record(exchange),
+        Answer::Later => {}
+    }
 }

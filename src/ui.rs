@@ -113,7 +113,7 @@ const NOTICE: &str = include_str!("../ui/notice.html");
 /// Geist, de Vercel, sous licence SIL OFL 1.1 (`assets/fonts/OFL.txt`).
 /// Embarquée pour que l'interface ait la même allure hors ligne et sur toute
 /// machine.
-const GEIST_SANS: &[u8] = include_bytes!("../assets/fonts/Geist-Variable.woff2");
+pub(crate) const GEIST_SANS: &[u8] = include_bytes!("../assets/fonts/Geist-Variable.woff2");
 const GEIST_MONO: &[u8] = include_bytes!("../assets/fonts/GeistMono-Variable.woff2");
 
 /// Déclarations `@font-face`, polices incluses en données : la page est
@@ -293,6 +293,10 @@ mod tests {
     /// Chaque fichier du dossier d'un module est bien listé dans son
     /// `script()` ou son `style()` : un oubli ferait disparaître du code
     /// sans erreur de compilation.
+    ///
+    /// Un sous-dossier `obs/` contient des pages servies hors des fenêtres
+    /// d'Atelier (le serveur local du module Twitch) : il n'est pas compté,
+    /// et le module vérifie lui-même qu'il sert chacun de ses fichiers.
     #[test]
     fn module_folders_are_fully_embedded() {
         for module in crate::modules::registry() {
@@ -301,6 +305,7 @@ mod tests {
             let size_of = |ext: &str| -> usize {
                 files_under(&dir)
                     .iter()
+                    .filter(|path| !path.strip_prefix(&dir).unwrap().starts_with("obs"))
                     .filter(|path| path.extension().is_some_and(|e| e == ext))
                     .map(|path| std::fs::read_to_string(path).unwrap().len())
                     .sum()

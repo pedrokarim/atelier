@@ -163,3 +163,12 @@ textarea.input { height: auto; min-height: 36px; padding: 7px 12px; line-height:
 .choice:has(input:focus-visible) { box-shadow: var(--ring); }
 .choice-title { display: block; font-weight: 600; font-size: 12.5px; }
 .choice-desc { display: block; color: var(--text-2); font-size: 11.5px; }
+
+/* Curseur : rempli à l'encre jusqu'au pouce. La page tient `--p` (0 à 100 %)
+   à jour pendant le glisser. */
+.range { -webkit-appearance: none; appearance: none; height: 20px; margin: 0; background: transparent; cursor: pointer; --p: 50%; }
+.range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ink) var(--p), var(--surface-3) var(--p)); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--border-strong), 0 1px 3px rgb(0 0 0 / 25%); transition: transform 120ms ease; }
+.range:active::-webkit-slider-thumb { transform: scale(1.15); }
+.range:focus-visible { outline: none; }
+.range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--border-strong), var(--ring); }

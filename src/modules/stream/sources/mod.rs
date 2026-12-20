@@ -12,10 +12,6 @@
 //! Spotify      → page embed → cache des concordances → même recherche
 //! ```
 
-// shortcut: la file n'appelle pas encore ces fonctions, retirer cette ligne
-// quand `!sr` et l'import seront branchés.
-#![allow(dead_code)]
-
 mod covers;
 mod gate;
 mod innertube;

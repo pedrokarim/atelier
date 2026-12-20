@@ -71,14 +71,9 @@ input:checked + .sp-radio { background: var(--ink); box-shadow: none; }
 input:checked + .sp-radio::after { transform: scale(1); }
 input:focus-visible + .sp-radio { box-shadow: var(--ring); }
 
-/* Curseurs : remplis à l'encre jusqu'au pouce ; « Système » tant qu'on n'y touche pas. */
+/* Curseurs (.range, commun) : « Système » tant qu'on n'y touche pas. */
 .sp-slider { display: flex; align-items: center; gap: 8px; min-width: 0; }
-.sp-range { -webkit-appearance: none; appearance: none; flex: 0 1 160px; width: 160px; min-width: 96px; height: 20px; margin: 0; background: transparent; cursor: pointer; --p: 50%; }
-.sp-range::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(90deg, var(--ink) var(--p), var(--surface-3) var(--p)); }
-.sp-range::-webkit-slider-thumb { -webkit-appearance: none; width: 16px; height: 16px; margin-top: -6px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 1px var(--border-strong), 0 1px 3px rgb(0 0 0 / 25%); transition: transform 120ms ease; }
-.sp-range:active::-webkit-slider-thumb { transform: scale(1.15); }
-.sp-range:focus-visible { outline: none; }
-.sp-range:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 1px var(--border-strong), var(--ring); }
+.sp-range { flex: 0 1 160px; width: 160px; min-width: 96px; }
 .sp-range.unset { --p: 0%; }
 .sp-range.unset::-webkit-slider-thumb { background: var(--surface-2); }
 .sp-slider-value { flex: none; width: 56px; color: var(--text); font-weight: 500; font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }

@@ -5,15 +5,25 @@
    - connexion en cours : le code à taper sur twitch.tv/activate, en grand ;
    - connecté : la chaîne, l'état du chat, les commandes et les dernières
      réponses.
+   Dessous, dans tous les cas, les adresses à coller dans OBS et l'aperçu
+   des habillages.
    La moitié Rust diffuse `stream.status` et `stream.command` : la page se
    redessine sans attendre. */
 
+/* Les commandes montrées sur la page, avec leur nom réglé dans Règles. */
 const COMMANDS = [
-  { name: "!sr", text: "ajoute un titre YouTube à la file", ready: false },
-  { name: "!song", text: "le titre en cours et qui l’a demandé", ready: true },
-  { name: "!queue", text: "les prochains titres et la longueur de la file", ready: true },
-  { name: "!wrongsong", text: "retire sa dernière demande", ready: false },
-  { name: "!skip", text: "passe au titre suivant, modérateurs seulement", ready: false },
+  ["songRequest", "ajoute un titre : lien YouTube, lien Spotify ou mots"],
+  ["song", "le titre en cours et qui l’a demandé"],
+  ["queue", "les prochains titres et la longueur de la file"],
+  ["wrongSong", "retire sa dernière demande"],
+  ["skip", "passe au titre suivant"],
+];
+
+/* Les trois sources navigateur d'OBS. */
+const OBS_SOURCES = [
+  ["playerUrl", "Lecteur", "Joue la musique et n’affiche rien. Cochez «\u00a0Contrôler l’audio via OBS\u00a0» dans ses propriétés."],
+  ["nowPlayingUrl", "Titre en cours", "La pochette, le titre et qui l’a demandé. Taille conseillée 600 × 140."],
+  ["queueUrl", "À suivre", "Les trois prochains titres demandés. Taille conseillée 420 × 320."],
 ];
 
 const RIGHTS = [
@@ -33,10 +43,6 @@ const BROADCASTER_TYPE = {
   affiliate: "Affiliée",
   "": "Chaîne non affiliée",
 };
-
-function streamTime(ms) {
-  return new Date(ms).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
-}
 
 function streamError(status) {
   if (!status.error) return "";
@@ -94,7 +100,7 @@ function linkView(status) {
     </section>`;
 }
 
-function accountView(status, recent) {
+function accountView(status, recent, rules) {
   const account = status.account;
   const type = BROADCASTER_TYPE[account.broadcasterType || ""] ?? account.broadcasterType;
   const affiliated = account.broadcasterType === "partner" || account.broadcasterType === "affiliate";
@@ -117,15 +123,42 @@ function accountView(status, recent) {
     <div class="tw-columns">
       <section class="tw-panel">
         <h3>Commandes du chat</h3>
-        <ul class="tw-commands">${COMMANDS.map((command) => `
-          <li class="${command.ready ? "" : "later"}"><code>${command.name}</code><span>${command.text}</span>${command.ready ? "" : `<em>bientôt</em>`}</li>`).join("")}
+        <ul class="tw-commands">${COMMANDS.filter(([key]) => rules.commands[key] && rules.commands[key].enabled).map(([key, text]) => `
+          <li><code>${T.escape(rules.commands[key].name)}</code><span>${text}</span></li>`).join("")}
         </ul>
+        <button class="btn btn-small tw-panel-link" type="button" data-go="rules">${T.icon("sliders", 15)}Toutes les commandes et leurs droits</button>
       </section>
       <section class="tw-panel">
         <h3>Dernières réponses</h3>
         <div class="tw-feed">${feedItems(recent)}</div>
       </section>
     </div>`;
+}
+
+/* Les adresses à coller dans OBS, avec l'aperçu des deux habillages. */
+function obsView(live, rules) {
+  const overlay = live.overlay;
+  const rows = OBS_SOURCES.map(([key, title, desc]) => `
+    <div class="set-row stacked">
+      <span class="set-text"><span class="set-title">${title}</span><span class="set-desc">${desc}</span></span>
+      <div class="tw-url"><code title="${T.escape(overlay[key])}">${T.escape(overlay[key])}</code><button class="btn btn-small" type="button" data-copy="${T.escape(overlay[key])}">${T.icon("clipboard", 15)}Copier</button></div>
+    </div>`).join("");
+  const demo = (url) => `${url}${url.includes("?") ? "&" : "?"}demo=1`;
+  return `
+    <section class="set-section tw-obs">
+      <div class="set-head"><h2>Dans OBS</h2><p>Une source navigateur par adresse. Le lecteur suffit pour la musique${NB}; les deux autres s’affichent dans le direct. Ajoutez <code>?theme=light</code> à l’adresse pour le thème clair, <code>?align=right</code> pour aligner à droite, <code>?count=5</code> pour montrer cinq titres.</p></div>
+      <div class="tw-obs-preview" aria-label="Aperçu des habillages, avec un exemple tant que rien ne joue">
+        <iframe src="${T.escape(demo(overlay.nowPlayingUrl))}" title="Aperçu du titre en cours" loading="lazy"></iframe>
+        <iframe src="${T.escape(demo(overlay.queueUrl))}" title="Aperçu des titres à suivre" loading="lazy"></iframe>
+      </div>
+      <div class="set-list">
+        ${rows}
+        <div class="set-row">
+          <span class="set-text"><span class="set-title">Port</span><span class="set-desc">${overlay.error ? `<span class="set-error">${T.escape(overlay.error)}</span>` : "À changer seulement s’il est déjà pris par un autre logiciel. Il faudra recoller les adresses dans OBS."}</span></span>
+          <span class="set-control"><span class="input-group"><input class="input" type="number" min="1024" max="65535" value="${rules.overlayPort}" data-port aria-label="Port du serveur pour OBS"></span></span>
+        </div>
+      </div>
+    </section>`;
 }
 
 function feedItems(recent) {
@@ -140,18 +173,23 @@ function feedItems(recent) {
 }
 
 async function renderLive(root, ctx) {
-  root.innerHTML = pageHead("Twitch", "Le song request de votre chat, joué dans OBS.");
+  root.innerHTML = pageHead("Connexion", "Votre chaîne Twitch, et les adresses à coller dans OBS.");
   const body = document.createElement("div");
   body.className = "tw-page";
   root.append(body);
 
-  let status = await ctx.request("status");
+  let [status, rules, live] = await Promise.all([ctx.request("status"), ctx.request("rules"), ctx.request("live")]);
   let recent = status.account ? await ctx.request("recent").catch(() => []) : [];
 
+  body.innerHTML = `<div data-part="account"></div><div data-part="obs"></div>`;
+  const part = (name) => body.querySelector(`[data-part="${name}"]`);
   const draw = () => {
     if (!root.isConnected) return;
-    body.innerHTML = status.link ? linkView(status) : status.account ? accountView(status, recent) : welcomeView(status);
+    part("account").innerHTML = status.link ? linkView(status) : status.account ? accountView(status, recent, rules) : welcomeView(status);
   };
+  // Les aperçus sont des iframes : on ne les recharge que si les adresses changent.
+  const drawObs = () => { part("obs").innerHTML = obsView(live, rules); };
+  drawObs();
   draw();
 
   const act = async (button, action) => {
@@ -172,9 +210,33 @@ async function renderLive(root, ctx) {
       T.toast(T.sentence(error.message), "error");
     }
   };
-  body.addEventListener("click", (event) => {
+  body.addEventListener("click", async (event) => {
+    const go = event.target.closest("[data-go]");
+    if (go) return ctx.navigate(go.dataset.go);
+    const copy = event.target.closest("[data-copy]");
+    if (copy) {
+      await T.copyText(copy.dataset.copy);
+      return T.toast("Adresse copiée");
+    }
     const button = event.target.closest("[data-action]");
     if (button) act(button, button.dataset.action);
+  });
+  body.addEventListener("change", async (event) => {
+    if (!event.target.matches("[data-port]")) return;
+    try {
+      rules = await ctx.request("rules.set", { rules: { ...rules, overlayPort: Number(event.target.value) } });
+      // Le serveur redémarre sur le nouveau port : les adresses suivent.
+      setTimeout(async () => { live = await ctx.request("live"); drawObs(); }, 600);
+      T.toast(`Port ${rules.overlayPort} enregistré${NB}: recollez les adresses dans OBS`);
+    } catch (error) {
+      event.target.value = rules.overlayPort;
+      T.toast(T.sentence(error.message), "error");
+    }
+  });
+  ctx.on("stream.live", (next) => {
+    const moved = next.overlay.playerUrl !== live.overlay.playerUrl || next.overlay.error !== live.overlay.error;
+    live = next;
+    if (moved) drawObs();
   });
 
   ctx.on("stream.status", (next) => {

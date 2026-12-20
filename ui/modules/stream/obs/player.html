@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Atelier · lecteur Twitch</title>
+<style>
+  /* Aucun visuel : la source d'OBS ne sert qu'au son. Le lecteur garde la
+     taille minimale demandée par YouTube (200 × 200 et plus), invisible. */
+  html, body { margin: 0; background: transparent; overflow: hidden; }
+  #player { position: fixed; left: 0; top: 0; width: 320px; height: 240px; opacity: 0; pointer-events: none; }
+</style>
+</head>
+<body>
+<div id="player"></div>
+<script>
+"use strict";
+/* Le lecteur YouTube du song request, ouvert dans une source navigateur
+   d'OBS. L'hôte décide de tout : il envoie ses ordres par /events
+   (`event: command`), la page exécute et rend compte par des POST :
+   - /player/state toutes les 2 s et à chaque changement (battement) ;
+   - /player/ended à la fin d'un titre ;
+   - /player/error à toute erreur du lecteur (2, 5, 100, 101, 150).
+   Un seul lecteur commande : le dernier ouvert. Les autres reçoivent
+   `standby` et se taisent. */
+
+const playerId = Math.random().toString(36).slice(2) + Date.now().toString(36);
+const STATES = { "-1": "loading", 0: "idle", 1: "playing", 2: "paused", 3: "loading", 5: "idle" };
+
+let player = null;
+let ready = false;
+let videoId = null;
+let state = "idle";
+let standby = false;
+const waiting = [];
+
+function post(path, body) {
+  return fetch(path, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ playerId, videoId, ...body }),
+  }).catch(() => {});
+}
+
+/* Secondes du lecteur en millisecondes. Avant le chargement d'une vidéo, le
+   lecteur rend parfois autre chose qu'un nombre : JSON en ferait `null`, que
+   l'hôte refuse. */
+function ms(seconds) {
+  return Number.isFinite(seconds) ? Math.round(seconds * 1000) : 0;
+}
+
+function beat() {
+  if (standby) return;
+  const live = ready && player && player.getDuration;
+  const volume = live ? player.getVolume() : null;
+  post("/player/state", {
+    state,
+    positionMs: live ? ms(player.getCurrentTime()) : 0,
+    durationMs: live ? ms(player.getDuration()) : 0,
+    volume: Number.isFinite(volume) ? Math.round(volume) : null,
+  });
+}
+
+function run(command) {
+  if (!ready) { waiting.push(command); return; }
+  switch (command.action) {
+    case "load":
+      videoId = command.videoId;
+      state = "loading";
+      player.loadVideoById({ videoId, startSeconds: (command.startMs || 0) / 1000 });
+      break;
+    case "pause": player.pauseVideo(); break;
+    case "play": player.playVideo(); break;
+    case "volume": player.unMute(); player.setVolume(command.volume); break;
+    case "stop": videoId = null; state = "idle"; player.stopVideo(); break;
+    case "standby":
+      standby = true;
+      player.stopVideo();
+      events.close();
+      return;
+  }
+  beat();
+}
+
+const events = new EventSource(`/events?player=${encodeURIComponent(playerId)}`);
+events.addEventListener("command", (event) => run(JSON.parse(event.data)));
+
+const api = document.createElement("script");
+api.src = "https://www.youtube.com/iframe_api";
+document.head.appendChild(api);
+
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player("player", {
+    width: 320,
+    height: 240,
+    playerVars: { autoplay: 1, controls: 0, disablekb: 1, fs: 0, rel: 0, playsinline: 1, origin: location.origin },
+    events: {
+      onReady: () => {
+        ready = true;
+        waiting.splice(0).forEach(run);
+      },
+      onStateChange: (event) => {
+        if (event.data === 0) {
+          state = "idle";
+          post("/player/ended", {});
+        } else {
+          state = STATES[event.data] || state;
+        }
+        beat();
+      },
+      onError: (event) => {
+        state = "idle";
+        post("/player/error", { code: event.data });
+      },
+    },
+  });
+};
+
+setInterval(beat, 2000);
+</script>
+</body>
+</html>

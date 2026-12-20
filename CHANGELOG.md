@@ -13,10 +13,16 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
   set ne fait que précocher des modules ; chacun s'allume ou s'éteint ensuite
   dans Réglages › Modules, où « Changer de set » rouvre le même écran.
 
-- Module Twitch, dans le set Streamer : connexion de la chaîne par code
-  d'appareil (le navigateur s'ouvre sur twitch.tv/activate), jeton chiffré par
-  Windows, chat reçu par EventSub. Atelier répond à `!song` et `!queue` sous le
-  nom de la chaîne ; la file d'attente et la lecture dans OBS viennent ensuite.
+- Module Twitch, dans le set Streamer : le song request du chat, joué dans
+  OBS. La chaîne se connecte par code d'appareil (jeton chiffré par Windows),
+  le chat arrive par EventSub. `!sr` accepte un lien YouTube, des mots
+  cherchés sur YouTube Music ou un lien Spotify, joué par sa version YouTube.
+  Les demandes passent avant la playlist active, qui reprend au début une fois
+  finie. Les playlists s'importent de YouTube ou de Spotify, l'historique se
+  lit live par live. La page Règles règle l'entrée des demandes, les doublons,
+  les durées, les limites par rang et les listes noires ; chaque commande y
+  a son nom et ses droits. Deux widgets, et deux habillages pour OBS : le
+  titre en cours, les titres à suivre.
 
 ### Modifié
 

@@ -54,7 +54,7 @@ BASE_PORT = 9333
 SCENARIOS = ["vide", "demo", "extreme"]
 DEFAULT_SCENARIOS = ["extreme", "vide"]
 THEMES = ["sombre", "clair"]
-MODULES = ["core", "screen-time", "system", "performance", "storage", "speech", "games"]
+MODULES = ["core", "screen-time", "system", "performance", "storage", "speech", "games", "stream"]
 # Largeur minimale de la fenêtre principale : 860 pixels logiques. Au-delà de
 # 1440, le contenu ne s'élargit plus (1240 px au plus).
 WIDTHS = list(range(860, 1441, 40))
@@ -84,6 +84,11 @@ def routes(scenario: str) -> list[str]:
         "speech/read",
         "speech/read?section=settings",
         "games/library",
+        "stream/now",
+        "stream/playlists",
+        "stream/history",
+        "stream/rules",
+        "stream/live",
         "settings",
         "welcome",
     ]

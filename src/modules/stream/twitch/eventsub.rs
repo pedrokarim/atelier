@@ -44,8 +44,6 @@ pub enum SocketState {
 
 /// Les badges du chat qui donnent des droits sur les commandes.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-// Lus par les droits des commandes à l'étape 3.
-#[allow(dead_code)]
 pub struct Badges {
     pub broadcaster: bool,
     pub moderator: bool,
@@ -56,8 +54,6 @@ pub struct Badges {
 
 /// Un message du chat (`channel.chat.message`).
 #[derive(Debug, Clone, PartialEq)]
-// `user_id`, `user_login` et `badges` serviront aux droits de l'étape 3.
-#[allow(dead_code)]
 pub struct ChatMessage {
     pub id: String,
     pub user_id: String,

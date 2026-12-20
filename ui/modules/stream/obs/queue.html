@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Atelier · À suivre</title>
+<link rel="stylesheet" href="/obs/obs.css">
+</head>
+<body>
+<!-- Source navigateur d'OBS, 420 × 320 conseillé. Réglages par l'adresse :
+     ?count=5 (titres montrés, 3 par défaut), ?theme=light, ?align=right,
+     ?scale=1.25. Masquée quand personne n'a rien demandé. -->
+<section class="card queue away" id="card" hidden>
+  <h1 id="head">À suivre</h1>
+  <ol id="list"></ol>
+</section>
+<script src="/obs/obs.js"></script>
+<script>
+const card = document.getElementById("card");
+const count = Math.min(10, Math.max(1, Number(params.get("count")) || 3));
+
+onLive((live) => {
+  const requests = live.requests || [];
+  if (!requests.length) {
+    card.classList.add("away");
+    setTimeout(() => { if (card.classList.contains("away")) card.hidden = true; }, 360);
+    return;
+  }
+  const rest = requests.length - count;
+  document.getElementById("head").textContent = rest > 0 ? `À suivre · ${requests.length} titres` : "À suivre";
+  document.getElementById("list").innerHTML = requests.slice(0, count).map((request) => `
+    <li>
+      <span class="pos">${request.position}</span>
+      <span class="name">${escapeHtml(request.track.title)}</span>
+      <span class="who">par <b>${escapeHtml(requesterName(request.requester))}</b></span>
+    </li>`).join("");
+  card.hidden = false;
+  requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove("away")));
+});
+</script>
+</body>
+</html>

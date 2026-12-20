@@ -1,0 +1,152 @@
+/* --- Twitch : file, playlists, historique ---------------------------------
+   Les listes de titres partagent une ligne : poignée ou heure, pochette,
+   titre et détail, durée, menu. Une liste est une surface ; ses lignes sont
+   séparées par un filet en retrait, comme les listes de réglages. */
+
+.tw-cover { flex: none; display: grid; place-items: center; width: var(--cover, 40px); height: var(--cover, 40px); border-radius: calc(var(--cover, 40px) / 6); background: var(--surface-2); object-fit: cover; color: var(--mod, var(--muted)); }
+.tw-cover.empty { background: color-mix(in srgb, var(--mod, var(--accent)) 12%, var(--surface-2)); }
+
+/* Listes de titres. */
+.tw-list { position: relative; margin: 0; padding: 4px 0; list-style: none; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); }
+.tw-row { position: relative; display: flex; align-items: center; gap: 12px; min-width: 0; min-height: 56px; padding: 8px 12px 8px 16px; background: var(--surface); border-radius: var(--radius); }
+.tw-row + .tw-row::before { content: ""; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--border); }
+.tw-row.dragging { z-index: 2; box-shadow: var(--shadow-lg); }
+.tw-row.dragging::before, .tw-row.dragging + .tw-row::before { opacity: 0; }
+.tw-row.off .tw-row-title, .tw-row.off .tw-cover { opacity: 0.55; }
+.tw-row.off .tw-row-sub { color: var(--warning-text); }
+.tw-row-text { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; }
+.tw-row-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13.5px; line-height: 20px; font-weight: 500; }
+.tw-row-sub { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 12.5px; line-height: 18px; }
+.tw-row-time { flex: none; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tw-handle { flex: none; display: grid; place-items: center; width: 20px; height: 32px; margin-left: -6px; color: var(--muted); cursor: grab; touch-action: none; }
+.tw-row.dragging .tw-handle { cursor: grabbing; }
+.tw-pos { flex: none; min-width: 18px; color: var(--muted); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; text-align: right; }
+.tw-when { flex: none; width: 40px; color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.tw-more { flex: none; }
+.tw-outcome { flex: none; color: var(--muted); font-size: 12px; line-height: 16px; }
+.tw-outcome.failed { color: var(--critical-text); }
+
+.tw-section-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-width: 0; margin: 28px 0 12px; }
+.tw-section-head h2 { margin: 0; }
+.tw-section-head .btn { margin-left: auto; }
+.tw-count { min-width: 0; color: var(--muted); font-size: 12.5px; }
+.tw-page .tw-empty { padding: 0 0 12px; }
+.tw-page .tw-empty + .tw-list { margin-top: 4px; }
+
+/* Interrupteur posé seul, dans un en-tête ou une barre d'outils. */
+.toggle.tw-open { gap: 10px; padding: 0; border-bottom: 0; }
+.toggle.tw-open .toggle-title { font-size: 13px; font-weight: 500; white-space: nowrap; }
+
+/* Champ d'ajout : la loupe dans le champ, le bouton à côté. */
+.tw-add { position: relative; display: flex; gap: 8px; min-width: 0; margin-top: 16px; }
+.tw-add .input { flex: 1 1 auto; min-width: 0; padding-left: 36px; }
+.tw-add-icon { position: absolute; left: 12px; top: 10px; color: var(--muted); pointer-events: none; }
+.tw-add .btn { flex: none; }
+
+/* --- En direct ------------------------------------------------------------ */
+
+.tw-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-bottom: 16px; padding: 14px 20px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-sm), var(--highlight); }
+.tw-notice p { flex: 1 1 260px; min-width: 0; color: var(--text-2); font-size: 13px; line-height: 20px; }
+
+.tw-setup { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: start; margin-bottom: 16px; padding: 24px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); }
+.tw-setup > .brand-logo { color: var(--text-2); }
+.tw-setup ol { display: flex; flex-direction: column; gap: 6px; margin: 12px 0 0; padding-left: 20px; color: var(--text-2); font-size: 13px; line-height: 20px; }
+.tw-setup ol b { color: var(--text); font-weight: 600; }
+.tw-url { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 16px; padding: 6px 6px 6px 14px; border-radius: var(--radius); background: var(--surface-2); }
+.tw-url code { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; user-select: all; }
+
+.tw-stage { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 24px; padding: 20px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); }
+.tw-stage-text { min-width: 0; }
+.tw-stage-text h2 { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 20px; line-height: 28px; }
+.tw-origin { color: var(--text-2); font-size: 12.5px; line-height: 18px; }
+.tw-origin b { color: var(--text); font-weight: 600; }
+.tw-stage-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; line-height: 20px; }
+.tw-stage.idle .tw-stage-sub { white-space: normal; }
+.tw-stage.idle .tw-actions { margin-top: 12px; }
+.tw-progress { display: block; height: 4px; margin-top: 14px; border-radius: 2px; background: var(--surface-3); overflow: hidden; }
+.tw-progress > span { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--mod, var(--ink)); transition: width 1s linear; }
+.tw-times { display: flex; justify-content: space-between; margin-top: 6px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.tw-controls { display: flex; align-items: center; gap: 8px; }
+.tw-play { display: grid; place-items: center; width: 48px; height: 48px; border: 0; border-radius: 50%; background: var(--ink); color: var(--on-ink); cursor: pointer; box-shadow: var(--shadow-sm); }
+.tw-play:hover { background: color-mix(in srgb, var(--ink) 86%, var(--surface)); }
+.tw-play:active:not(:disabled) { scale: 0.94; }
+.tw-play:focus-visible { outline: none; box-shadow: var(--ring); }
+.tw-play:disabled { opacity: 0.45; cursor: default; }
+.tw-volume { display: flex; align-items: center; gap: 8px; margin-left: 8px; color: var(--muted); }
+.tw-volume .range { width: 112px; }
+.tw-last-error { display: flex; align-items: flex-start; gap: 6px; color: var(--critical-text); }
+.tw-last-error svg { flex: none; margin-top: 2px; }
+
+@container (max-width: 640px) {
+  .tw-stage { grid-template-columns: auto minmax(0, 1fr); }
+  .tw-controls { grid-column: 1 / -1; }
+  .tw-setup { grid-template-columns: minmax(0, 1fr); }
+  .tw-setup > .brand-logo { display: none; }
+}
+
+/* --- Playlists ------------------------------------------------------------ */
+
+.tw-playlists { margin: 20px 0 0; padding: 4px 0; list-style: none; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); }
+.tw-playlist { position: relative; display: flex; align-items: center; gap: 16px; min-width: 0; padding: 10px 16px; cursor: pointer; }
+.tw-playlist + .tw-playlist::before { content: ""; position: absolute; top: 0; left: 16px; right: 16px; height: 1px; background: var(--border); }
+.tw-playlist:hover { background: color-mix(in srgb, var(--surface-2) 50%, transparent); }
+.tw-playlist-open { flex: 1 1 auto; display: flex; flex-direction: column; min-width: 0; padding: 0; border: 0; background: transparent; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+.tw-playlist-open:focus-visible { outline: none; box-shadow: var(--ring); border-radius: var(--radius-sm); }
+.tw-active { flex: none; display: flex; align-items: center; gap: 6px; color: var(--mod, var(--text)); font-size: 13px; font-weight: 600; }
+.tw-chevron { flex: none; color: var(--muted); }
+
+.tw-import { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; padding: 12px 16px; border-radius: var(--radius); background: var(--surface-2); color: var(--text-2); font-size: 13px; line-height: 20px; }
+.tw-import > span:first-child { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.tw-import > span:first-child svg { flex: none; }
+.tw-import .tw-progress { margin-top: 0; }
+.tw-import.done svg { color: var(--good-text); }
+.tw-import.failed { flex-direction: row; align-items: flex-start; gap: 8px; color: var(--critical-text); }
+.tw-import.failed svg { flex: none; margin-top: 2px; }
+
+.tw-back { margin: 0 0 8px -8px; }
+.tw-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.tw-page > .tw-note[data-part] { margin-top: 12px; }
+[data-part="items"] { margin-top: 16px; }
+
+/* --- Historique ----------------------------------------------------------- */
+
+.tw-section-head .tw-session { width: auto; max-width: 100%; min-width: 0; flex: 0 1 340px; }
+.tw-more-rows { margin-top: 12px; }
+
+/* --- Widgets ---------------------------------------------------------------- */
+
+.tw-w-now { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 4px 12px; min-width: 0; height: 100%; }
+.tw-w-now .tw-progress { grid-column: 1 / -1; margin-top: 8px; }
+.tw-w-times { grid-column: 1 / -1; display: flex; justify-content: space-between; color: var(--muted); font-size: 11.5px; font-variant-numeric: tabular-nums; }
+.tw-w-now.idle { grid-template-columns: auto minmax(0, 1fr); }
+.tw-w-text { display: flex; flex-direction: column; min-width: 0; }
+.tw-w-text .w-sub { margin-top: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tw-w-controls { display: flex; align-items: center; gap: 2px; }
+.tw-w-queue { display: grid; gap: 8px; min-width: 0; }
+.tw-w-row { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+/* --- Connexion : OBS ------------------------------------------------------ */
+
+.tw-panel-link { margin-top: 16px; }
+.tw-obs { margin-top: 32px; }
+.tw-obs .tw-url { margin-top: 0; }
+/* L'aperçu : les deux habillages posés sur un fond de scène, comme dans OBS. */
+.tw-obs-preview { position: relative; height: 300px; margin-bottom: 16px; border-radius: var(--radius-lg); overflow: hidden; background: linear-gradient(135deg, #334b5c, #5b6e57 45%, #a8936a 75%, #6c5a7a); box-shadow: var(--shadow-md), var(--highlight); }
+.tw-obs-preview iframe { position: absolute; border: 0; background: transparent; color-scheme: normal; }
+.tw-obs-preview iframe:first-child { left: 0; bottom: 0; width: 600px; height: 140px; max-width: 100%; }
+.tw-obs-preview iframe:last-child { right: 0; top: 0; width: 420px; height: 300px; }
+@container (max-width: 760px) { .tw-obs-preview iframe:last-child { display: none; } }
+
+/* --- Règles --------------------------------------------------------------- */
+
+.tw-command .set-control { gap: 8px; }
+.tw-command-name { display: flex; align-items: center; gap: 6px; }
+.tw-command-name .input { width: 120px; }
+.tw-prefix { color: var(--muted); font-size: 13px; font-weight: 600; }
+.tw-rank { width: 150px; }
+.tw-blocks { margin-top: 8px; }
+.tw-block-add { margin-top: 0; }
+.tw-block { min-height: 48px; }
+/* Les sous-titres des listes noires gardent l'écart des réglages (la règle
+   .tw-page h3 du module le retirait). */
+.tw-page h3.set-sub { margin: 24px 0 12px; }

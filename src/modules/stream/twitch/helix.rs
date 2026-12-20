@@ -113,15 +113,22 @@ pub fn subscribe_chat(credentials: &Credentials, session_id: &str, user_id: &str
     }
 }
 
-/// Répond dans le chat de la chaîne `user_id`, sous ce même compte, en
-/// réponse au message `parent_id`.
-pub fn reply(credentials: &Credentials, user_id: &str, parent_id: &str, text: &str) -> Result<()> {
-    let body = json!({
+/// Écrit dans le chat de la chaîne `user_id`, sous ce même compte ; en
+/// réponse au message `parent_id` s'il est donné.
+pub fn send_message(
+    credentials: &Credentials,
+    user_id: &str,
+    text: &str,
+    parent_id: Option<&str>,
+) -> Result<()> {
+    let mut body = json!({
         "broadcaster_id": user_id,
         "sender_id": user_id,
         "message": text,
-        "reply_parent_message_id": parent_id,
     });
+    if let Some(parent_id) = parent_id {
+        body["reply_parent_message_id"] = json!(parent_id);
+    }
     let response = call(credentials, "/chat/messages", Some(&body))?;
     if response.status != 200 {
         return Err(anyhow!("message refusé\u{a0}: {}", reason(&response)));

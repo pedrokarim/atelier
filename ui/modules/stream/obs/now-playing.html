@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<title>Atelier · Titre en cours</title>
+<link rel="stylesheet" href="/obs/obs.css">
+</head>
+<body>
+<!-- Source navigateur d'OBS, 600 × 140 conseillé. Réglages par l'adresse :
+     ?theme=light, ?align=right, ?scale=1.25, ?requester=0 (sans « demandé
+     par »), ?progress=0 (sans barre), ?playlist=0 (masqué pendant la
+     playlist). -->
+<div class="card away" id="card" hidden>
+  <img class="cover" id="cover" alt="">
+  <div class="text">
+    <div class="title" id="title"></div>
+    <div class="sub" id="sub"></div>
+    <div class="by" id="by"></div>
+    <div class="bar" id="track"><span id="bar"></span></div>
+  </div>
+</div>
+<script src="/obs/obs.js"></script>
+<script>
+const card = document.getElementById("card");
+const showRequester = params.get("requester") !== "0";
+const showPlaylist = params.get("playlist") !== "0";
+document.getElementById("track").hidden = params.get("progress") === "0";
+let live = null;
+let shownKey = null;
+
+function fill(now) {
+  const track = now.track;
+  const cover = coverUrl(track.cover);
+  const image = document.getElementById("cover");
+  image.hidden = !cover;
+  if (cover) image.src = cover;
+  document.getElementById("title").textContent = track.title;
+  const sub = byline(track);
+  document.getElementById("sub").textContent = sub;
+  document.getElementById("sub").hidden = !sub;
+  const by = document.getElementById("by");
+  const name = now.from === "request" && now.request ? requesterName(now.request.requester) : "";
+  by.hidden = !(showRequester && name);
+  by.innerHTML = name ? `Demandé par <b>${escapeHtml(name)}</b>` : "";
+}
+
+// Un nouveau titre : la carte sort, change, puis revient.
+function show(now) {
+  const key = now ? `${now.track.videoId}:${now.startedAt}` : null;
+  if (key === shownKey) return;
+  shownKey = key;
+  card.classList.add("away");
+  setTimeout(() => {
+    if (key !== shownKey) return;
+    if (!now) { card.hidden = true; return; }
+    fill(now);
+    card.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove("away")));
+  }, card.hidden ? 0 : 360);
+}
+
+function tick() {
+  if (!live || !live.nowPlaying) return;
+  const duration = live.player.durationMs || live.nowPlaying.track.durationMs || 0;
+  const position = playerPosition(live.player);
+  document.getElementById("bar").style.width = duration ? `${Math.min(100, (position / duration) * 100)}%` : "0%";
+}
+
+onLive((next) => {
+  live = next;
+  const now = next.nowPlaying;
+  const visible = now && (showPlaylist || now.from === "request") ? now : null;
+  show(visible);
+  tick();
+});
+setInterval(tick, 1000);
+</script>
+</body>
+</html>

@@ -41,6 +41,7 @@ pub struct Track {
 )]
 pub enum TrackOrigin {
     /// Un lien ou un identifiant YouTube.
+    #[serde(rename = "youtube", alias = "you-tube")]
     YouTube,
     /// Des mots cherchés sur YouTube Music, puis sur YouTube.
     Search { query: String },
@@ -82,8 +83,6 @@ pub struct Cover {
     pub file: Option<String>,
 }
 
-// Appelées par la file, qui arrive avec l’étape 3.
-#[allow(dead_code)]
 impl Track {
     /// Le titre a sa vidéo et peut passer au lecteur.
     pub fn playable(&self) -> bool {

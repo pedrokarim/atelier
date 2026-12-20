@@ -1,0 +1,68 @@
+/* Pages d'OBS : fond transparent (aucun color-scheme : une source qui en
+   déclare un reçoit un fond opaque dans certaines scènes), une carte qui se lit sur n'importe quelle
+   scène. Thème sombre par défaut, `?theme=light` pour le clair. Réglages par
+   l'adresse : `?align=right`, `?scale=1.25`. */
+
+@font-face { font-family: "Geist"; src: url("/obs/geist.woff2") format("woff2"); font-weight: 100 900; font-display: block; }
+
+:root {
+  --card: rgb(18 18 22 / 0.86);
+  --edge: rgb(255 255 255 / 0.08);
+  --text: #f4f4f6;
+  --text-2: rgb(244 244 246 / 0.72);
+  --track: rgb(255 255 255 / 0.16);
+  --fill: #ffffff;
+  --accent: #bf94ff;
+  --scale: 1;
+}
+:root[data-theme="light"] {
+  --card: rgb(255 255 255 / 0.92);
+  --edge: rgb(0 0 0 / 0.08);
+  --text: #16161a;
+  --text-2: rgb(22 22 26 / 0.66);
+  --track: rgb(0 0 0 / 0.12);
+  --fill: #16161a;
+  --accent: #7a2ff0;
+}
+
+html, body { margin: 0; background: transparent; overflow: hidden; }
+body { padding: 24px; font-family: "Geist", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
+:root[data-align="right"] body { display: flex; justify-content: flex-end; }
+
+.card {
+  box-sizing: border-box;
+  display: flex; align-items: center; gap: 16px;
+  width: max-content; max-width: min(100%, 560px);
+  padding: 14px 20px 14px 14px;
+  border-radius: 20px;
+  background: var(--card);
+  box-shadow: inset 0 0 0 1px var(--edge), 0 6px 16px rgb(0 0 0 / 0.22);
+  zoom: var(--scale);
+  transition: opacity 320ms ease, transform 420ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.card.away { opacity: 0; transform: translateY(12px); }
+:root[data-align="right"] .card:not(.queue) { flex-direction: row-reverse; text-align: right; padding: 14px 14px 14px 20px; }
+
+.cover { flex: none; width: 72px; height: 72px; border-radius: 12px; object-fit: cover; background: var(--track); }
+.text { min-width: 0; display: flex; flex-direction: column; }
+.title { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 21px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; }
+.sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: 15px; line-height: 21px; }
+.by { margin-top: 4px; color: var(--text-2); font-size: 13.5px; line-height: 18px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.by b { color: var(--accent); font-weight: 600; }
+.bar { height: 3px; margin-top: 10px; border-radius: 2px; background: var(--track); overflow: hidden; }
+.bar > span { display: block; height: 100%; width: 0; background: var(--fill); border-radius: inherit; transition: width 1s linear; }
+[hidden] { display: none !important; }
+
+/* À suivre : un titre par ligne, la position et qui l'a demandé. */
+.queue { flex-direction: column; align-items: stretch; gap: 10px; min-width: 300px; padding: 16px 20px 18px; }
+.queue h1 { margin: 0; font-size: 14px; line-height: 18px; font-weight: 600; color: var(--text-2); }
+.queue ol { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.queue li { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 8px; min-width: 0; }
+.queue .pos { color: var(--text-2); font-size: 15px; line-height: 22px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.queue .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 16px; line-height: 22px; font-weight: 600; }
+.queue .who { grid-column: 2; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-2); font-size: 13px; line-height: 18px; }
+.queue .who b { color: var(--accent); font-weight: 600; }
+:root[data-align="right"] .queue { text-align: right; }
+:root[data-align="right"] .queue li { grid-template-columns: minmax(0, 1fr) 22px; }
+:root[data-align="right"] .queue .pos { grid-column: 2; grid-row: 1; text-align: right; }
+:root[data-align="right"] .queue .who { grid-column: 1; }

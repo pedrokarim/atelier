@@ -63,7 +63,7 @@ function sliderRow(id) {
   const slider = SLIDERS[id];
   return row(slider.title, slider.desc.replace(" %", `${NB}%`), `
     <span class="sp-slider">
-      <input class="sp-range" type="range" id="${id}" min="0" max="1000" step="1" aria-label="${slider.title}" />
+      <input class="range sp-range" type="range" id="${id}" min="0" max="1000" step="1" aria-label="${slider.title}" />
       <span class="sp-slider-value" id="${id}Value"></span>
       <button class="sp-reset" type="button" data-reset="${id}" title="Revenir à la valeur du système" aria-label="${slider.title}${NB}: revenir à la valeur du système">${T.icon("refresh", 14)}</button>
     </span>`);

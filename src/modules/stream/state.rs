@@ -1,19 +1,25 @@
-//! L'état du module, partagé entre ses fils : compte, connexion en attente,
-//! WebSocket, derniers échanges du chat. Chaque changement est diffusé aux
-//! pages (`stream.status`, `stream.command`).
+//! L'état du module, partagé entre ses fils : compte, connexion en attente,
+//! WebSocket, derniers échanges du chat, règles, file et lecteur. Chaque
+//! changement du compte est diffusé aux pages (`stream.status`,
+//! `stream.command`) ; ceux de la file passent par `effects.rs`.
 
-use std::collections::VecDeque;
+use std::collections::{HashSet, VecDeque};
 use std::sync::Mutex;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::mpsc::Sender;
 
 use serde::Serialize;
 use serde_json::{Value, json};
 
 use super::commands::{Command, Cooldowns};
-use super::config::Config;
-use super::queue::Queue;
+use super::outbox::Outgoing;
+use super::overlay::{Events, Server};
+use super::queue::Library;
+use super::rules::Rules;
 use super::twitch::auth::Credentials;
 use super::twitch::eventsub::SocketState;
+use super::views::OverlayInfo;
+use super::worker::Job;
 use crate::ipc::HostSender;
 use crate::websocket::Stopper;
 
@@ -64,12 +70,28 @@ impl Default for State {
 
 pub struct Shared {
     pub host: Mutex<Option<HostSender>>,
-    pub config: Mutex<Config>,
+    /// Les règles : copiées par `rules()` avant de prendre le verrou de la
+    /// file, jamais l'inverse.
+    pub rules: Mutex<Rules>,
     pub credentials: Credentials,
     pub state: Mutex<State>,
     pub recent: Mutex<VecDeque<Exchange>>,
     pub cooldowns: Mutex<Cooldowns>,
-    pub queue: Mutex<Queue>,
+    /// La file, les playlists, l'historique et le lecteur.
+    pub music: Mutex<Library>,
+    /// Un enregistrement de la file à la fois.
+    pub store_lock: Mutex<()>,
+    /// Les flux `/events` des pages d'OBS.
+    pub events: Events,
+    pub server: Server,
+    pub overlay: Mutex<OverlayInfo>,
+    /// Le fil de travail (recherches) et celui des messages du chat.
+    pub worker: Mutex<Option<Sender<Job>>>,
+    pub outbox: Mutex<Option<Sender<Outgoing>>>,
+    /// Titres de playlist en cours de préparation par le fil de travail.
+    pub inflight: Mutex<HashSet<(u32, u64)>>,
+    /// Le programme s'arrête : les fils du module aussi.
+    pub stopping: AtomicBool,
     /// Numéro de la session du compte : chaque connexion ou déconnexion le
     /// change, et les fils d'une session périmée s'arrêtent d'eux-mêmes.
     pub session: AtomicU64,
@@ -83,12 +105,20 @@ impl Shared {
     pub fn new() -> Self {
         Self {
             host: Mutex::new(None),
-            config: Mutex::new(Config::default()),
+            rules: Mutex::new(Rules::default()),
             credentials: Credentials::default(),
             state: Mutex::new(State::default()),
             recent: Mutex::new(VecDeque::new()),
             cooldowns: Mutex::new(Cooldowns::default()),
-            queue: Mutex::new(Queue::default()),
+            music: Mutex::new(Library::default()),
+            store_lock: Mutex::new(()),
+            events: Events::default(),
+            server: Server::default(),
+            overlay: Mutex::new(OverlayInfo::default()),
+            worker: Mutex::new(None),
+            outbox: Mutex::new(None),
+            inflight: Mutex::new(HashSet::new()),
+            stopping: AtomicBool::new(false),
             session: AtomicU64::new(0),
             linking: AtomicU64::new(0),
             socket: Mutex::new(None),
@@ -97,6 +127,26 @@ impl Shared {
 
     fn host(&self) -> Option<HostSender> {
         self.host.lock().unwrap().clone()
+    }
+
+    /// Diffuse un événement à toutes les pages d'Atelier.
+    pub fn broadcast(&self, event: &str, payload: Value) {
+        if let Some(host) = self.host() {
+            host.broadcast(event, payload);
+        }
+    }
+
+    /// Une copie des règles du moment.
+    pub fn rules(&self) -> Rules {
+        self.rules.lock().unwrap().clone()
+    }
+
+    pub fn overlay_info(&self) -> OverlayInfo {
+        self.overlay.lock().unwrap().clone()
+    }
+
+    pub fn stopping(&self) -> bool {
+        self.stopping.load(Ordering::SeqCst)
     }
 
     pub fn status(&self) -> Value {

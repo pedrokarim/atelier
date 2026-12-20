@@ -632,10 +632,11 @@ def _showcase_layout() -> dict:
 
 
 def _module_switch(data_dir: Path) -> None:
-    """Le set Standard déjà choisi : sans lui, Atelier ouvrirait l'écran
+    """Le set Standard déjà choisi, avec le module Twitch allumé en plus pour
+    que ses pages soient mesurées : sans fichier, Atelier ouvrirait l'écran
     d'accueil sans aucun module."""
     data_dir.mkdir(parents=True, exist_ok=True)
-    (data_dir / "modules.json").write_text(json.dumps({"set": "standard"}), encoding="utf-8")
+    (data_dir / "modules.json").write_text(json.dumps({"set": "standard", "enabled": ["stream"]}), encoding="utf-8")
 
 
 def prepare_showcase(data_dir: Path) -> None:

@@ -1,34 +1,55 @@
-//! Module « Twitch » (id `stream`) : la connexion au compte Twitch du
-//! streamer, le chat par EventSub et les commandes du song request.
+//! Module « Twitch » (id `stream`) : le song request du chat Twitch, joué
+//! dans OBS, sans serveur distant.
 //!
 //! ```text
 //! connect → code d'appareil → twitch.tv/activate → jetons (DPAPI)
-//!         → session : validation, profil, WebSocket EventSub
-//!         → channel.chat.message → commande reconnue → réponse par Helix
+//!         → session : validation, profil, WebSocket EventSub
+//!         → channel.chat.message → commande reconnue → droits → exécution
+//!         → !sr : fil de travail (recherche) → règles → file
+//!         → serveur local → page /player dans OBS → lecteur YouTube
 //! ```
 //!
-//! Étape 2 : connexion, chat, réponses à `!song` et `!queue` sur une file
-//! vide. La file, les règles et le lecteur dans OBS viennent ensuite.
+//! | Fichier | Rôle |
+//! |---|---|
+//! | `session.rs`, `chat.rs`, `twitch/` | connexion au compte, EventSub, Helix |
+//! | `commands/` | reconnaissance et exécution des commandes du chat |
+//! | `rules/` | règles de la page Règles, dans `config.json` |
+//! | `queue/` | file, playlists, historique, enregistrement |
+//! | `playback.rs` | ce que fait l'hôte quand le lecteur parle ; « jouer le suivant » |
+//! | `effects.rs` | suites d'un changement : enregistrer, diffuser, commander |
+//! | `worker.rs`, `outbox.rs` | recherches et messages du chat, chacun sur son fil |
+//! | `overlay/` | serveur local pour OBS |
+//! | `page.rs`, `views.rs` | requêtes et vues des pages |
 //!
-//! Requêtes de la page : `status`, `connect`, `cancel`, `disconnect`,
-//! `openActivation`, `recent`. Événements diffusés : `stream.status` (même
-//! charge que `status`) et `stream.command` (un échange de `recent`).
+//! Requêtes de la page de l'étape 2 : `status`, `connect`, `cancel`,
+//! `disconnect`, `openActivation`, `recent` ; les autres sont dans
+//! `page.rs`. Événements diffusés : `stream.status`, `stream.command`,
+//! `stream.live`, `stream.playlists`, `stream.history`, `stream.import`.
 
 mod chat;
 mod commands;
-mod config;
+mod effects;
+mod outbox;
+mod overlay;
+mod page;
+mod playback;
 mod queue;
+mod rules;
 mod session;
 mod sources;
 mod state;
+mod text;
 mod track;
 mod twitch;
+mod views;
+mod worker;
 
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use serde_json::Value;
 
-use self::config::Config;
+use self::rules::Rules;
 use self::state::{Shared, sentence};
 use super::{Module, ModuleContext};
 use crate::ipc::Responder;
@@ -36,7 +57,7 @@ use crate::module_switch::ModuleSet;
 
 pub const ID: &str = "stream";
 
-/// Page ouverte par les notifications du module.
+/// Page ouverte par les notifications de connexion du module.
 const MAIN_PAGE: &str = "stream/live";
 
 pub struct Stream {
@@ -63,26 +84,42 @@ impl Module for Stream {
     fn script(&self) -> &'static str {
         crate::ui_files!(
             "modules/stream/setup.js",
+            "modules/stream/format.js",
+            "modules/stream/pages/now.js",
+            "modules/stream/pages/playlists.js",
+            "modules/stream/pages/history.js",
+            "modules/stream/pages/rules.js",
             "modules/stream/pages/live.js",
+            "modules/stream/widgets/now-playing.js",
+            "modules/stream/widgets/queue.js",
             "modules/stream/module.js",
         )
     }
 
     fn style(&self) -> &'static str {
-        crate::ui_files!("modules/stream/style.css")
+        crate::ui_files!("modules/stream/style.css", "modules/stream/library.css")
     }
 
     fn start(&self, context: ModuleContext) {
-        *self.shared.host.lock().unwrap() = Some(context.host);
-        *self.shared.config.lock().unwrap() = Config::load();
-        self.shared.credentials.load();
-        // Des jetons enregistrés : on se reconnecte seul.
-        if self.shared.credentials.tokens().is_some() {
-            session::start_session(&self.shared);
+        let shared = &self.shared;
+        *shared.host.lock().unwrap() = Some(context.host);
+        let rules = Rules::load();
+        let port = rules.overlay_port;
+        *shared.rules.lock().unwrap() = rules;
+        *shared.music.lock().unwrap() = queue::store::load();
+        shared.credentials.load();
+        worker::start(shared);
+        outbox::start(shared);
+        overlay::start(shared, port);
+        overlay::watch(shared);
+        worker::complete_upcoming(shared);
+        // Des jetons enregistrés : on se reconnecte seul.
+        if shared.credentials.tokens().is_some() {
+            session::start_session(shared);
         }
     }
 
-    fn handle(&self, method: &str, _params: Value, reply: Responder) {
+    fn handle(&self, method: &str, params: Value, reply: Responder) {
         let shared = &self.shared;
         match method {
             "status" => reply.ok(shared.status()),
@@ -97,7 +134,7 @@ impl Module for Stream {
                 Err(error) => reply.err(sentence(&format!("{error:#}"))),
             },
             "recent" => reply.ok(shared.recent()),
-            other => reply.err(format!("méthode inconnue\u{a0}: {other}")),
+            other => page::handle(shared, other, &params, reply),
         }
     }
 
@@ -108,15 +145,36 @@ impl Module for Stream {
     }
 
     fn tray_status(&self) -> Option<String> {
-        Some(match self.shared.credentials.account() {
-            Some(account) => format!("Twitch\u{a0}: connecté ({})", account.login),
-            None => "Twitch\u{a0}: non connecté".to_string(),
+        let waiting = self.shared.music.lock().unwrap().requests.len();
+        let account = match self.shared.credentials.account() {
+            Some(_) => "connecté",
+            None => "non connecté",
+        };
+        Some(match waiting {
+            0 => format!("Twitch\u{a0}: {account}"),
+            1 => format!("Twitch\u{a0}: {account}, 1 titre en attente"),
+            _ => format!("Twitch\u{a0}: {account}, {waiting} titres en attente"),
         })
     }
 
+    fn flush(&self) {
+        effects::apply(
+            &self.shared,
+            effects::Effects {
+                save_queue: true,
+                save_playlists: true,
+                ..effects::Effects::default()
+            },
+        );
+    }
+
     fn stop(&self) {
+        self.flush();
+        let shared = &self.shared;
+        shared.stopping.store(true, Ordering::SeqCst);
+        overlay::stop(shared, shared.overlay_info().port);
         // Les fils de la session s'arrêtent, la WebSocket se ferme.
-        self.shared.next_session();
-        self.shared.next_link();
+        shared.next_session();
+        shared.next_link();
     }
 }

@@ -7,7 +7,7 @@
 .tw-page h3 { margin: 0 0 12px; font-size: 14px; line-height: 20px; font-weight: 600; }
 .tw-page p { margin: 0; }
 /* Les commandes du chat : le texte qu'on tape, en graisse, dans la police du texte. */
-.tw-page code { font-family: inherit; font-size: inherit; font-weight: 600; color: var(--text); }
+.tw-page code { font-family: inherit; font-size: inherit; font-weight: 600; color: var(--text); white-space: nowrap; }
 
 /* Pas de compte : texte à gauche, schéma à droite. */
 .tw-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 320px); gap: 32px; align-items: center; padding: 32px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); }
