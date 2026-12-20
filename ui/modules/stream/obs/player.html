@@ -9,10 +9,27 @@
      taille minimale demandée par YouTube (200 × 200 et plus), invisible. */
   html, body { margin: 0; background: transparent; overflow: hidden; }
   #player { position: fixed; left: 0; top: 0; width: 320px; height: 240px; opacity: 0; pointer-events: none; }
+  #panel { display: none; }
+
+  /* Ouverte dans un navigateur plutôt que dans OBS : la page se montre, pour
+     qu'on sache ce qu'elle fait au lieu d'une page blanche. */
+  @font-face { font-family: "Geist"; src: url("/obs/geist.woff2") format("woff2"); font-weight: 100 900; }
+  html.browser { color-scheme: dark; background: #0e0e10; }
+  html.browser body { overflow: auto; min-height: 100vh; display: grid; place-items: center; font: 15px/1.5 Geist, system-ui, sans-serif; color: #ececef; }
+  html.browser #panel { display: grid; gap: 16px; width: min(420px, calc(100vw - 48px)); padding: 24px 0; }
+  html.browser #player { position: static; opacity: 1; pointer-events: auto; width: 100%; height: auto; aspect-ratio: 16 / 9; border: 0; border-radius: 12px; background: #000; }
+  #panel h1 { margin: 0; font-size: 20px; font-weight: 650; }
+  #panel p { margin: 0; color: #a3a3ad; }
+  #status { color: #ececef; font-weight: 550; overflow-wrap: anywhere; }
 </style>
 </head>
 <body>
-<div id="player"></div>
+<main id="panel">
+  <h1>Lecteur du song request</h1>
+  <p id="status">Connexion à Atelier…</p>
+  <div id="player"></div>
+  <p>Cette page est faite pour une source navigateur d’OBS, où elle reste invisible et ne donne que le son. Ouverte ici, elle joue quand même, et prend la main sur le lecteur d’OBS.</p>
+</main>
 <script>
 "use strict";
 /* Le lecteur YouTube du song request, ouvert dans une source navigateur
@@ -31,6 +48,21 @@ let player = null;
 let ready = false;
 let videoId = null;
 let state = "idle";
+// OBS expose `window.obsstudio` à ses sources navigateur ; ailleurs, la page
+// se montre.
+const inObs = "obsstudio" in window;
+if (!inObs) document.documentElement.classList.add("browser");
+const statusLine = document.getElementById("status");
+
+function showStatus() {
+  if (inObs) return;
+  const title = ready && player.getVideoData ? (player.getVideoData() || {}).title : "";
+  statusLine.textContent = standby ? "Un autre lecteur a pris la main. Rechargez la page pour la reprendre."
+    : state === "playing" ? `Lecture : ${title || "titre en cours"}`
+    : state === "paused" ? `En pause : ${title || "titre en cours"}`
+    : state === "loading" ? "Chargement du titre…"
+    : "En attente d’un titre : la file et la playlist sont vides.";
+}
 let standby = false;
 const waiting = [];
 
@@ -50,6 +82,7 @@ function ms(seconds) {
 }
 
 function beat() {
+  showStatus();
   if (standby) return;
   const live = ready && player && player.getDuration;
   const volume = live ? player.getVolume() : null;
@@ -77,6 +110,7 @@ function run(command) {
       standby = true;
       player.stopVideo();
       events.close();
+      showStatus();
       return;
   }
   beat();
