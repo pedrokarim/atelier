@@ -29,6 +29,19 @@ function withDemo(live) {
   return { ...live, requests, nowPlaying, player };
 }
 
+/* Ouverte dans un onglet plutôt que dans OBS (qui expose `window.obsstudio`)
+   et hors de l'aperçu d'Atelier : un fond et une phrase, au lieu d'une page
+   blanche. */
+if (!("obsstudio" in window) && window.self === window.top && !DEMO) {
+  document.documentElement.classList.add("browser");
+  addEventListener("DOMContentLoaded", () => {
+    const note = document.createElement("p");
+    note.className = "browser-note";
+    note.textContent = "Habillage pour une source navigateur d’OBS. Ce fond n’existe qu’ici : dans OBS, la page est transparente, et la carte se cache quand il n’y a rien à montrer.";
+    document.body.append(note);
+  });
+}
+
 function onLive(handler) {
   const source = new EventSource("/events");
   source.addEventListener("live", (event) => handler(withDemo(JSON.parse(event.data))));

@@ -26,6 +26,12 @@
 }
 
 html, body { margin: 0; background: transparent; overflow: hidden; }
+/* Hors d'OBS seulement (classe posée par obs.js) : un gris moyen où se lisent
+   les deux thèmes de carte. */
+html.browser { background: #45454d; }
+html.browser body { min-height: 100vh; box-sizing: border-box; }
+.browser-note { position: fixed; left: 24px; right: 24px; bottom: 20px; max-width: 64ch; margin: 0; color: rgb(255 255 255 / 0.82); font-size: 13.5px; line-height: 20px; }
+:root[data-align="right"] .browser-note { left: auto; text-align: right; }
 body { padding: 24px; font-family: "Geist", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif; color: var(--text); -webkit-font-smoothing: antialiased; }
 :root[data-align="right"] body { display: flex; justify-content: flex-end; }
 

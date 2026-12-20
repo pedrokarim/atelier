@@ -23,7 +23,7 @@ const COMMANDS = [
 const OBS_SOURCES = [
   ["playerUrl", "Lecteur", "Joue la musique et n’affiche rien. Cochez «\u00a0Contrôler l’audio via OBS\u00a0» dans ses propriétés."],
   ["nowPlayingUrl", "Titre en cours", "La pochette, le titre et qui l’a demandé. Taille conseillée 600 × 140."],
-  ["queueUrl", "À suivre", "Les trois prochains titres demandés. Taille conseillée 420 × 320."],
+  ["queueUrl", "À suivre", "Les trois prochains titres demandés, ou le prochain de la playlist quand personne ne demande rien. Taille conseillée 420 × 320."],
 ];
 
 const RIGHTS = [

@@ -137,7 +137,7 @@ port 47823, changeable dans les règles. Les adresses s'écrivent avec
 | --- | --- |
 | `http://localhost:47823/player` | le lecteur, sans image : à ajouter avec « Contrôler l'audio via OBS » coché |
 | `http://localhost:47823/now-playing` | le titre en cours |
-| `http://localhost:47823/queue` | les prochains titres (`?count=5`) |
+| `http://localhost:47823/queue` | les prochains titres demandés (`?count=5`), sinon le prochain de la playlist (`?playlist=0` pour ne rien montrer) |
 
 Un seul lecteur joue : le dernier ouvert prend la main, les autres se taisent.
 Le lecteur renvoie son état toutes les 2 secondes ; sans nouvelles depuis
