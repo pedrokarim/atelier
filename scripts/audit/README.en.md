@@ -84,6 +84,9 @@ red. Any difference that is not an intended fix is a regression.
 An intended overflow (a hover background that extends, a button pushed into a
 corner) is declared in CSS with `--audit-bleed: 1`: the audit does not flag
 it, and the design does not have to change to please it.
+A frame that cuts its content on purpose (a list folded under a fade) is
+declared with `--audit-clip: 1`: what it hides is not flagged as clipped. Set
+it only on the folded state, so the unfolded state is still measured.
 
 ## README screenshots
 

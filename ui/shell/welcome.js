@@ -78,13 +78,14 @@ function renderWelcome(view) {
     const items = members.map((module) => `
       <li${module.color ? ` style="--mod: var(--hue-${module.color})"` : ""}>${A.icon(module.icon || "grid", 18, 'class="welcome-icon"')}<span class="welcome-item"><span class="welcome-name">${A.escape(module.name)}</span><span class="welcome-desc">${A.escape(module.description || "")}</span></span></li>`).join("");
     return `
-      <section class="welcome-set" aria-labelledby="set-${A.escape(set.id)}">
+      <section class="welcome-set" aria-labelledby="set-${A.escape(set.id)}"${set.color ? ` style="--set: var(--hue-${set.color})"` : ""}>
         ${setBoard(members)}
         <h2 id="set-${A.escape(set.id)}">${A.escape(set.name)}</h2>
         <p class="welcome-text">${A.escape(set.summary)}</p>
-        <ul class="welcome-modules">${items}</ul>
+        <div class="welcome-fold" id="fold-${A.escape(set.id)}"><ul class="welcome-modules">${items}</ul></div>
+        <button class="welcome-more" type="button" aria-expanded="false" aria-controls="fold-${A.escape(set.id)}">${A.icon("chevronRight", 16, 'class="set-chevron"')}<span>Voir les ${members.length}${NB}modules</span></button>
         ${change ? `<p class="welcome-change">${A.escape(change.text)}</p>` : ""}
-        <button class="btn btn-primary" type="button" data-set="${A.escape(set.id)}" ${change?.same ? "disabled" : ""}>Utiliser le set ${A.escape(set.name)}</button>
+        <button class="btn btn-primary welcome-use" type="button" data-set="${A.escape(set.id)}" ${change?.same ? "disabled" : ""}>Utiliser le set ${A.escape(set.name)}</button>
       </section>`;
   };
 
@@ -120,6 +121,19 @@ function renderWelcome(view) {
   };
   fill(base);
 
+  // Chaque liste montre ses premiers modules sous un fondu ; le bouton la
+  // déroule. Une liste assez courte pour tenir entière n'a ni fondu ni bouton.
+  view.querySelectorAll(".welcome-set").forEach((card) => {
+    const fold = card.querySelector(".welcome-fold");
+    const more = card.querySelector(".welcome-more");
+    const fits = () => fold.scrollHeight <= fold.clientHeight + 2;
+    if (fits()) { fold.classList.add("whole"); more.hidden = true; return; }
+    more.addEventListener("click", () => {
+      const open = fold.classList.toggle("open");
+      more.setAttribute("aria-expanded", String(open));
+      more.querySelector("span").textContent = open ? "Réduire" : `Voir les ${fold.querySelectorAll("li").length}${NB}modules`;
+    });
+  });
   view.querySelectorAll("[data-set]").forEach((button) =>
     button.addEventListener("click", () => chooseSet(button, { set: button.dataset.set })));
   view.querySelectorAll("[data-base]").forEach((button) =>

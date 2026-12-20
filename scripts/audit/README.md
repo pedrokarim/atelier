@@ -87,6 +87,9 @@ correction voulue est une régression.
 Un débordement voulu (fond de survol qui s'étend, bouton plaqué dans un coin)
 se déclare en CSS par `--audit-bleed: 1` : l'audit ne le signale pas, et le
 dessin n'a pas à changer pour lui plaire.
+Un cadre qui coupe exprès son contenu (une liste repliée sous un fondu) se
+déclare par `--audit-clip: 1` : ce qu'il cache n'est pas signalé comme rogné.
+On ne le pose que sur l'état replié, pour que l'état déplié reste mesuré.
 
 ## Captures du README
 

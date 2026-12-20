@@ -327,7 +327,7 @@ impl App {
                     .filter(|module| module.sets().contains(set))
                     .map(|module| module.id())
                     .collect();
-                json!({ "id": set.id(), "name": set.name(), "summary": set.summary(), "modules": ids })
+                json!({ "id": set.id(), "name": set.name(), "summary": set.summary(), "color": set.color(), "modules": ids })
             })
             .collect()
     }

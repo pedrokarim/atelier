@@ -21,7 +21,7 @@ use crate::paths;
 /// précocher des modules : tous restent disponibles dans Réglages › Modules.
 ///
 /// Ajouter un set (développeur, par exemple) : une variante ici, ses
-/// textes dans `name` et `summary`, puis la variante dans `sets()` des
+/// textes dans `name` et `summary`, sa couleur dans `color`, puis la variante dans `sets()` des
 /// modules qu'il active. L'écran d'accueil et les réglages lisent la liste
 /// sans rien savoir des sets.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -56,6 +56,15 @@ impl ModuleSet {
             ModuleSet::Streamer => {
                 "Pour qui diffuse en direct : les modules utiles pendant un live."
             }
+        }
+    }
+
+    /// Couleur du set sur l'écran d'accueil, parmi celles des modules
+    /// (`--hue-<couleur>` dans `ui/palettes.css`).
+    pub fn color(self) -> &'static str {
+        match self {
+            ModuleSet::Standard => "blue",
+            ModuleSet::Streamer => "purple",
         }
     }
 

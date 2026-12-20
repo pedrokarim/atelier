@@ -164,6 +164,9 @@ function audit(root = document.body) {
       const clipX = ["hidden", "clip"].includes(ancestorStyle.overflowX);
       const clipY = ["hidden", "clip"].includes(ancestorStyle.overflowY);
       if (!clipX && !clipY && ancestorStyle.overflowX === "visible" && ancestorStyle.overflowY === "visible") continue;
+      // Un cadre qui coupe exprès (une liste repliée sous un fondu) le déclare
+      // par --audit-clip: 1 ; il n'est vérifié qu'une fois déplié.
+      if (ancestorStyle.getPropertyValue("--audit-clip").trim() === "1") continue;
       const frame = ancestor.getBoundingClientRect();
       const cutX = clipX && (box.left < frame.left - TOLERANCE || box.right > frame.right + TOLERANCE);
       const cutY = clipY && (box.top < frame.top - TOLERANCE || box.bottom > frame.bottom + TOLERANCE);

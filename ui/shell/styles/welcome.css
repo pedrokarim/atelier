@@ -1,41 +1,66 @@
 /* --- Écran d'accueil : le set de modules ----------------------------------
-   Deux blocs de même poids, côte à côte quand la place le permet. Chacun
-   s'ouvre sur l'aperçu de l'accueil qu'il donne. Au premier lancement, la
-   barre latérale et son bouton de repli disparaissent : rien d'autre n'est
-   encore ouvert, et la page se centre. */
+   Deux blocs de même poids, côte à côte, chacun à la couleur de son set : un
+   fond teinté, l'aperçu de l'accueil qu'il donne, les noms de ses modules
+   (la description sort au survol) et son bouton. Les deux tiennent dans une
+   fenêtre de 800 px de haut. Au premier lancement, la barre latérale et son
+   bouton de repli disparaissent, et la page se centre. */
 
 :root[data-onboarding] .sidebar,
 :root[data-onboarding] #sidebarToggle { display: none; }
-:root[data-onboarding] .page { max-width: 960px; margin-inline: auto; }
+:root[data-onboarding] .page { max-width: 920px; margin-inline: auto; }
 
-.welcome-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
-.welcome-brand .brand-mark { flex: none; width: 44px; height: 44px; }
+.welcome-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 20px; }
+.welcome-brand .brand-mark { flex: none; width: 40px; height: 40px; }
 .welcome-brand > span { display: flex; flex-direction: column; min-width: 0; }
-.welcome-brand b { font-size: 15px; line-height: 20px; font-weight: 600; }
+.welcome-brand b { font-size: 14px; line-height: 20px; font-weight: 600; }
 .welcome-brand b + span { color: var(--muted); font-size: 12.5px; line-height: 18px; }
 
 .welcome { min-width: 0; }
 .welcome-sets { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; }
-.welcome-set { display: flex; flex-direction: column; min-width: 0; padding: 12px 12px 24px; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); }
-.welcome-set > :not(.welcome-board) { margin-inline: 12px; }
+.welcome-set {
+  --set: var(--accent);
+  display: flex; flex-direction: column; min-width: 0; padding: 10px 10px 20px;
+  border-radius: var(--radius-lg);
+  background: color-mix(in srgb, var(--set) 9%, var(--surface));
+  box-shadow: var(--shadow-md), var(--highlight);
+}
+.welcome-set > :not(.welcome-board) { margin-inline: 14px; }
 
 /* L'aperçu : une grille de vignettes à la manière de l'accueil. */
-.welcome-board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 44px; grid-auto-flow: dense; gap: 6px; padding: 8px; border-radius: calc(var(--radius-lg) - 4px); background: var(--bg); }
-.welcome-tile { display: grid; place-items: center; min-width: 0; border-radius: 10px; background: color-mix(in srgb, var(--mod, var(--accent)) 16%, var(--surface)); color: var(--mod, var(--accent)); box-shadow: var(--highlight); }
+.welcome-board { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 34px; grid-auto-flow: dense; gap: 6px; padding: 8px; border-radius: calc(var(--radius-lg) - 4px); background: color-mix(in srgb, var(--set) 6%, var(--bg)); }
+.welcome-tile { display: grid; place-items: center; min-width: 0; border-radius: 9px; background: color-mix(in srgb, var(--mod, var(--accent)) 16%, var(--surface)); color: var(--mod, var(--accent)); box-shadow: var(--highlight); }
+.welcome-tile.free { background: transparent; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--set) 18%, var(--border)); }
 
-.welcome-tile.free { background: transparent; box-shadow: inset 0 0 0 1px var(--border); }
+.welcome-set h2 { margin-top: 16px; margin-bottom: 0; color: var(--set); font-size: 18px; line-height: 24px; font-weight: 600; }
+.welcome-text { margin-top: 2px; margin-bottom: 0; color: var(--text-2); font-size: 13px; line-height: 19px; }
 
-.welcome-set h2 { margin-top: 20px; margin-bottom: 0; font-size: 17px; line-height: 24px; font-weight: 600; }
-.welcome-text { margin-top: 4px; margin-bottom: 0; color: var(--text-2); }
-.welcome-modules { flex: 1 0 auto; display: flex; flex-direction: column; gap: 12px; margin-top: 20px; margin-bottom: 0; padding: 0; list-style: none; }
-.welcome-modules li { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+/* Les modules du set, nom et description. Repliée, la liste s'arrête après
+   ses premiers modules sous un fondu ; « Voir les N modules » la déroule. */
+.welcome-fold { position: relative; max-height: 150px; margin-top: 16px; overflow: hidden; mask-image: linear-gradient(to bottom, #000 55%, transparent); transition: max-height 340ms var(--ease-out); }
+.welcome-fold.open { max-height: 800px; mask-image: none; }
+.welcome-fold.whole { max-height: none; mask-image: none; }
+/* Repliée, la liste dépasse de son cadre et il la coupe, par construction :
+   l'audit ne le compte pas comme un défaut. Dépliée, elle est mesurée comme le reste. */
+.welcome-fold:not(.open, .whole) { --audit-clip: 1; }
+.welcome-fold:not(.open, .whole) > .welcome-modules { --audit-bleed: 1; }
+.welcome-modules { display: flex; flex-direction: column; gap: 10px; margin: 0; padding: 0; list-style: none; }
+.welcome-modules li { display: flex; align-items: flex-start; gap: 10px; min-width: 0; }
 .welcome-icon { flex: none; margin-top: 1px; color: var(--mod, var(--text-2)); }
 .welcome-item { display: flex; flex-direction: column; min-width: 0; }
-.welcome-name { font-size: 14px; line-height: 20px; font-weight: 500; }
-.welcome-desc { color: var(--muted); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; }
-.welcome-change { margin-top: 20px; margin-bottom: 0; color: var(--text-2); font-size: 12.5px; line-height: 18px; }
-.welcome-set > .btn { align-self: flex-start; max-width: calc(100% - 24px); margin-top: 24px; }
+.welcome-name { font-size: 13.5px; line-height: 20px; font-weight: 500; }
+.welcome-desc { color: color-mix(in srgb, var(--muted) 80%, var(--text)); font-size: 12.5px; line-height: 18px; overflow-wrap: anywhere; }
+.welcome-more { display: inline-flex; align-items: center; gap: 6px; align-self: flex-start; margin-top: 6px; padding: 4px 6px; margin-left: 8px !important; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--text-2); font: inherit; font-size: 12.5px; font-weight: 500; cursor: pointer; }
+.welcome-more:hover { color: var(--text); background: color-mix(in srgb, var(--set) 10%, transparent); }
+.welcome-more:focus-visible { outline: none; box-shadow: var(--ring); }
+.welcome-set > .welcome-spacer { flex: 1; }
 
-#pickToggle { margin-top: 24px; }
+@media (prefers-reduced-motion: reduce) { .welcome-fold { transition: none; } }
+
+.welcome-change { margin-top: 14px; margin-bottom: 0; color: var(--text-2); font-size: 12.5px; line-height: 18px; }
+.welcome-set > .btn { align-self: flex-start; max-width: calc(100% - 28px); margin-top: 18px; }
+.welcome-use { background: var(--set); color: var(--bg); }
+.welcome-use:hover { background: color-mix(in srgb, var(--set) 86%, var(--text)); }
+
+#pickToggle { margin-top: 16px; }
 #pickFold > div > .set-list { margin-top: 12px; }
 .welcome-apply { display: flex; justify-content: flex-end; padding: 16px 0 4px; }
