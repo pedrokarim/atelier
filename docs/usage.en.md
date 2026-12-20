@@ -108,6 +108,12 @@ No measurement and no history is ever sent. What does go out:
   `id.twitch.tv`, chat comes in through `eventsub.wss.twitch.tv` and replies
   go out through `api.twitch.tv`. The token stays encrypted on the computer,
   and chat messages are not saved.
+  For song requests, the text of a request (link or words) goes to
+  `www.youtube.com`, which checks the video (oEmbed) and reads playlists, and
+  to `music.youtube.com` for the search; a Spotify link is read on
+  `open.spotify.com`. Covers are downloaded once from `i.ytimg.com`,
+  `yt3.googleusercontent.com`, `i.scdn.co` or `image-cdn-ak.spotifycdn.com`,
+  then stay in the module's folder.
 
 ## Updates
 
