@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-overlay="queue">
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
@@ -7,11 +7,13 @@
 <link rel="stylesheet" href="/obs/obs.css">
 </head>
 <body>
-<!-- Source navigateur d'OBS, 420 × 320 conseillé. Réglages par l'adresse :
+<!-- Source navigateur d'OBS, 420 × 320 conseillé. L'allure se règle dans la
+     page Habillages d'Atelier ; l'adresse peut la changer pour cette source :
      ?count=5 (titres montrés, 3 par défaut), ?theme=light, ?align=right,
-     ?scale=1.25, ?playlist=0 (rien quand la file est vide). Sans demande,
-     la carte annonce le prochain titre de la playlist ; sans rien à jouer,
-     elle se cache. -->
+     ?scale=1.25, ?playlist=0 (rien quand la file est vide).
+     Sans demande, la carte annonce le prochain titre de la playlist
+     (data-mode="playlist") ; sans rien à jouer, elle se cache. Chaque ligne
+     porte data-from, data-channel et data-rank pour les thèmes. -->
 <section class="card queue away" id="card" hidden>
   <h1 id="head">À suivre</h1>
   <ol id="list"></ol>
@@ -19,16 +21,24 @@
 <script src="/obs/obs.js"></script>
 <script>
 const card = document.getElementById("card");
-const count = Math.min(10, Math.max(1, Number(params.get("count")) || 3));
-const showPlaylist = params.get("playlist") !== "0";
+let live = null;
 
-function row(position, title, who) {
-  return `<li><span class="pos">${position}</span><span class="name">${escapeHtml(title)}</span><span class="who">${who}</span></li>`;
+function row(position, track, who, data) {
+  const cover = coverUrl(track.cover);
+  const attributes = Object.entries(data).map(([key, value]) => ` data-${key}="${escapeHtml(value)}"`).join("");
+  return `<li${attributes}>
+      <span class="pos">${position}</span>
+      <img class="thumb" alt="" ${cover ? `src="${escapeHtml(cover)}"` : "hidden"}>
+      <span class="name">${escapeHtml(track.title)}</span>
+      <span class="who">${who}</span>
+      <span class="len">${track.durationMs ? clock(track.durationMs) : ""}</span>
+    </li>`;
 }
 
-onLive((live) => {
+function render() {
+  if (!live) return;
   const requests = live.requests || [];
-  const next = showPlaylist ? live.upNext : null;
+  const next = skin.playlist ? live.upNext : null;
   if (!requests.length && !next) {
     card.classList.add("away");
     setTimeout(() => { if (card.classList.contains("away")) card.hidden = true; }, 360);
@@ -37,16 +47,26 @@ onLive((live) => {
   const head = document.getElementById("head");
   const list = document.getElementById("list");
   if (requests.length) {
-    head.textContent = requests.length > count ? `À suivre · ${requests.length} titres` : "À suivre";
-    list.innerHTML = requests.slice(0, count).map((request) =>
-      row(request.position, request.track.title, `par <b>${escapeHtml(requesterName(request.requester))}</b>`)).join("");
+    card.dataset.mode = "requests";
+    head.textContent = requests.length > skin.count ? `À suivre · ${requests.length} titres` : "À suivre";
+    list.innerHTML = requests.slice(0, skin.count).map((request) => {
+      const who = request.channel === "streamer" ? "ajouté par le streamer" : `par <b>${escapeHtml(requesterName(request.requester))}</b>`;
+      return row(request.position, request.track, who, { from: "request", channel: request.channel, rank: request.requester.rank });
+    }).join("");
   } else {
+    card.dataset.mode = "playlist";
     head.textContent = "Ensuite, dans la playlist";
-    list.innerHTML = row(1, next.title, escapeHtml(byline(next)));
+    list.innerHTML = row(1, next, escapeHtml(byline(next)), { from: "playlist" });
   }
   card.hidden = false;
   requestAnimationFrame(() => requestAnimationFrame(() => card.classList.remove("away")));
+}
+
+onLive((next) => {
+  live = next;
+  render();
 });
+onSkin(render);
 </script>
 </body>
 </html>

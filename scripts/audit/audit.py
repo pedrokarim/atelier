@@ -88,6 +88,7 @@ def routes(scenario: str) -> list[str]:
         "stream/playlists",
         "stream/history",
         "stream/rules",
+        "stream/skins",
         "stream/live",
         "settings",
         "welcome",

@@ -133,7 +133,7 @@
 /* L'aperçu : les deux habillages posés sur un fond de scène, comme dans OBS. */
 .tw-obs-preview { position: relative; height: 300px; margin-bottom: 16px; border-radius: var(--radius-lg); overflow: hidden; background: linear-gradient(135deg, #334b5c, #5b6e57 45%, #a8936a 75%, #6c5a7a); box-shadow: var(--shadow-md), var(--highlight); }
 .tw-obs-preview iframe { position: absolute; border: 0; background: transparent; color-scheme: normal; }
-.tw-obs-preview iframe:first-child { left: 0; bottom: 0; width: 600px; height: 140px; max-width: 100%; }
+.tw-obs-preview iframe:first-child { left: 0; bottom: 0; width: 600px; height: 180px; max-width: 100%; }
 .tw-obs-preview iframe:last-child { right: 0; top: 0; width: 420px; height: 300px; }
 @container (max-width: 760px) { .tw-obs-preview iframe:last-child { display: none; } }
 

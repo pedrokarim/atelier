@@ -23,6 +23,12 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
   les durées, les limites par rang et les listes noires ; chaque commande y
   a son nom et ses droits. Deux widgets, et deux habillages pour OBS : le
   titre en cours, les titres à suivre.
+- Twitch, page Habillages : un catalogue de sept thèmes pour les cartes
+  d'OBS, et des réglages pour chaque carte (place, taille, ce qu'elle montre).
+  On peut y coller son propre CSS ; le bouton « Copier la demande pour une
+  IA » prépare le texte à donner à une IA de discussion, qui décrit les deux
+  cartes et ce qu'elle peut y changer. OBS suit chaque changement sans
+  recharger la source.
 
 ### Modifié
 

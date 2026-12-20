@@ -1,0 +1,38 @@
+/* Nuit : bleu nuit, une lueur rouge dans les coins, la barre orange qui brille
+   et le temps écoulé en or. Police Fredoka, chargée chez Google Fonts. */
+@import url("https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600&display=swap");
+
+:root {
+  --font: "Fredoka";
+  --text: #f4efe8;
+  --text-2: rgb(244 239 232 / 0.72);
+  --track: rgb(244 239 232 / 0.14);
+  --fill: #e2552f;
+  --accent: #d2a85a;
+  --radius: 16px;
+}
+
+.card {
+  background:
+    radial-gradient(120% 140% at 0% 110%, rgb(216 72 48 / 0.42), transparent 55%),
+    radial-gradient(80% 120% at 105% -10%, rgb(166 50 29 / 0.35), transparent 60%),
+    linear-gradient(105deg, #111b45, #0c1433 55%, #1d0f30);
+  box-shadow: 0 6px 18px rgb(4 6 20 / 0.35);
+}
+
+.title { font-weight: 600; }
+.bar { height: 6px; border-radius: 99px; }
+.bar > span { background: linear-gradient(90deg, #b8371f, var(--fill)); box-shadow: 0 0 10px rgb(226 85 47 / 0.55); }
+
+/* Le temps écoulé, caché par défaut, s'affiche ici. */
+.time { display: flex; color: var(--accent); font-weight: 500; }
+
+.queue h1 { color: var(--accent); }
+.queue .pos { color: var(--accent); }
+/* La durée, à droite de chaque titre. */
+.queue li { grid-template-columns: 22px minmax(0, 1fr) auto; }
+.queue .len { display: block; grid-column: 3; grid-row: 1; color: var(--accent); font-size: 14px; line-height: 22px; }
+:root[data-align="right"] .queue li { grid-template-columns: auto minmax(0, 1fr) 22px; }
+:root[data-align="right"] .queue .pos { grid-column: 3; }
+:root[data-align="right"] .queue .name, :root[data-align="right"] .queue .who { grid-column: 2; }
+:root[data-align="right"] .queue .len { grid-column: 1; }

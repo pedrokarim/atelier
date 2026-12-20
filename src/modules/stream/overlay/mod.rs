@@ -8,6 +8,7 @@
 //! | `/player` | lecteur YouTube, sans visuel |
 //! | `/now-playing`, `/queue` | cartes « en cours » et « à suivre » |
 //! | `/obs/<fichier>` | fichiers communs de `ui/modules/stream/obs/`, police Geist |
+//! | `/obs/themes/<thème>.css` | feuilles du catalogue des habillages |
 //! | `/covers/<fichier>` | pochettes en cache |
 //! | `/events` | Server-Sent Events ; `?player=<id>` pour le lecteur |
 //! | `POST /player/state`, `/player/ended`, `/player/error` | ce que dit le lecteur |
@@ -44,11 +45,11 @@ const QUEUE: &str = include_str!("../../../../ui/modules/stream/obs/queue.html")
 /// Les fichiers communs de `ui/modules/stream/obs/`, servis sous
 /// `/obs/<nom>`. Un fichier ajouté au dossier s'ajoute ici (un test le
 /// vérifie).
+/// La carte d'origine, sous les thèmes et le CSS de l'utilisateur.
+pub const OBS_CSS: &str = include_str!("../../../../ui/modules/stream/obs/obs.css");
+
 const SHARED_FILES: &[(&str, &str)] = &[
-    (
-        "obs.css",
-        include_str!("../../../../ui/modules/stream/obs/obs.css"),
-    ),
+    ("obs.css", OBS_CSS),
     (
         "obs.js",
         include_str!("../../../../ui/modules/stream/obs/obs.js"),
@@ -172,6 +173,14 @@ fn get(stream: &TcpStream, path: &str) -> std::io::Result<()> {
             let cache = "max-age=604800";
             return http::respond(stream, 200, "font/woff2", cache, crate::ui::GEIST_SANS);
         }
+        if let Some(theme) = name
+            .strip_prefix("themes/")
+            .and_then(|file| file.strip_suffix(".css"))
+            .and_then(super::skins::theme)
+        {
+            let kind = http::content_type(".css");
+            return http::respond(stream, 200, kind, "no-store", theme.css.as_bytes());
+        }
         if let Some((_, file)) = SHARED_FILES.iter().find(|(known, _)| *known == name) {
             return http::respond(
                 stream,
@@ -205,9 +214,10 @@ fn open_events(shared: &Shared, stream: TcpStream, request: &Request) {
         .param("player")
         .filter(|id| plain_name(id) && id.len() <= 64)
         .map(str::to_string);
-    shared
-        .events
-        .add(stream, player.clone(), &live_view(shared));
+    // L'habillage d'abord : la page s'habille avant de montrer la carte.
+    let skins = serde_json::json!(shared.skins());
+    let opening = [("skin", skins), ("live", live_view(shared))];
+    shared.events.add(stream, player.clone(), &opening);
     if let Some(player) = player {
         shared.events.standby_others(&player);
         change(shared, |library, rules, fx| {

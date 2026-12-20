@@ -1,0 +1,45 @@
+/* Néon : un tube cyan autour de la carte, qui grésille de temps en temps, le
+   pseudo en magenta. Police Chakra Petch, chargée chez Google Fonts. */
+@import url("https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap");
+
+:root {
+  --font: "Chakra Petch";
+  --card: rgb(6 6 16 / 0.9);
+  --text: #eafcff;
+  --text-2: rgb(234 252 255 / 0.7);
+  --track: rgb(0 240 255 / 0.16);
+  --fill: #00f0ff;
+  --accent: #ff3df2;
+  --tube: #00f0ff;
+  --radius: 8px;
+}
+
+.card {
+  box-shadow:
+    inset 0 0 0 1.5px var(--tube),
+    0 0 14px color-mix(in srgb, var(--tube) 55%, transparent),
+    inset 0 0 16px color-mix(in srgb, var(--tube) 20%, transparent);
+  animation: neon-flicker 7s infinite;
+}
+.card.away { animation: none; }
+
+@keyframes neon-flicker {
+  0%, 91%, 95%, 100% { opacity: 1; }
+  92%, 94% { opacity: 0.55; }
+  93% { opacity: 0.9; }
+}
+
+.title {
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  text-shadow: 0 0 8px color-mix(in srgb, var(--tube) 70%, transparent);
+}
+.cover { border-radius: 4px; box-shadow: 0 0 0 1.5px var(--accent), 0 0 10px color-mix(in srgb, var(--accent) 60%, transparent); }
+.by b, .queue .who b { color: var(--accent); text-shadow: 0 0 6px color-mix(in srgb, var(--accent) 70%, transparent); }
+.bar { height: 4px; border-radius: 0; }
+.bar > span { border-radius: 0; box-shadow: 0 0 8px var(--fill); }
+
+.queue h1 { color: var(--tube); letter-spacing: 0.08em; text-transform: uppercase; text-shadow: 0 0 8px color-mix(in srgb, var(--tube) 70%, transparent); }
+.queue .pos { color: var(--tube); }
+.queue .name { text-transform: uppercase; letter-spacing: 0.03em; }

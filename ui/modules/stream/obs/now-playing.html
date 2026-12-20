@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-overlay="now-playing">
 <head>
 <meta charset="utf-8">
 <link rel="icon" href="data:,">
@@ -7,10 +7,13 @@
 <link rel="stylesheet" href="/obs/obs.css">
 </head>
 <body>
-<!-- Source navigateur d'OBS, 600 × 140 conseillé. Réglages par l'adresse :
-     ?theme=light, ?align=right, ?scale=1.25, ?requester=0 (sans « demandé
-     par »), ?progress=0 (sans barre), ?playlist=0 (masqué pendant la
-     playlist). -->
+<!-- Source navigateur d'OBS, 600 × 180 conseillé. L'allure se règle dans la
+     page Habillages d'Atelier ; l'adresse peut la changer pour cette source :
+     ?theme=light, ?align=right, ?scale=1.25, ?cover=0, ?requester=0,
+     ?progress=0, ?playlist=0 (cachée pendant la playlist).
+     La carte porte l'état du titre pour les thèmes : data-state (playing,
+     paused, loading, idle), data-from (request, playlist), data-channel,
+     data-rank et --progress (de 0 à 1). -->
 <div class="card away" id="card" hidden>
   <img class="cover" id="cover" alt="">
   <div class="text">
@@ -18,36 +21,47 @@
     <div class="sub" id="sub"></div>
     <div class="by" id="by"></div>
     <div class="bar" id="track"><span id="bar"></span></div>
+    <div class="time" id="time"><span class="elapsed" id="elapsed"></span><span class="duration" id="duration"></span></div>
   </div>
 </div>
 <script src="/obs/obs.js"></script>
 <script>
 const card = document.getElementById("card");
-const showRequester = params.get("requester") !== "0";
-const showPlaylist = params.get("playlist") !== "0";
-document.getElementById("track").hidden = params.get("progress") === "0";
 let live = null;
+let shown = null;
 let shownKey = null;
 
 function fill(now) {
   const track = now.track;
-  const cover = coverUrl(track.cover);
+  const cover = skin.cover ? coverUrl(track.cover) : "";
   const image = document.getElementById("cover");
   image.hidden = !cover;
-  if (cover) image.src = cover;
+  if (cover && image.getAttribute("src") !== cover) image.src = cover;
   document.getElementById("title").textContent = track.title;
   const sub = byline(track);
   document.getElementById("sub").textContent = sub;
   document.getElementById("sub").hidden = !sub;
   const by = document.getElementById("by");
-  const name = now.from === "request" && now.request ? requesterName(now.request.requester) : "";
-  by.hidden = !(showRequester && name);
+  const request = now.from === "request" ? now.request : null;
+  const name = request && request.channel !== "streamer" ? requesterName(request.requester) : "";
+  by.hidden = !(skin.requester && name);
   by.innerHTML = name ? `Demandé par <b>${escapeHtml(name)}</b>` : "";
+  document.getElementById("track").hidden = !skin.progress;
+  document.getElementById("time").hidden = !skin.progress;
+  card.dataset.from = now.from;
+  if (request) {
+    card.dataset.channel = request.channel;
+    card.dataset.rank = request.requester.rank;
+  } else {
+    delete card.dataset.channel;
+    delete card.dataset.rank;
+  }
 }
 
 // Un nouveau titre : la carte sort, change, puis revient.
 function show(now) {
   const key = now ? `${now.track.videoId}:${now.startedAt}` : null;
+  shown = now;
   if (key === shownKey) return;
   shownKey = key;
   card.classList.add("away");
@@ -64,15 +78,29 @@ function tick() {
   if (!live || !live.nowPlaying) return;
   const duration = live.player.durationMs || live.nowPlaying.track.durationMs || 0;
   const position = playerPosition(live.player);
-  document.getElementById("bar").style.width = duration ? `${Math.min(100, (position / duration) * 100)}%` : "0%";
+  const progress = duration ? Math.min(1, position / duration) : 0;
+  document.getElementById("bar").style.width = `${progress * 100}%`;
+  card.style.setProperty("--progress", progress.toFixed(4));
+  card.dataset.state = live.player.state;
+  document.getElementById("elapsed").textContent = clock(position);
+  document.getElementById("duration").textContent = duration ? clock(duration) : "";
+}
+
+function render() {
+  if (!live) return;
+  const now = live.nowPlaying;
+  show(now && (skin.playlist || now.from === "request") ? now : null);
+  tick();
 }
 
 onLive((next) => {
   live = next;
-  const now = next.nowPlaying;
-  const visible = now && (showPlaylist || now.from === "request") ? now : null;
-  show(visible);
-  tick();
+  render();
+});
+// Un réglage change : la carte se remplit de nouveau, sans sortir.
+onSkin(() => {
+  if (shown && !card.hidden) fill(shown);
+  render();
 });
 setInterval(tick, 1000);
 </script>

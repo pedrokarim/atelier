@@ -1,0 +1,64 @@
+/* Bandeau : sans carte, un titre de télévision en deux bandes (le titre sur
+   fond clair, l'artiste sur la couleur d'accent), qui se déroule de gauche à
+   droite à chaque nouveau titre. */
+
+:root {
+  --card: transparent;
+  --text: #111114;
+  --text-2: #111114;
+  --track: rgb(255 255 255 / 0.35);
+  --fill: #ffffff;
+  --accent: #ffcc3d;
+  --band: #ffffff;
+  --radius: 0px;
+}
+
+.card {
+  gap: 0;
+  padding: 0;
+  align-items: stretch;
+  box-shadow: none;
+  clip-path: inset(0 0 0 0);
+  transition: clip-path 520ms cubic-bezier(0.6, 0, 0.2, 1), opacity 200ms ease;
+}
+.card.away { opacity: 1; transform: none; clip-path: inset(0 100% 0 0); }
+:root[data-align="right"] .card.away { clip-path: inset(0 0 0 100%); }
+:root[data-align="right"] .card:not(.queue) { padding: 0; }
+
+.cover { width: 86px; height: auto; min-height: 86px; align-self: stretch; border-radius: 0; }
+.text { align-items: flex-start; justify-content: center; }
+:root[data-align="right"] .text { align-items: flex-end; }
+
+.title {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 6px 16px;
+  background: var(--band);
+  font-size: 22px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.01em;
+}
+.sub {
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 3px 16px;
+  background: var(--accent);
+  color: #111114;
+  font-weight: 600;
+}
+.by { margin: 6px 0 0 16px; color: #fff; text-shadow: 0 1px 3px rgb(0 0 0 / 0.8); }
+.by b { color: var(--accent); }
+:root[data-align="right"] .by { margin: 6px 16px 0 0; }
+.bar { align-self: stretch; height: 3px; margin: 0; border-radius: 0; }
+.bar > span { border-radius: 0; }
+
+/* À suivre : le titre de la liste en bande d'accent, une bande par titre. */
+.queue { gap: 6px; min-width: 0; }
+.queue h1 { align-self: flex-start; padding: 4px 14px; background: var(--accent); color: #111114; font-size: 14px; font-weight: 700; text-transform: uppercase; }
+:root[data-align="right"] .queue h1 { align-self: flex-end; }
+.queue ol { gap: 6px; }
+.queue li { padding: 6px 14px; background: var(--band); row-gap: 0; }
+.queue .pos { color: #111114; }
+.queue .who { color: #55555c; }
+.queue .who b { color: #111114; }

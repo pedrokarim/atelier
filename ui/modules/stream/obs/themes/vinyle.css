@@ -1,0 +1,51 @@
+/* Vinyle : la pochette devient un disque qui tourne pendant la lecture et
+   s'arrête à la pause ; une carte arrondie comme une gélule. */
+
+:root {
+  --card: rgb(24 18 16 / 0.9);
+  --text: #fbf3e8;
+  --text-2: rgb(251 243 232 / 0.7);
+  --track: rgb(251 243 232 / 0.16);
+  --fill: #f0b35a;
+  --accent: #f0b35a;
+  --radius: 60px;
+}
+
+.card:not(.queue) { padding: 12px 28px 12px 12px; }
+:root[data-align="right"] .card:not(.queue) { padding: 12px 12px 12px 28px; }
+
+/* Le disque : la pochette au centre, des sillons autour, un trou au milieu. */
+.cover,
+.queue .thumb {
+  border-radius: 50%;
+  background: #111;
+  animation: vinyl-spin 5s linear infinite;
+  animation-play-state: paused;
+  -webkit-mask: radial-gradient(circle, transparent 0 7%, #000 7.5%);
+  mask: radial-gradient(circle, transparent 0 7%, #000 7.5%);
+}
+.cover {
+  width: 84px;
+  height: 84px;
+  padding: 13px;
+  box-sizing: border-box;
+  background: repeating-radial-gradient(circle, #141414 0 2px, #2c2c2c 2px 3px);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.14);
+}
+.card[data-state="playing"] .cover { animation-play-state: running; }
+
+@keyframes vinyl-spin { to { transform: rotate(1turn); } }
+
+.cover { object-fit: cover; }
+.bar { height: 4px; border-radius: 99px; }
+
+/* À suivre : un petit disque devant chaque titre, sans numéro. */
+.queue { border-radius: 28px; }
+.queue li { grid-template-columns: 36px minmax(0, 1fr); column-gap: 12px; align-items: center; }
+.queue .pos { display: none; }
+.queue .thumb { display: block; grid-row: span 2; }
+.queue .thumb[hidden] { display: block !important; content: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Ccircle cx='18' cy='18' r='18' fill='%23222'/%3E%3Ccircle cx='18' cy='18' r='7' fill='%23f0b35a'/%3E%3C/svg%3E"); }
+:root[data-align="right"] .queue li { grid-template-columns: minmax(0, 1fr) 36px; }
+:root[data-align="right"] .queue .thumb { grid-column: 2; grid-row: 1 / span 2; }
+:root[data-align="right"] .queue .name,
+:root[data-align="right"] .queue .who { grid-column: 1; }

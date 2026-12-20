@@ -36,6 +36,7 @@ mod playback;
 mod queue;
 mod rules;
 mod session;
+mod skins;
 mod sources;
 mod state;
 mod text;
@@ -89,6 +90,8 @@ impl Module for Stream {
             "modules/stream/pages/playlists.js",
             "modules/stream/pages/history.js",
             "modules/stream/pages/rules.js",
+            "modules/stream/skin-prompt.js",
+            "modules/stream/pages/skins.js",
             "modules/stream/pages/live.js",
             "modules/stream/widgets/now-playing.js",
             "modules/stream/widgets/queue.js",
@@ -97,7 +100,11 @@ impl Module for Stream {
     }
 
     fn style(&self) -> &'static str {
-        crate::ui_files!("modules/stream/style.css", "modules/stream/library.css")
+        crate::ui_files!(
+            "modules/stream/style.css",
+            "modules/stream/library.css",
+            "modules/stream/skins.css"
+        )
     }
 
     fn start(&self, context: ModuleContext) {
@@ -106,6 +113,7 @@ impl Module for Stream {
         let rules = Rules::load();
         let port = rules.overlay_port;
         *shared.rules.lock().unwrap() = rules;
+        *shared.skins.lock().unwrap() = skins::Skins::load();
         *shared.music.lock().unwrap() = queue::store::load();
         shared.credentials.load();
         worker::start(shared);

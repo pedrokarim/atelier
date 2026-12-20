@@ -301,6 +301,7 @@ pub fn handle(shared: &Arc<Shared>, method: &str, params: &Value, reply: Respond
         }
         "rules" => reply.ok(shared.rules()),
         "rules.set" => set_rules(shared, params, reply),
+        "skins" | "skins.set" => super::skins::request(shared, method, params, reply),
         other => reply.err(format!("méthode inconnue\u{a0}: {other}")),
     }
 }

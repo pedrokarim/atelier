@@ -22,7 +22,7 @@ const COMMANDS = [
 /* Les trois sources navigateur d'OBS. */
 const OBS_SOURCES = [
   ["playerUrl", "Lecteur", "Joue la musique et n’affiche rien. Cochez «\u00a0Contrôler l’audio via OBS\u00a0» dans ses propriétés."],
-  ["nowPlayingUrl", "Titre en cours", "La pochette, le titre et qui l’a demandé. Taille conseillée 600 × 140."],
+  ["nowPlayingUrl", "Titre en cours", "La pochette, le titre et qui l’a demandé. Taille conseillée 600 × 180."],
   ["queueUrl", "À suivre", "Les trois prochains titres demandés, ou le prochain de la playlist quand personne ne demande rien. Taille conseillée 420 × 320."],
 ];
 
@@ -143,14 +143,10 @@ function obsView(live, rules) {
       <span class="set-text"><span class="set-title">${title}</span><span class="set-desc">${desc}</span></span>
       <div class="tw-url"><code title="${T.escape(overlay[key])}">${T.escape(overlay[key])}</code><button class="btn btn-small" type="button" data-copy="${T.escape(overlay[key])}">${T.icon("clipboard", 15)}Copier</button></div>
     </div>`).join("");
-  const demo = (url) => `${url}${url.includes("?") ? "&" : "?"}demo=1`;
   return `
     <section class="set-section tw-obs">
-      <div class="set-head"><h2>Dans OBS</h2><p>Une source navigateur par adresse. Le lecteur suffit pour la musique${NB}; les deux autres s’affichent dans le direct. Ajoutez <code>?theme=light</code> à l’adresse pour le thème clair, <code>?align=right</code> pour aligner à droite, <code>?count=5</code> pour montrer cinq titres.</p></div>
-      <div class="tw-obs-preview" aria-label="Aperçu des habillages, avec un exemple tant que rien ne joue">
-        <iframe src="${T.escape(demo(overlay.nowPlayingUrl))}" title="Aperçu du titre en cours" loading="lazy"></iframe>
-        <iframe src="${T.escape(demo(overlay.queueUrl))}" title="Aperçu des titres à suivre" loading="lazy"></iframe>
-      </div>
+      <div class="set-head tw-section-head"><div><h2>Dans OBS</h2><p>Une source navigateur par adresse. Le lecteur suffit pour la musique${NB}; les deux autres s’affichent dans le direct.</p></div><button class="btn" type="button" data-go="skins">${T.icon("palette", 15)}Changer leur allure</button></div>
+      ${obsPreview(overlay)}
       <div class="set-list">
         ${rows}
         <div class="set-row">

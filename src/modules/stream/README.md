@@ -149,6 +149,35 @@ tours suivants.
 Pour garder la musique hors des VOD : dans OBS, placer la source du lecteur
 sur la piste audio du direct seulement, pas sur la piste VOD de Twitch.
 
+## Habillages
+
+La page Habillages règle l'allure des deux cartes. Chaque page d'OBS charge,
+dans cet ordre, `obs/obs.css` (la carte d'origine), la feuille du thème
+choisi (`obs/themes/<thème>.css`), puis le CSS de l'utilisateur. Elle reçoit
+l'habillage par `/events` (`event: skin`) à l'ouverture et à chaque
+changement : OBS suit sans recharger la source.
+
+- Sept thèmes : Atelier, Bulle, Nuit, Néon, Vinyle, Bandeau, Arcade. Bulle,
+  Nuit, Néon et Arcade chargent leur police chez Google Fonts.
+- Réglages communs : variante sombre ou claire (thème Atelier), couleur
+  d'accent, arrondi, police. Laissés vides, ils suivent le thème.
+- Par carte : place à gauche ou à droite, taille, éléments montrés, nombre de
+  titres à suivre.
+- Le CSS de l'utilisateur (64 Kio au plus) ne passe que par une balise
+  `<style>` : aucun script n'est accepté. Le bouton « Copier la demande pour
+  une IA » copie un texte qui décrit les deux pages (structure exacte,
+  attributs d'état, variables, règles à tenir), les réglages, les deux
+  feuilles et le CSS en cours. Ce texte est écrit dans `skin-prompt.js` : il
+  suit la structure des pages d'OBS.
+
+Les paramètres d'une adresse passent avant l'habillage, pour une source
+seule : `?theme=light`, `?align=right`, `?scale=1.25`, `?count=5`,
+`?cover=0`, `?requester=0`, `?progress=0`, `?playlist=0`.
+
+Une page d'OBS garde une connexion `/events` ouverte, et Chromium n'en ouvre
+que six à la fois vers une même adresse. Les aperçus du catalogue passent
+donc par `?demo=still` : l'exemple, sans flux.
+
 ## Fichiers
 
 Dans le dossier de données du module (`modules/stream/`) :
@@ -156,6 +185,7 @@ Dans le dossier de données du module (`modules/stream/`) :
 | Fichier | Contenu |
 | --- | --- |
 | `config.json` | les règles |
+| `skins.json` | l'habillage des cartes d'OBS |
 | `queue.json` | la file, le titre en cours, le volume, demandes ouvertes ou non |
 | `playlists.json` | les playlists |
 | `history.jsonl` | l'historique, une ligne par titre, ajoutée à la fin |

@@ -16,6 +16,7 @@ use super::outbox::Outgoing;
 use super::overlay::{Events, Server};
 use super::queue::Library;
 use super::rules::Rules;
+use super::skins::Skins;
 use super::twitch::auth::Credentials;
 use super::twitch::eventsub::SocketState;
 use super::views::OverlayInfo;
@@ -73,6 +74,8 @@ pub struct Shared {
     /// Les règles : copiées par `rules()` avant de prendre le verrou de la
     /// file, jamais l'inverse.
     pub rules: Mutex<Rules>,
+    /// L'habillage des cartes d'OBS.
+    pub skins: Mutex<Skins>,
     pub credentials: Credentials,
     pub state: Mutex<State>,
     pub recent: Mutex<VecDeque<Exchange>>,
@@ -106,6 +109,7 @@ impl Shared {
         Self {
             host: Mutex::new(None),
             rules: Mutex::new(Rules::default()),
+            skins: Mutex::new(Skins::default()),
             credentials: Credentials::default(),
             state: Mutex::new(State::default()),
             recent: Mutex::new(VecDeque::new()),
@@ -139,6 +143,10 @@ impl Shared {
     /// Une copie des règles du moment.
     pub fn rules(&self) -> Rules {
         self.rules.lock().unwrap().clone()
+    }
+
+    pub fn skins(&self) -> Skins {
+        self.skins.lock().unwrap().clone()
     }
 
     pub fn overlay_info(&self) -> OverlayInfo {

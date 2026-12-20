@@ -1,0 +1,44 @@
+/* Arcade : une police de borne, des coins en escalier, une barre qui avance
+   par blocs et une note qui clignote. Police Press Start 2P, chargée chez
+   Google Fonts. */
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+
+:root {
+  --font: "Press Start 2P";
+  --card: #1c1240;
+  --text: #ffffff;
+  --text-2: #b9a7ff;
+  --track: #3b2a75;
+  --fill: #3bff8f;
+  --accent: #ffde3b;
+  --frame: #ffffff;
+  --radius: 0px;
+}
+
+/* Le cadre en escalier : un contour de 4 px, coins coupés par marches. */
+.card {
+  border: 4px solid var(--frame);
+  box-shadow: none;
+  clip-path: polygon(0 8px, 4px 8px, 4px 4px, 8px 4px, 8px 0, calc(100% - 8px) 0, calc(100% - 8px) 4px, calc(100% - 4px) 4px, calc(100% - 4px) 8px, 100% 8px, 100% calc(100% - 8px), calc(100% - 4px) calc(100% - 8px), calc(100% - 4px) calc(100% - 4px), calc(100% - 8px) calc(100% - 4px), calc(100% - 8px) 100%, 8px 100%, 8px calc(100% - 4px), 4px calc(100% - 4px), 4px calc(100% - 8px), 0 calc(100% - 8px));
+}
+
+.cover { border-radius: 0; image-rendering: pixelated; }
+.title { font-size: 14px; line-height: 24px; }
+.title::after { content: " ♪"; color: var(--accent); animation: arcade-blink 1s steps(1) infinite; }
+.sub { font-size: 10px; line-height: 20px; }
+.by { margin-top: 6px; font-size: 9px; line-height: 16px; }
+.by b, .queue .who b { color: var(--accent); font-weight: 400; }
+.bar { height: 10px; margin-top: 10px; border-radius: 0; background: var(--track); }
+.bar > span {
+  border-radius: 0;
+  background: repeating-linear-gradient(90deg, var(--fill) 0 8px, transparent 8px 10px);
+  transition: width 1s steps(3);
+}
+
+@keyframes arcade-blink { 50% { opacity: 0; } }
+
+.queue h1 { color: var(--accent); font-size: 11px; line-height: 18px; font-weight: 400; }
+.queue li { grid-template-columns: 28px minmax(0, 1fr); }
+.queue .pos { color: var(--fill); font-size: 11px; line-height: 20px; font-weight: 400; }
+.queue .name { font-size: 11px; line-height: 20px; font-weight: 400; }
+.queue .who { font-size: 8px; line-height: 16px; }

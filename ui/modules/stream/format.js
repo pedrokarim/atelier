@@ -103,6 +103,22 @@ function moreButton(id, label = "Actions") {
 }
 
 /* Une erreur de l'hôte en toast, sa phrase telle quelle. */
+/* `url` avec des paramètres en plus. */
+function withQuery(url, query) {
+  return `${url}${url.includes("?") ? "&" : "?"}${query}`;
+}
+
+/* Les deux cartes d'OBS sur une fausse scène, avec un exemple tant que rien
+   ne joue. Les iframes reçoivent l'habillage comme OBS : elles suivent
+   chaque changement. */
+function obsPreview(overlay) {
+  return `
+    <div class="tw-obs-preview" aria-label="Aperçu des habillages, avec un exemple tant que rien ne joue">
+      <iframe src="${T.escape(withQuery(overlay.nowPlayingUrl, "demo=1"))}" title="Aperçu du titre en cours" loading="lazy"></iframe>
+      <iframe src="${T.escape(withQuery(overlay.queueUrl, "demo=1"))}" title="Aperçu des titres à suivre" loading="lazy"></iframe>
+    </div>`;
+}
+
 function streamFail(error) {
   T.toast(T.sentence(error && error.message ? error.message : String(error)), "error");
 }

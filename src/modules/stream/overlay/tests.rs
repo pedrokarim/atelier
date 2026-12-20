@@ -10,7 +10,11 @@ use super::*;
 fn every_obs_file_is_served() {
     let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("ui/modules/stream/obs");
     for entry in std::fs::read_dir(dir).unwrap() {
-        let name = entry.unwrap().file_name().to_string_lossy().to_string();
+        let entry = entry.unwrap();
+        if entry.file_type().unwrap().is_dir() {
+            continue;
+        }
+        let name = entry.file_name().to_string_lossy().to_string();
         let page = format!("/{}", name.trim_end_matches(".html"));
         let served = PAGES.iter().any(|(path, _)| *path == page)
             || SHARED_FILES.iter().any(|(file, _)| *file == name);
@@ -116,12 +120,12 @@ fn only_the_last_player_opened_receives_commands() {
     events.add(
         first_side,
         Some("a".into()),
-        &serde_json::json!({ "open": true }),
+        &[("live", serde_json::json!({ "open": true }))],
     );
     events.add(
         second_side,
         Some("b".into()),
-        &serde_json::json!({ "open": true }),
+        &[("live", serde_json::json!({ "open": true }))],
     );
     events.standby_others("b");
     events.command("a", &PlayerCommand::Pause);

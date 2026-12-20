@@ -11,6 +11,7 @@ T.module({
     { id: "playlists", title: "Playlists", icon: "layers", render: renderPlaylists },
     { id: "history", title: "Historique", icon: "clock", render: renderHistory },
     { id: "rules", title: "Règles", icon: "sliders", render: renderRules },
+    { id: "skins", title: "Habillages", icon: "palette", render: renderSkins },
     { id: "live", title: "Connexion", icon: "link", render: renderLive },
   ],
 });

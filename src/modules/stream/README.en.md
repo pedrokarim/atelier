@@ -132,7 +132,7 @@ YouTube refuses its player on a page served from `127.0.0.1`.
 | --- | --- |
 | `http://localhost:47823/player` | the player, with no picture: add it with "Control audio via OBS" ticked |
 | `http://localhost:47823/now-playing` | the current track |
-| `http://localhost:47823/queue` | the next tracks (`?count=5`) |
+| `http://localhost:47823/queue` | the next requested tracks (`?count=5`), otherwise the next playlist track (`?playlist=0` to show nothing) |
 
 Only one player plays: the last one opened takes over, the others go quiet.
 The player reports its state every 2 seconds; after 6 seconds without news,
@@ -143,6 +143,34 @@ chat; a failing playlist track is skipped on later rounds.
 To keep the music out of VODs: in OBS, put the player source on the live
 audio track only, not on Twitch's VOD track.
 
+## Skins
+
+The Habillages page sets how the two cards look. Each OBS page loads, in this
+order, `obs/obs.css` (the original card), the chosen theme's sheet
+(`obs/themes/<theme>.css`), then the user's CSS. It gets the skin through
+`/events` (`event: skin`) when it opens and on every change, so OBS follows
+without reloading the source.
+
+- Seven themes: Atelier, Bulle, Nuit, Néon, Vinyle, Bandeau, Arcade. Bulle,
+  Nuit, Néon and Arcade load their font from Google Fonts.
+- Shared settings: dark or light variant (Atelier theme), accent colour,
+  corner radius, font. Left empty, they follow the theme.
+- Per card: left or right, size, what is shown, how many next tracks.
+- The user's CSS (64 KiB at most) only goes through a `<style>` tag: no
+  script is accepted. The "Copier la demande pour une IA" button copies a
+  text that describes both pages (exact structure, state attributes,
+  variables, rules to follow), the settings, both sheets and the current CSS.
+  That text lives in `skin-prompt.js` and follows the structure of the OBS
+  pages.
+
+Address parameters win over the skin, for one source only: `?theme=light`,
+`?align=right`, `?scale=1.25`, `?count=5`, `?cover=0`, `?requester=0`,
+`?progress=0`, `?playlist=0`.
+
+An OBS page keeps one `/events` connection open, and Chromium opens only six
+at a time to the same address. The catalogue previews therefore use
+`?demo=still`: the sample, with no stream.
+
 ## Files
 
 In the module's data folder (`modules/stream/`):
@@ -150,6 +178,7 @@ In the module's data folder (`modules/stream/`):
 | File | Contents |
 | --- | --- |
 | `config.json` | the rules |
+| `skins.json` | the skin of the OBS cards |
 | `queue.json` | the queue, the current track, the volume, whether requests are open |
 | `playlists.json` | the playlists |
 | `history.jsonl` | the history, one line per track, appended |

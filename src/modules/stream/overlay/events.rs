@@ -38,17 +38,20 @@ fn frame(event: &str, payload: &impl Serialize) -> Vec<u8> {
 }
 
 impl Events {
-    /// Ouvre le flux d'une page et lui envoie la vue du moment.
-    pub fn add(&self, mut stream: TcpStream, player: Option<String>, live: &Value) {
+    /// Ouvre le flux d'une page et lui envoie les trames d'ouverture
+    /// (l'habillage, la vue du moment).
+    pub fn add(&self, mut stream: TcpStream, player: Option<String>, opening: &[(&str, Value)]) {
         let _ = stream.set_write_timeout(Some(WRITE_TIMEOUT));
         let head = "HTTP/1.1 200 OK\r\n\
                     Content-Type: text/event-stream; charset=utf-8\r\n\
                     Cache-Control: no-store\r\n\
                     Connection: keep-alive\r\n\r\n\
                     retry: 2000\n\n";
-        let mut opening = head.as_bytes().to_vec();
-        opening.extend(frame("live", live));
-        if stream.write_all(&opening).is_ok() {
+        let mut bytes = head.as_bytes().to_vec();
+        for (event, payload) in opening {
+            bytes.extend(frame(event, payload));
+        }
+        if stream.write_all(&bytes).is_ok() {
             self.clients.lock().unwrap().push(Client { stream, player });
         }
     }

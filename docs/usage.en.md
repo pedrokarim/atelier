@@ -113,7 +113,10 @@ No measurement and no history is ever sent. What does go out:
   to `music.youtube.com` for the search; a Spotify link is read on
   `open.spotify.com`. Covers are downloaded once from `i.ytimg.com`,
   `yt3.googleusercontent.com`, `i.scdn.co` or `image-cdn-ak.spotifycdn.com`,
-  then stay in the module's folder.
+  then stay in the module's folder. The Bulle, Nuit, Néon and Arcade skin
+  themes make OBS load their font from Google Fonts (`fonts.googleapis.com`,
+  `fonts.gstatic.com`); CSS written by the user can call other addresses,
+  which OBS then loads.
 
 ## Updates
 
