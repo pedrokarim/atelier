@@ -19,7 +19,9 @@ mod commands;
 mod config;
 mod queue;
 mod session;
+mod sources;
 mod state;
+mod track;
 mod twitch;
 
 use std::sync::Arc;
