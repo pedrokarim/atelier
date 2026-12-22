@@ -100,6 +100,10 @@ No measurement and no history is ever sent. What does go out:
   every week for images that are not locked;
 - a SteamGridDB search, by game name, only if a personal key was pasted in
   Games › Settings;
+- the link to your Genshin Impact wish history when you fetch it in Games ›
+  Invocations. Only HoYoverse receives the link. Atelier downloads the catalog
+  and images from `gi.yatta.moe` and checks `enka.network` for missing images.
+  Neither site receives your account ID;
 - messages to the assistant, if it is turned on: the conversation and what it
   needs to answer (app names, durations, processes) go to the chosen service,
   Claude or Codex. Turned off, it sends nothing.
@@ -175,6 +179,7 @@ the one from the new archive.
     library.json                 hand-edited entries, removed entries
     played.json                  last launch of each game
     art.json, images\            covers, banners, logos and icons
+    pulls\                       pulls per account, dated copies, requests
 ```
 
 **Portable mode**: if a `data` folder exists next to the executable,

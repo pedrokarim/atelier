@@ -9,9 +9,11 @@ use std::ffi::c_void;
 use anyhow::{Result, anyhow};
 use windows::Win32::Networking::WinHttp::{
     INTERNET_DEFAULT_HTTPS_PORT, WINHTTP_ACCESS_TYPE_AUTOMATIC_PROXY, WINHTTP_FLAG_SECURE,
+    WINHTTP_OPTION_REDIRECT_POLICY, WINHTTP_OPTION_REDIRECT_POLICY_NEVER,
     WINHTTP_QUERY_FLAG_NUMBER, WINHTTP_QUERY_STATUS_CODE, WinHttpCloseHandle, WinHttpConnect,
     WinHttpOpen, WinHttpOpenRequest, WinHttpQueryDataAvailable, WinHttpQueryHeaders,
-    WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetTimeouts,
+    WinHttpReadData, WinHttpReceiveResponse, WinHttpSendRequest, WinHttpSetOption,
+    WinHttpSetTimeouts,
 };
 use windows::core::PCWSTR;
 
@@ -138,14 +140,30 @@ pub fn get(url: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
 
 /// Comme `get`, avec des en-têtes en plus (`Nom: valeur\r\n` chacun).
 pub fn get_with(url: &str, headers: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
+    download(url, headers, accept, limit, true)
+}
+
+/// Une adresse qui contient une clé ne doit pas suivre de redirection.
+pub fn get_direct(url: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
+    download(url, "", accept, limit, false)
+}
+
+fn download(
+    url: &str,
+    headers: &str,
+    accept: &str,
+    limit: usize,
+    redirect: bool,
+) -> Result<Vec<u8>> {
     let host = split_url(url)?.0.to_string();
-    let response = send(
+    let response = send_request(
         "GET",
         url,
         &format!("Accept: {accept}\r\n{headers}"),
         None,
         limit,
         TIMEOUT_MS,
+        redirect,
     )?;
     if response.status != 200 {
         return Err(anyhow!("{host} a répondu {}", response.status));
@@ -240,12 +258,31 @@ pub fn send(
     limit: usize,
     timeout_ms: i32,
 ) -> Result<Response> {
+    send_request(verb, url, headers, body, limit, timeout_ms, true)
+}
+
+fn send_request(
+    verb: &str,
+    url: &str,
+    headers: &str,
+    body: Option<&[u8]>,
+    limit: usize,
+    timeout_ms: i32,
+    redirect: bool,
+) -> Result<Response> {
     let (host, path) = split_url(url)?;
     let headers: Vec<u16> = headers.encode_utf16().collect();
     let opened = Opened::new(verb, host, INTERNET_DEFAULT_HTTPS_PORT, path, timeout_ms)?;
     let request = opened.request.0;
 
     unsafe {
+        if !redirect {
+            WinHttpSetOption(
+                Some(request),
+                WINHTTP_OPTION_REDIRECT_POLICY,
+                Some(&WINHTTP_OPTION_REDIRECT_POLICY_NEVER.to_ne_bytes()),
+            )?;
+        }
         let (data, length) = match body {
             Some(bytes) => (Some(bytes.as_ptr() as *const c_void), bytes.len() as u32),
             None => (None, 0),

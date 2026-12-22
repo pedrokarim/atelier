@@ -836,6 +836,69 @@ def _hoyoplay_art(biz: str) -> dict:
     return art
 
 
+def _pulls(scenario: str, folder: Path) -> None:
+    """Un historique d'invocations fictif : objets inventés, aucun lien.
+    Les identifiants 10000016 et 10000035 sont ceux de deux personnages de la
+    bannière permanente de Genshin : leur obtention perd le 50/50."""
+    extreme = scenario == "extreme"
+    long = " au nom beaucoup trop long pour la place qui lui revient" if extreme else ""
+    tops = [("10000016", "Gardien permanent"), ("10000035", "Archère permanente")] + [
+        (f"2000{index:04d}", f"Vedette {index}{long}") for index in range(1, 7)]
+    seconds = [(f"3000{index:04d}", f"Compagnon {index}{long}") for index in range(1, 9)]
+    lows = [(f"4000{index:04d}", f"Épée d'entraînement {index}{long}") for index in range(1, 9)]
+    items = [(item, "character", 5) for item in tops] + [(item, "character", 4) for item in seconds] + [
+        (item, "weapon", 3) for item in lows]
+    now_ms = int(datetime.now().timestamp() * 1000)
+    (folder / "accounts").mkdir(parents=True, exist_ok=True)
+    (folder / "catalog-genshin.json").write_text(json.dumps({
+        "fetchedAt": now_ms,
+        "items": {key: {"id": key, "name": name, "kind": kind, "rank": rank, "icon": ""}
+                  for (key, name), kind, rank in items},
+        "names": {},
+    }), encoding="utf-8")
+
+    rng = random.Random(21)
+    number = 0
+
+    def pool(total: int) -> list[dict]:
+        nonlocal number
+        pulls, top, second = [], 0, 0
+        moment = datetime.now() - timedelta(days=380)
+        for index in range(total):
+            if index % 10 == 0:
+                moment += timedelta(days=370 / (total / 10 + 1))
+            top, second, number = top + 1, second + 1, number + 1
+            if top >= 74 + rng.randrange(7) or rng.random() < 0.006:
+                (key, name), rank, kind, top = rng.choice(tops), 5, "character", 0
+            elif second >= 9 or rng.random() < 0.05:
+                (key, name), rank, kind, second = rng.choice(seconds), 4, "character", 0
+            else:
+                (key, name), rank, kind = rng.choice(lows), 3, "weapon"
+            pulls.append({"id": str(10**18 + number), "time": moment.strftime("%Y-%m-%d %H:%M:%S"), "name": name,
+                          "item": key, "kind": kind, "rank": rank, "source": "api"})
+        return pulls
+
+    sizes = {"301": 2400, "302": 640, "500": 90, "200": 900, "100": 20} if extreme else {"301": 420, "302": 60, "200": 150}
+    accounts = ["700000001", "600000002"] if extreme else ["700000001"]
+    for index, uid in enumerate(accounts):
+        (folder / "accounts" / f"genshin-{uid}.json").write_text(json.dumps({
+            "game": "genshin", "uid": uid, "updatedAt": now_ms - index * 3_600_000,
+            "pools": {key: pool(size) for key, size in sizes.items()},
+        }), encoding="utf-8")
+
+    results = [("uigf", "complete", None, 400, 400), ("game", "failed", "aucun lien trouvé dans les fichiers du jeu", 0, 0),
+               ("link", "partial", "le lien a expiré. Ouvrez l’historique des vœux dans le jeu", 60, 20),
+               ("game", "running", None, 0, 0), ("game", "complete", None, 230, 210), ("game", "complete", None, 20, 0)]
+    results = results * (12 if extreme else 1)
+    (folder / "requests.json").write_text(json.dumps([{
+        "id": index + 1, "game": "genshin", "uid": accounts[0], "at": now_ms - (len(results) - index) * 90_000_000,
+        "source": source, "status": status, "error": error,
+        "pools": {"301": {"read": read, "added": added}} if read else {},
+        # Jamais un vrai lien : la page n'en montre que la présence.
+        "link": "audit" if source in ("game", "link") and status != "failed" else None,
+    } for index, (source, status, error, read, added) in enumerate(results)]), encoding="utf-8")
+
+
 def _showcase_games() -> dict:
     """La bibliothèque de la vitrine : des jeux connus, des chemins plausibles."""
     library = _games("demo")
@@ -932,6 +995,7 @@ def prepare(scenario: str, data_dir: Path) -> None:
     if scenario == "vide":
         return
 
+    _pulls(scenario, games / "pulls")
     names = _apps(scenario)
     rng = random.Random(7)
     today = date.today()

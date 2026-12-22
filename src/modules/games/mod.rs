@@ -8,6 +8,7 @@
 //! - **Lancement** (`launch.rs`) : le launcher d'abord, qui fait les mises
 //!   à jour ; le jeu direct sur demande.
 //! - **Images** (`art.rs`) : jaquettes, bannières, logos, icônes.
+//! - **Invocations** (`pulls/`) : l'historique des tirages, jeu par jeu.
 //! - **Temps de jeu** : lu dans le module Temps d'écran, séparé entre le
 //!   launcher et le jeu.
 //!
@@ -25,6 +26,7 @@ mod launch;
 mod library;
 mod media;
 mod previews;
+mod pulls;
 mod shortcuts;
 mod stores;
 mod system;
@@ -92,6 +94,7 @@ struct Shared {
     shortcuts: Mutex<shortcuts::Shortcuts>,
     /// Icône de chaque launcher, lue une fois dans son exécutable.
     launcher_icons: Mutex<BTreeMap<String, Option<String>>>,
+    pulls: pulls::Pulls,
 }
 
 /// Relevé fictif de l'audit de mise en page (`demo.json`) : des fiches, les
@@ -148,6 +151,7 @@ impl Games {
                 demo: load_demo(),
                 shortcuts: Mutex::new(shortcuts::Shortcuts::default()),
                 launcher_icons: Mutex::new(BTreeMap::new()),
+                pulls: pulls::Pulls::default(),
             }),
         }
     }
@@ -753,6 +757,7 @@ fn dispatch(shared: &Arc<Shared>, method: &str, params: Value) -> Result<Value> 
             Ok(json!(saved))
         }
 
+        _ if method.starts_with("pulls.") => pulls::dispatch(shared, method, &params),
         _ => Err(anyhow!("méthode inconnue : {method}")),
     }
 }
@@ -857,6 +862,11 @@ impl Module for Games {
             "modules/games/settings/sources.js",
             "modules/games/settings/looks.js",
             "modules/games/settings/page.js",
+            "modules/games/pulls/parts.js",
+            "modules/games/pulls/stage.js",
+            "modules/games/pulls/history.js",
+            "modules/games/pulls/requests.js",
+            "modules/games/pulls/page.js",
             "modules/games/module.js",
         )
     }
@@ -868,6 +878,7 @@ impl Module for Games {
             "modules/games/desk/style.css",
             "modules/games/desk/media.css",
             "modules/games/desk/island.css",
+            "modules/games/pulls/style.css",
         )
     }
 

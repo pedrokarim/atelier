@@ -30,6 +30,13 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
   cartes et ce qu'elle peut y changer. OBS suit chaque changement sans
   recharger la source.
 
+- Dans Jeux, la page Invocations récupère les vœux de Genshin Impact et
+  garde ceux que le jeu efface au bout d’un an. Chaque bannière affiche la
+  pity en cours, les résultats des 50/50 et les objets obtenus avec leurs
+  illustrations. Le journal garde le lien de chaque demande, chiffré par
+  Windows. Atelier peut importer les sauvegardes de paimon.moe et lire ou
+  écrire des fichiers UIGF et Atelier.
+
 ### Modifié
 
 - Un module ajouté par une mise à jour ne s'allume plus chez tout le monde :

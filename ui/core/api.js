@@ -52,6 +52,7 @@ const api = {
   appName,
   appIcon,
   tip,
+  columnChart,
   showTooltip,
   hideTooltip,
   popover,

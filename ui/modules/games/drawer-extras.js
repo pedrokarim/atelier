@@ -1,4 +1,4 @@
-/* --- Fiche d'un jeu : budget quotidien et raccourci clavier ------------- */
+/* --- Fiche d'un jeu : budget quotidien, raccourci, invocations ---------- */
 
 /* Le budget d'un jeu est un budget de groupe du module Temps d'écran : il
    compte le jeu, et son launcher si le réglage le dit. Il apparaît aussi
@@ -24,9 +24,24 @@ function hotkeyRowHtml() {
     </div>`;
 }
 
-/* Remplit et branche les deux lignes de la fiche ouverte. `save(entry)`
+/* Vide tant que le jeu n'a pas d'historique d'invocations à montrer. */
+const pullsRowHtml = () => '<div id="gmPulls" data-autosave="off"></div>';
+
+async function fillPullsRow(host, entry, ctx) {
+  const games = await ctx.request("pulls.games").catch(() => []);
+  const game = games.find((candidate) => candidate.entry === entry.id);
+  if (!game || !host.isConnected) return;
+  host.innerHTML = `<div class="gm-line">
+      <span class="gm-line-text">Invocations<small>${game.total ? `${game.total.toLocaleString("fr-FR")} dans l’historique` : "Historique pas encore récupéré"}</small></span>
+      <button class="btn btn-small" type="button">${T.icon("sparkles", 14)}Ouvrir l’historique</button>
+    </div>`;
+  host.querySelector("button").addEventListener("click", () => ctx.navigate("pulls", { game: game.id }));
+}
+
+/* Remplit et branche les lignes de la fiche ouverte. `save(entry)`
    enregistre la fiche et rend celle que la moitié Rust a gardée. */
 function bindDrawerExtras(drawer, entry, { ctx, settings, save }) {
+  fillPullsRow(drawer.querySelector("#gmPulls"), entry, ctx);
   const select = drawer.querySelector("#gmBudget");
   let current = null;
 

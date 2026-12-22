@@ -91,6 +91,36 @@ A daily budget is set in a game's detail panel. It is a Screen time group
 budget: it adds up the game's processes, plus the launcher's if the setting
 says so, and shows in Screen time › Budgets under the game's name.
 
+## Wish history
+
+The "Invocations" page appears when Genshin Impact is installed or Atelier
+already has a saved history. You can also open it from the game's details.
+
+Open Wish History in Genshin Impact. Once the list appears, click "Récupérer
+les vœux" in Atelier. Atelier reads the link from the game's cache and
+contacts HoYoverse directly. If the link expires, reopen the history in the
+game. You can also paste a link through the page menu.
+
+Each banner shows monthly totals and the items you received. Filter the list
+by name or rarity. Pity counts the wishes since the last item of the same
+rarity. If that item is missing, Atelier marks the count "au moins" (at
+least) and excludes it from the average. Atelier estimates 50/50 and 75/25
+outcomes using the standard banner's item list. A featured weapon from that
+list can throw off the estimate.
+
+Atelier keeps wishes that the game removes after a year. Before the first
+change each day, it saves a copy in `backups` (up to thirty per account).
+"Demandes" lists past requests and imports. Windows encrypts the links, which
+you can still view after they expire.
+
+The menu accepts backups of the main paimon.moe account, UIGF files (versions
+2 to 4) and Atelier exports. Both export formats, Atelier and UIGF 4, contain
+the selected account's wishes. The links stay on your PC.
+
+To add a game, implement the `Provider` trait in `pulls/provider.rs` and
+register the provider in `PROVIDERS`. Games share the page, storage, pity
+calculation and request log.
+
 ## Images
 
 Cover, banner, logo and icon come from, in order:
@@ -119,4 +149,6 @@ Settings, searches every game.
 
 In the module folder: `config.json` (settings), `detected.json` (the last
 scan), `library.json` (manual edits and removed entries), `played.json`
-(last launch per game), `art.json` and the `images` folder.
+(last launch per game), `art.json` and the `images` folder. In `pulls`:
+`accounts` (one history per account), `backups`, `requests.json` and one item
+catalog per game.

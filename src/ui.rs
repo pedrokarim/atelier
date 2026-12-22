@@ -51,6 +51,7 @@ const CORE_JS: &str = concat!(
         "core/format.js",
         "core/icons.js",
         "core/tooltip.js",
+        "core/charts.js",
         "core/menu.js",
         "core/dialog.js",
         "core/motion.js",

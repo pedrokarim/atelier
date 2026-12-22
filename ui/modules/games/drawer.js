@@ -109,6 +109,7 @@ function createDrawer(page) {
             <input type="checkbox" id="gmFavorite" ${entry.favorite ? "checked" : ""}><span class="track"><span class="thumb"></span></span>
           </label>
           ${hotkeyRowHtml()}
+          ${pullsRowHtml()}
         </div>
       </div>
       <div class="gm-d-foot">

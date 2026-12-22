@@ -34,6 +34,12 @@ A.on("board.changed", async () => {
   if (currentRoute === "home") navigate("home");
 });
 
+// Un module a montré ou caché une de ses pages (`hidden`).
+A.on("nav", () => {
+  renderNav();
+  if (currentRoute) markCurrent(parseRoute(currentRoute).path);
+});
+
 // Tout premier lancement : l'écran d'accueil occupe seul la fenêtre.
 if (boot.onboarding) document.documentElement.dataset.onboarding = "";
 

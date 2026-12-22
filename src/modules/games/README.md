@@ -94,6 +94,39 @@ Un budget quotidien se pose dans la fiche d'un jeu. C'est un budget de groupe
 du Temps d'écran : il additionne les processus du jeu, et ceux du launcher si
 le réglage le veut, et paraît dans Temps d'écran › Budgets sous le nom du jeu.
 
+## Invocations
+
+La page Invocations apparaît si Genshin Impact est installé ou si Atelier
+garde déjà un historique. On y accède aussi depuis la fiche du jeu.
+
+Dans Genshin Impact, ouvrez Vœux puis Historique. Une fois la liste affichée,
+cliquez sur « Récupérer les vœux » dans Atelier. Atelier lit le lien dans le
+cache du jeu et interroge directement HoYoverse. Si le lien a expiré, ouvrez
+à nouveau l’historique dans le jeu. Le menu de la page accepte aussi un lien
+collé.
+
+Chaque bannière affiche les tirages par mois et les objets obtenus. On peut
+filtrer la liste par nom ou par nombre d’étoiles. La pity compte les vœux
+depuis le dernier objet du même rang. Si le précédent manque, Atelier indique
+« au moins » et exclut ce résultat de la moyenne. Pour estimer les résultats
+des 50/50 et des 75/25, Atelier utilise la liste des objets de la bannière
+permanente. Une arme permanente en vedette peut donc fausser le résultat.
+
+Atelier conserve les vœux que le jeu efface au bout d’un an. Avant la première
+modification du jour, il copie l’historique dans `backups` (jusqu’à trente
+copies par compte). La rubrique « Demandes » garde la trace des récupérations
+et des imports. Windows chiffre les liens, qui restent consultables après
+expiration.
+
+Le menu accepte les sauvegardes du compte principal de paimon.moe, les
+fichiers UIGF (versions 2 à 4) et les exports d’Atelier. Les deux formats
+d’export, Atelier et UIGF 4, contiennent les vœux du compte sélectionné.
+Les liens restent sur le PC.
+
+Pour ajouter un jeu, implémenter le trait `Provider` de `pulls/provider.rs`
+et inscrire le fournisseur dans `PROVIDERS`. La page et le stockage sont
+communs aux jeux, tout comme le calcul de la pity et le journal.
+
 ## Images
 
 Jaquette, bannière, logo et icône viennent, dans l'ordre :
@@ -124,4 +157,5 @@ dans la bibliothèque et dans Réglages, celle de tous les jeux.
 Dans le dossier du module : `config.json` (réglages), `detected.json` (la
 dernière recherche), `library.json` (les modifications faites à la main et
 les fiches retirées), `played.json` (dernier lancement par jeu), `art.json`
-et le dossier `images`.
+et le dossier `images`. Dans `pulls` : `accounts` (un historique par compte),
+`backups`, `requests.json` (les demandes) et un catalogue d'objets par jeu.

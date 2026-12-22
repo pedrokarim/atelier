@@ -594,7 +594,16 @@ fn mime(file: &str) -> &'static str {
     }
 }
 
-fn store(bytes: &[u8], name: &str, slot: &str) -> Option<String> {
+/// Le fichier déjà gardé sous ce nom, quel que soit son format.
+pub(super) fn cached(name: &str, slot: &str) -> Option<String> {
+    let dir = images_dir().ok()?;
+    ["png", "webp", "jpg"]
+        .iter()
+        .map(|ext| format!("{name}-{slot}.{ext}"))
+        .find(|file| dir.join(file).is_file())
+}
+
+pub(super) fn store(bytes: &[u8], name: &str, slot: &str) -> Option<String> {
     let ext = extension(bytes)?;
     let file = format!("{name}-{slot}.{ext}");
     crate::paths::write_atomic(&images_dir().ok()?.join(&file), bytes).ok()?;

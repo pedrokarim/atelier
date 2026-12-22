@@ -84,6 +84,7 @@ def routes(scenario: str) -> list[str]:
         "speech/read",
         "speech/read?section=settings",
         "games/library",
+        "games/pulls",
         "stream/now",
         "stream/playlists",
         "stream/history",
@@ -116,6 +117,7 @@ DIALOGS = [
     ("games/library", "#gmAdd", "ajout à la bibliothèque"),
     ("games/library", ".gm-row .gm-name", "fiche d'un jeu"),
     ("games/library", "#gmRemoved", "fiches retirées"),
+    ("games/pulls", "#plMenu", "actions des invocations"),
 ]
 
 
