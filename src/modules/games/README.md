@@ -109,8 +109,13 @@ collé.
 Dans la version mondiale de Wuthering Waves, ouvrez l’historique des tirages.
 Une fois la liste affichée, cliquez sur « Récupérer les tirages » dans Atelier.
 Atelier retrouve le lien dans le journal du jeu et lit les treize types de
-bannières auprès de Kuro. La liste déroulante indique le nombre de tirages
-sur chaque bannière où vous avez joué.
+bannières auprès de Kuro.
+
+Cliquez sur le nom de la bannière à droite des icônes de jeu pour en changer.
+Chaque bannière jouée affiche le portrait du dernier 5 étoiles obtenu ou, à
+défaut, la dernière récompense. Le nombre de tirages et la pity figurent
+sous son nom. Sous le grand portrait, « Historique » ouvre la liste complète
+et « Par mois » affiche le graphique.
 
 Chaque bannière affiche les tirages par mois et les objets obtenus. On peut
 filtrer la liste par nom ou par nombre d’étoiles. La pity compte les tirages

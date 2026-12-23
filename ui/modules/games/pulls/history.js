@@ -18,7 +18,7 @@ function drawTops(host, view, pool, ui) {
         <div class="pl-top-text"><b title="${esc(pull.name)}">${esc(pull.name)}</b><small title="${pullTime(pull.time)}">${pullDay(pull.time)}</small></div>
         <div class="pl-top-pity" title="${pull.exact ? "Pity" : "L’historique commence peut-être après le précédent"}">${pull.exact ? "" : "<small>au moins</small> "}${count(pull.pity)}</div>
         <div class="meter"><div class="meter-fill" style="width:${Math.min(100, (pull.pity / pool.hardTop) * 100)}%"></div></div>
-        ${pool.duel ? `<small class="pl-duel${pull.duel === "lost" ? " lost" : ""}">${duel || NB}</small>` : ""}
+        ${pool.duel ? `<small class="pl-duel" data-duel="${pull.duel}">${duel ? T.icon(pull.duel === "guaranteed" ? "lock" : pull.duel === "lost" ? "x" : "check", 13) + duel : NB}</small>` : ""}
       </li>`;
   }).join("")}</ul>${tops.length > shown.length ? `<div class="pl-more"><button class="btn btn-small" type="button" data-all-tops>Afficher les ${count(tops.length)}</button></div>` : ""}`;
   hydratePulls(host, view);

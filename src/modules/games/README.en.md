@@ -104,8 +104,12 @@ game. You can also paste a link through the page menu.
 
 In the global version of Wuthering Waves, open your Convene history. Once the
 list appears, click "Récupérer les tirages" in Atelier. Atelier reads the link
-from the game log and asks Kuro for all thirteen banner types. The dropdown
-shows the number of pulls for each banner you used.
+from the game log and asks Kuro for all thirteen banner types.
+
+Click the banner name next to the game icons to switch banners. Each banner
+shows your most recent 5-star or, if you have none yet, your latest reward.
+The pull count and pity appear under its name. Below the large portrait,
+"Historique" opens the full list and "Par mois" shows the monthly chart.
 
 Each banner shows monthly totals and the items you received. Filter the list
 by name or rarity. Pity counts the wishes since the last item of the same

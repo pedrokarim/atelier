@@ -1,50 +1,81 @@
 /* --- Invocations ---------------------------------------------------------- */
 
-.pl-pools { display: flex; flex-wrap: wrap; width: fit-content; max-width: 100%; margin-bottom: 12px; }
-.pl-accounts { width: auto; }
-.pl-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 16px; color: var(--text-2); }
-.pl-picker select { min-width: 0; width: auto; max-width: 100%; }
+.pl-page { --pl-gold: var(--hue-amber); --pl-purple: var(--hue-violet); }
 .pl-page .meter { background: var(--surface-3); }
 .pl-page .meter-fill { background: var(--mod); transition: none; }
-.pl-page .set-section { margin-top: 32px; }
+.pl-page .page-head .titles { flex-basis: 260px; }
+.pl-tools { margin-bottom: 16px; }
+.pl-tools .pl-accounts { width: auto; }
+.pl-game, .pl-panels button, #plPicker strong, .pl-next, .pl-now strong, .pl-fact dt, .pl-duel { display: flex; align-items: center; gap: 8px; }
+#plGames .pl-game { height: 38px; padding: 0 14px 0 8px; font-size: 13px; }
+.pl-game .gl-ic, .pl-game .gl-ic-made .gm-cover { width: 26px; height: 26px; border-radius: 7px; }
+.pl-game .gm-made { padding: 0; gap: 0; }
+.pl-game .gm-made svg { width: 68%; }
+.pl-game img:not([src]) { visibility: hidden; }
+#plPicker { margin-left: auto; }
+#plPicker svg:first-child, .pl-next svg, .pl-start > svg { color: var(--mod); flex: none; }
+#plBanner svg:last-child { transform: rotate(90deg); color: var(--muted); }
+.pl-choices { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(265px, 100%), 1fr)); gap: 6px; }
+.pl-choice { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 10px; background: transparent; color: var(--text); border: 0; border-radius: var(--radius); text-align: left; cursor: pointer; }
+.pl-choice:is(:hover, [aria-pressed="true"]) { background: var(--surface-2); }
+.pl-choice:focus-visible { outline: none; box-shadow: inset var(--ring); }
+.pl-choice > span { min-width: 0; overflow-wrap: anywhere; }
+.pl-choice b { font-size: 13px; font-weight: 600; }
+.pl-choice small { display: block; margin-top: 3px; font-size: 12px; color: var(--text-2); }
+.pl-choice > svg { flex: none; margin-left: auto; color: var(--good-text); }
+.pl-panels { margin: 24px 0 12px; flex-wrap: wrap; }
+.pl-panels button { height: 32px; }
+.pl-panels [aria-pressed="true"] svg { color: var(--mod); }
+.pl-panels [data-panel="tops"][aria-pressed="true"] svg { color: var(--pl-gold); }
+#plDetail .set-head { margin-top: 16px; }
+#plDetail .set-head svg { vertical-align: -2px; margin-right: 4px; }
 
-.pl-stars { display: inline-flex; align-items: center; gap: 2px; flex: none; color: var(--text-2); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.pl-stars svg { color: var(--muted); }
-.pl-stars[data-top="true"] svg { color: var(--warning); }
+.pl-stars { display: inline-flex; align-items: center; gap: 3px; flex: none; color: var(--text-2); font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pl-stars svg { color: var(--rarity, var(--muted)); }
+.pl-page [data-rank="top"] { --rarity: var(--pl-gold); }
+.pl-page [data-rank="second"] { --rarity: var(--pl-purple); }
 
-/* La scène : le dernier objet obtenu, en grand, derrière le compteur. */
-.pl-stage { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); overflow: hidden; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-md), var(--highlight); isolation: isolate; }
-.pl-art { position: absolute; top: 0; right: 0; width: min(100% - 380px, 760px); height: 320px; z-index: -1; -webkit-mask-image: linear-gradient(to right, transparent, #000 45%), linear-gradient(to top, transparent, #000 30%); mask-image: linear-gradient(to right, transparent, #000 45%), linear-gradient(to top, transparent, #000 30%); -webkit-mask-composite: source-in; mask-composite: intersect; }
-.pl-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 22%; }
-/* Une icône d'arme a de larges marges transparentes : agrandie, elle remplit la scène. */
-.pl-art.weapon img { object-fit: contain; object-position: 70% 50%; scale: 1.7; }
-[data-pulls-game="wuwa"] .pl-art { mask-image: linear-gradient(to top, transparent, #000 22%); }
-[data-pulls-game="wuwa"] .pl-art img { object-fit: contain; object-position: center; scale: 1; }
-.pl-stage-body { display: grid; align-content: center; gap: 24px; min-height: 304px; width: min(400px, 100%); padding: 32px 24px 24px 32px; }
-.pl-now { display: grid; gap: 8px; min-width: 0; overflow-wrap: anywhere; color: var(--text-2); }
-.pl-now .hero { font-size: 72px; color: var(--text); }
-.pl-now b { color: var(--text); font-weight: 600; }
-.pl-gauges { display: grid; gap: 12px; }
+/* La bannière de la bibliothèque reste visible en l’absence de portrait. */
+.pl-scene { position: relative; isolation: isolate; overflow: hidden; }
+.pl-scenery, .pl-art { position: absolute; inset: 0 0 0 min(41%, 400px); z-index: -1; mask-image: linear-gradient(to right, transparent, black 44%); }
+.pl-scenery .gm-banner { height: 100%; }
+.pl-scenery:has(+ .pl-art img) { opacity: 0.46; filter: blur(7px); }
+.pl-art img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 24%; }
+[data-pulls-game="wuwa"] .pl-art:not(.weapon) img { max-width: 284px; margin-inline: auto; object-position: center top; }
+.pl-art.weapon img { object-fit: contain; padding: 12px; }
+.pl-stage-body { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 20px; min-height: 284px; width: min(406px, 100%); padding: 26px 24px 26px 32px; }
+.pl-now { display: grid; gap: 6px; min-width: 0; overflow-wrap: anywhere; color: var(--text-2); }
+.pl-now .hero { font-size: 64px; color: var(--text); }
+.pl-now .unit { font-size: 21px; margin-left: 10px; }
+.pl-now b, .pl-gauge-text b { color: var(--text); font-weight: 600; }
+.pl-now strong { font-size: 20px; color: var(--text); }
+.pl-gauges { display: grid; gap: 14px; }
 .pl-gauge { display: grid; gap: 6px; min-width: 0; }
 .pl-gauge-text { display: flex; align-items: baseline; gap: 8px; min-width: 0; color: var(--text-2); font-size: 12.5px; }
 .pl-gauge-text .pl-stars { align-self: center; }
-.pl-gauge-text b { color: var(--text); font-weight: 600; }
-.pl-gauge-of { margin-left: auto; color: var(--text-2); white-space: nowrap; }
-.pl-next { margin: 0; color: var(--text-2); }
-.pl-next:empty { display: none; }
+.pl-gauge-of { margin-left: auto; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.pl-gauge .meter-fill { background: var(--rarity); }
+.pl-next { margin: 0; color: var(--text-2); font-size: 13px; }
 
-/* Page étroite : l'illustration passe au-dessus du texte, jamais dessous. */
-@container gm-page (max-width: 760px) {
-  .pl-art { position: relative; width: 100%; height: 0; -webkit-mask-image: linear-gradient(to top, transparent, #000 40%); mask-image: linear-gradient(to top, transparent, #000 40%); }
-  .pl-art:has(img) { height: 240px; }
-  .pl-stage-body { width: 100%; min-height: 0; padding: 24px 32px; }
-}
-
-.pl-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(132px, 1fr)); gap: 16px 24px; margin: 0; padding: 20px 32px 24px; border-top: 1px solid var(--border); background: var(--surface); }
+.pl-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(148px, 100%), 1fr)); gap: 18px; margin: 0; padding: 20px 32px; border-top: 1px solid var(--border); }
 .pl-fact { min-width: 0; }
 .pl-fact dt { color: var(--text-2); font-size: 12.5px; }
-.pl-fact dd { margin: 2px 0 0; font-family: var(--font-display); font-size: 24px; line-height: 32px; letter-spacing: -0.02em; }
-.pl-fact small { display: block; color: var(--muted); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pl-fact dt svg { flex: none; color: var(--mod); }
+.pl-fact:nth-child(2) svg { color: var(--pl-gold); }
+.pl-fact:last-child svg { color: var(--pl-purple); }
+.pl-fact dd { margin: 4px 0 0; }
+.pl-fact small { display: block; color: var(--muted); font-size: 12px; line-height: 17px; }
+@container gm-page (max-width: 890px) {
+  .pl-stage-body { width: min(350px, 100%); padding: 20px; }
+  .pl-art, .pl-scenery { left: min(310px, 55%); mask-image: linear-gradient(to right, transparent, black 26%); }
+  .pl-facts { padding: 18px 20px; grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr)); gap: 16px 10px; }
+  .pl-fact dt { gap: 5px; }
+}
+@container gm-page (max-width: 620px) {
+  #plGames .pl-game[aria-pressed="false"] { padding: 6px; gap: 0; font-size: 0; }
+  .pl-art img { object-fit: contain; }
+  .pl-panels button { padding: 0 9px; gap: 6px; }
+}
 
 /* Portrait d'un objet, sur le fond de son rang. */
 .pl-portrait { position: relative; display: grid; place-items: center; flex: none; width: 40px; height: 40px; overflow: hidden; border-radius: 10px; background: var(--surface-3); color: var(--text-2); font-weight: 600; }
@@ -64,11 +95,14 @@
 .pl-top-pity { font-size: 18px; font-variant-numeric: tabular-nums; }
 .pl-top-pity small { color: var(--muted); font-size: 12px; }
 .pl-tops .meter { grid-column: 2 / -1; height: 4px; margin-top: 6px; }
-.pl-duel { grid-column: 2 / -1; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 16px; }
-.pl-duel.lost { color: var(--critical-text); }
+.pl-duel { grid-column: 2 / -1; gap: 5px; margin-top: 4px; color: var(--muted); font-size: 12px; line-height: 16px; }
+.pl-duel[data-duel="lost"] { color: var(--critical-text); }
+.pl-duel[data-duel="won"] { color: var(--good-text); }
 
 /* Liste */
-#plQuery { min-width: 0; text-overflow: ellipsis; }
+.pl-search { display: flex; align-items: center; position: relative; min-width: 0; }
+.pl-search svg { position: absolute; left: 12px; color: var(--muted); pointer-events: none; }
+#plQuery { padding-left: 36px; min-width: 0; text-overflow: ellipsis; }
 .pl-row { position: relative; display: grid; grid-template-columns: 40px minmax(0, 1fr) 110px 92px 172px 56px; align-items: center; gap: 16px; min-height: 56px; padding: 0 20px; }
 .pl-row + .pl-row::before { content: ""; position: absolute; top: 0; left: 20px; right: 20px; height: 1px; background: var(--border); }
 .pl-row-head { min-height: 40px; color: var(--muted); font-size: 12px; }

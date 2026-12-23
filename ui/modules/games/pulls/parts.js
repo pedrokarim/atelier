@@ -11,8 +11,9 @@ const share = (part, total) => (total ? `${((part / total) * 100).toLocaleString
 const units = (view, value) => `${count(value)}${NB}${value > 1 ? view.many : view.one}`;
 
 /* « 5 étoiles », le chiffre suivi de l'icône. */
+const rankKey = (view, rank) => rank >= view.topRank ? "top" : rank === view.topRank - 1 ? "second" : "low";
 const starsHtml = (view, rank) =>
-  `<span class="pl-stars" data-top="${rank === view.topRank}" aria-label="${rank} étoiles">${rank}${T.icon("star", 12)}</span>`;
+  `<span class="pl-stars" data-rank="${rankKey(view, rank)}" aria-label="${rank} étoiles">${rank}${T.icon("star", 12)}</span>`;
 
 /* L'heure est celle du serveur de jeu : elle s'affiche telle quelle. */
 function pullDate(time) {
@@ -51,7 +52,7 @@ function pullImage(game, item, slot) {
 /* Le portrait d'un objet ; son initiale tant que l'image n'est pas là. */
 function portraitHtml(view, pull) {
   const image = pull.item ? `<img alt="" data-pull="${esc(pull.item)}">` : "";
-  return `<span class="pl-portrait" data-rank="${pull.rank >= view.topRank ? "top" : pull.rank === view.topRank - 1 ? "second" : "low"}"><span aria-hidden="true">${esc(pull.name.slice(0, 1).toUpperCase())}</span>${image}</span>`;
+  return `<span class="pl-portrait" data-rank="${rankKey(view, pull.rank)}"><span aria-hidden="true">${esc(pull.name.slice(0, 1).toUpperCase())}</span>${image}</span>`;
 }
 
 function hydratePulls(root, view) {

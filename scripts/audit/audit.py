@@ -119,6 +119,7 @@ DIALOGS = [
     ("games/library", ".gm-row .gm-name", "fiche d'un jeu"),
     ("games/library", "#gmRemoved", "fiches retirées"),
     ("games/pulls", "#plMenu", "actions des invocations"),
+    ("games/pulls?game=wuwa", "#plBanner", "choix de la bannière"),
 ]
 
 
@@ -355,7 +356,7 @@ def audit_scenario(playwright, scenario: str, themes: list[str], widths: list[in
     shutil.rmtree(run_dir, ignore_errors=True)
     (run_dir / "data").mkdir(parents=True)
     shutil.copy2(exe, run_dir / "atelier.exe")
-    scenarios.prepare(scenario, run_dir / "data")
+    scenarios.prepare(scenario, run_dir / "data", modules)
 
     process = launch(run_dir, port)
     try:
@@ -392,9 +393,17 @@ def audit_scenario(playwright, scenario: str, themes: list[str], widths: list[in
             for route in selected_routes(scenario, modules):
                 shell.evaluate(f"Atelier.navigate({json.dumps(route)})")
                 settle(shell)
-                for width in widths:
-                    resize(shell, width, HEIGHT)
-                    report.record(shell, scenario, theme, f"{width}x{HEIGHT}", route)
+                # Les autres vues des invocations ne sont montées qu'au clic.
+                panels = shell.locator(".pl-panels button").all()[1:] if route.startswith("games/pulls") else []
+                for panel in [None, *panels]:
+                    screen = route
+                    if panel:
+                        screen += f" + {panel.inner_text()}"
+                        panel.click()
+                        settle(shell)
+                    for width in widths:
+                        resize(shell, width, HEIGHT)
+                        report.record(shell, scenario, theme, f"{width}x{HEIGHT}", screen)
 
             for route, button, label in DIALOGS:
                 if modules and module_of(route) not in modules:
@@ -413,8 +422,6 @@ def audit_scenario(playwright, scenario: str, themes: list[str], widths: list[in
             # Widgets épinglés : leur taille est fixe.
             for index, page in enumerate(pages_by_kind(browser, wait=0).get("widget", [])):
                 widget = page.evaluate("ATELIER_BOOT.instance.widget")
-                if modules and widget.split(".")[0] not in modules:
-                    continue
                 set_theme(page, theme)
                 settle(page)
                 size = page.evaluate("ATELIER_BOOT.instance.size")

@@ -104,6 +104,7 @@ fn games(shared: &Shared) -> Result<Value> {
                 "id": provider.id(),
                 "name": provider.name(),
                 "entry": entry.map(|entry| entry.id.clone()),
+                "art": entry.map(|entry| &entry.art),
                 "total": total,
             }));
         }

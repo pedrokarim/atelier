@@ -2,7 +2,7 @@
 
 async function renderPulls(root, ctx) {
   root.classList.add("gm-page", "pl-page");
-  const ui = { game: ctx.params.game, uid: null, pool: null, rank: "all", query: "", shown: ROWS_STEP, allTops: false, allRequests: false };
+  const ui = { game: ctx.params.game, panel: "tops", uid: null, pool: null, rank: "all", query: "", shown: ROWS_STEP, allTops: false, allRequests: false };
   let games = [];
   let view = null;
   let revision = 0;
@@ -43,63 +43,99 @@ async function renderPulls(root, ctx) {
   /* --- Dessin --- */
 
   function headHtml() {
-    const updated = view.updatedAt ? `${T.capitalize(units(view, total()))}, à jour ${dayTime(view.updatedAt)}.` : `l’historique des ${view.many}, gardé sur ce PC.`;
-    return pageHead("Invocations", `${esc(view.name)}${NB}: ${updated}`, `
+    const updated = view.updatedAt ? `${T.capitalize(units(view, total()))} au total, mise à jour ${dayTime(view.updatedAt)}` : `Historique des ${view.many} sur ce PC`;
+    return pageHead("Invocations", updated, `
       <button class="btn-icon" type="button" id="plMenu" title="Autres actions" aria-label="Autres actions" aria-haspopup="menu">${T.icon("more", 18)}</button>
       <button class="btn btn-primary" type="button" id="plFetch">${T.icon("refresh", 15)}Récupérer les ${esc(view.many)}</button>`);
   }
 
+  const game = () => games.find((candidate) => candidate.id === ui.game);
+  const banners = () => view.pools.filter((candidate) => candidate.total);
+
   function switchesHtml() {
-    const several = games.length > 1;
     const accounts = view.accounts.length > 1;
-    if (!several && !accounts) return "";
-    return `<div class="gm-tools">
-      ${several ? `<div class="segmented" id="plGames" role="group" aria-label="Jeu">${games.map((game) => `<button type="button" data-game="${esc(game.id)}" aria-pressed="${game.id === ui.game}">${esc(game.name)}</button>`).join("")}</div>` : ""}
+    const label = (item) => `${smallIconHtml(item)}${esc(item.name)}`;
+    return `<div class="gm-tools pl-tools">
+      ${games.length === 1 ? `<strong class="pl-game">${label(game())}</strong>` : `<div class="segmented" id="plGames" role="group" aria-label="Jeu">${games.map((item) => `<button type="button" class="pl-game" title="${esc(item.name)}" data-game="${esc(item.id)}" aria-pressed="${item.id === ui.game}">${label(item)}</button>`).join("")}</div>`}
       ${accounts ? `<select class="input pl-accounts" id="plAccount" aria-label="Compte">${view.accounts.map((account) => `<option value="${esc(account.uid)}"${account.uid === ui.uid ? " selected" : ""}>Compte ${esc(account.uid)}</option>`).join("")}</select>` : ""}
+      ${total() ? '<div id="plPicker"></div>' : ""}
     </div>`;
   }
 
-  function bannerPicker() {
-    const active = view.pools.filter((candidate) => candidate.total);
-    if (view.pools.length > 5) {
-      return `<label class="pl-picker">Bannière
-        <select class="input" id="plBanner">${active.map((candidate) =>
-          `<option value="${esc(candidate.id)}"${candidate.id === ui.pool ? " selected" : ""}>${esc(candidate.name)} · ${units(view, candidate.total)}</option>`).join("")}</select>
-      </label>`;
-    }
-    return `<div class="segmented pl-pools" id="plPools" role="group" aria-label="Bannière">${active.map((candidate) => `<button type="button" data-pool="${candidate.id}" aria-pressed="${candidate.id === ui.pool}">${esc(candidate.name)}</button>`).join("")}</div>`;
+  function pickBanner() {
+    const current = view;
+    T.dialog({
+      title: "Choisir une bannière",
+      subtitle: view.name,
+      wide: true,
+      build(body, close) {
+        body.innerHTML = `<div class="pl-choices">${banners().map((candidate) => {
+          const last = lastTop(view, candidate) || candidate.pulls.at(-1);
+          const pity = candidate.finished ? "Terminée" : `Pity ${candidate.topExact ? "" : "d’au moins "}${count(candidate.top)} sur ${candidate.hardTop}`;
+          return `<button class="pl-choice" type="button" data-pool="${esc(candidate.id)}" aria-pressed="${candidate.id === ui.pool}">
+            ${portraitHtml(view, last)}
+            <span><b>${esc(candidate.name)}</b><small>${units(view, candidate.total)}<span class="sep"></span>${pity}</small></span>
+            ${candidate.id === ui.pool ? T.icon("check", 17) : ""}
+          </button>`;
+        }).join("")}</div>`;
+        hydratePulls(body, view);
+        body.addEventListener("click", (event) => {
+          const button = event.target.closest("[data-pool]");
+          if (!button) return;
+          close();
+          if (current !== view || !root.isConnected) return;
+          Object.assign(ui, { pool: button.dataset.pool, shown: ROWS_STEP, allTops: false });
+          drawPool();
+          $("#plBanner")?.focus({ preventScroll: true });
+        });
+      },
+      actions: [{ label: "Fermer", ghost: true }],
+    });
   }
 
   function draw() {
     root.innerHTML = `${headHtml()}${switchesHtml()}<div id="plProgress"></div>${total() ? `
-      ${bannerPicker()}
-      <section class="pl-stage" id="plStage"></section>
-      <section class="set-section"><div class="set-head"><h2>${view.topRank} étoiles obtenus</h2></div><div class="gm-lib" id="plTops"></div></section>
-      <section class="set-section"><div class="set-head"><h2>Depuis un an</h2></div><div class="card" id="plMonths"></div></section>
-      <section class="set-section"><div class="set-head"><h2>Historique</h2></div>
-        <div class="gm-tools">
-          <input class="input" id="plQuery" type="search" placeholder="Rechercher un objet" aria-label="Rechercher un objet" value="${esc(ui.query)}" title="${esc(ui.query)}">
-          <div class="segmented" id="plRank" role="group" aria-label="Rang">${["all", view.topRank, view.topRank - 1, view.topRank - 2].map((rank) => `<button type="button" data-rank="${rank}" aria-pressed="${String(rank) === ui.rank}">${rank === "all" ? "Tout" : `${rank} étoiles`}</button>`).join("")}</div>
-        </div>
-        <div class="gm-lib" id="plRows"></div></section>` : `
-      <div class="gm-lib"><div class="gm-empty pl-start"><b>Pas encore d’historique</b>${esc(view.how)} Atelier y trouve ensuite le lien tout seul.
+      <section class="pl-stage gm-lib" id="plStage"></section>
+      <div class="segmented pl-panels" role="group" aria-label="Détail des invocations">
+        ${[["tops", "star", `${view.topRank} étoiles`], ["months", "chart", "Par mois"], ["rows", "clock", "Historique"], ["requests", "refresh", "Demandes"]].map(([key, icon, label]) =>
+          `<button type="button" data-panel="${key}" aria-pressed="${ui.panel === key}">${T.icon(icon, 16)}${label}</button>`).join("")}
+      </div>` : `
+      <div class="gm-lib"><div class="gm-empty pl-start">${T.icon("sparkles", 32)}<b>Pas encore d’historique</b>${esc(view.how)} Atelier y trouve ensuite le lien tout seul.
         <div><button class="btn" type="button" data-import>${T.icon("download", 15)}Importer un fichier</button></div></div></div>`}
-      <section class="set-section"><div class="set-head"><h2>Demandes</h2><p>Atelier garde les liens de récupération même après leur expiration. Windows les chiffre sur ce PC.</p></div><div class="gm-lib" id="plRequests"></div></section>`;
+      <section id="plDetail"></section>`;
+    hydrate(root);
     if (total()) drawPool();
-    drawRequests($("#plRequests"), view, ui);
+    else drawDetail();
     drawProgress(view.progress);
   }
 
-  function choosePool(id) {
-    Object.assign(ui, { pool: id, shown: ROWS_STEP, allTops: false });
-    drawPool();
+  function drawPool() {
+    const label = `${T.icon("layers", 17)}${esc(pool().name)}`;
+    $("#plPicker").innerHTML = banners().length > 1
+      ? `<button class="btn" type="button" id="plBanner" title="Changer de bannière" aria-haspopup="dialog">${label}${T.icon("chevronRight", 15)}</button>`
+      : `<strong>${label}</strong>`;
+    drawStage($("#plStage"), view, pool(), game());
+    drawDetail();
   }
 
-  function drawPool() {
-    drawStage($("#plStage"), view, pool());
-    drawTops($("#plTops"), view, pool(), ui);
-    T.columnChart($("#plMonths"), monthBars(view, pool()), { height: 170, width: 960, label: `${T.capitalize(view.many)} par mois, bannière ${pool().name}` });
-    drawRows($("#plRows"), view, pool(), ui);
+  function drawDetail() {
+    const host = $("#plDetail");
+    if (!total() || ui.panel === "requests") {
+      host.innerHTML = `<div class="set-head">${total() ? "" : "<h2>Demandes</h2>"}<p>${T.icon("lock", 14)} Windows chiffre les liens sur ce PC. Atelier les conserve après leur expiration.</p></div><div class="gm-lib" id="plRequests"></div>`;
+      drawRequests($("#plRequests"), view, ui);
+    } else if (ui.panel === "tops") {
+      host.innerHTML = '<div class="gm-lib" id="plTops"></div>';
+      drawTops($("#plTops"), view, pool(), ui);
+    } else if (ui.panel === "months") {
+      host.innerHTML = '<div class="card" id="plMonths"></div>';
+      T.columnChart($("#plMonths"), monthBars(view, pool()), { height: 170, width: 960, label: `${T.capitalize(view.many)} par mois, bannière ${pool().name}` });
+    } else {
+      host.innerHTML = `<div class="gm-tools">
+          <label class="pl-search">${T.icon("search", 16)}<input class="input" id="plQuery" type="search" placeholder="Rechercher un objet" aria-label="Rechercher un objet" value="${esc(ui.query)}" title="${esc(ui.query)}"></label>
+          <div class="segmented" id="plRank" role="group" aria-label="Rang">${["all", view.topRank, view.topRank - 1, view.topRank - 2].map((rank) => `<button type="button" data-rank="${rank}" aria-pressed="${String(rank) === ui.rank}">${rank === "all" ? "Tout" : starsHtml(view, rank)}</button>`).join("")}</div>
+        </div><div class="gm-lib" id="plRows"></div>`;
+      drawRows($("#plRows"), view, pool(), ui);
+    }
   }
 
   function drawProgress(progress) {
@@ -195,14 +231,17 @@ async function renderPulls(root, ctx) {
       load().catch(fail);
       return;
     }
-    if (hit("[data-pool]")) {
-      press(hit("[data-pool]"));
-      choosePool(hit("[data-pool]").dataset.pool);
+    if (hit("#plBanner")) { pickBanner(); return; }
+    if (hit("[data-panel]")) {
+      press(hit("[data-panel]"));
+      ui.panel = hit("[data-panel]").dataset.panel;
+      drawDetail();
       return;
     }
-    if (hit("#plRank [data-rank]")) {
-      press(hit("[data-rank]"));
-      Object.assign(ui, { rank: hit("[data-rank]").dataset.rank, shown: ROWS_STEP });
+    const filter = hit("#plRank button[data-rank]");
+    if (filter) {
+      press(filter);
+      Object.assign(ui, { rank: filter.dataset.rank, shown: ROWS_STEP });
       drawRows($("#plRows"), view, pool(), ui);
       return;
     }
@@ -224,7 +263,6 @@ async function renderPulls(root, ctx) {
     drawRows($("#plRows"), view, pool(), ui);
   });
   root.addEventListener("change", (event) => {
-    if (event.target.id === "plBanner") choosePool(event.target.value);
     if (event.target.id !== "plAccount") return;
     load(event.target.value).catch(fail);
   });

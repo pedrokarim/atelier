@@ -12,6 +12,8 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
   retrouve le lien dans le journal du jeu et interroge Kuro pour chaque
   bannière. L’import de WuWa Tracker conserve les tirages plus anciens.
   Le compteur des 4 étoiles repart à zéro après un 4 ou un 5 étoiles.
+  Les deux jeux reprennent les icônes de la bibliothèque. Le choix de la
+  bannière affiche la dernière récompense 5 étoiles et la pity de chacune.
 
 - Au premier lancement, Atelier demande quel set de modules activer :
   Standard, ou Streamer (Système, Performances, Jeux et Synthèse vocale). Un

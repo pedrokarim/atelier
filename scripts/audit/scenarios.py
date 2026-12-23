@@ -695,7 +695,7 @@ def deep_folder(scenario: str) -> str | None:
     return None
 
 
-def _layout(scenario: str) -> dict:
+def _layout(scenario: str, modules: list[str] | None = None) -> dict:
     """Quelques widgets épinglés sur le bureau, pour auditer leur fenêtre."""
     pinned = [("screen-time.today", "m"), ("screen-time.now", "s"), ("screen-time.budgets", "l"),
               ("system.memory", "m"), ("system.clutter", "m"), ("storage.volumes", "m"),
@@ -709,6 +709,7 @@ def _layout(scenario: str) -> dict:
         {"id": f"audit-{index}", "widget": widget, "size": size, "settings": None,
          "x": 40 + index * 30, "y": 40 + index * 30, "topmost": False}
         for index, (widget, size) in enumerate(pinned)
+        if not modules or widget.split(".")[0] in modules
     ]
     return {"board": [], "desktop": desktop, "desktop_hidden": False, "initialized": False}
 
@@ -983,11 +984,13 @@ def _showcase_media(icons: dict) -> tuple[list, dict]:
     return media, audio
 
 
-def prepare(scenario: str, data_dir: Path) -> None:
+def prepare(scenario: str, data_dir: Path, modules: list[str] | None = None) -> None:
     """Écrit les données du scénario dans `data_dir` (vidé au préalable)."""
     module = data_dir / "modules" / "screen-time"
     (module / "days").mkdir(parents=True, exist_ok=True)
-    (data_dir / "layout.json").write_text(json.dumps(_layout(scenario)), encoding="utf-8")
+    # Chaque widget ouvre une fenêtre WebView2 avant la fenêtre principale.
+    # Épargner celles des modules que l'audit ne mesure pas.
+    (data_dir / "layout.json").write_text(json.dumps(_layout(scenario, modules)), encoding="utf-8")
     _module_switch(data_dir)
     system = data_dir / "modules" / "system"
     system.mkdir(parents=True, exist_ok=True)

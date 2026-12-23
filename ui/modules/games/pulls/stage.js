@@ -13,41 +13,49 @@ function nextText(view, pool) {
 
 function gaugeHtml(view, rank, value, hard, exact = true, orBetter = false) {
   const left = Math.max(0, hard - value);
-  return `<div class="pl-gauge">
-      <div class="pl-gauge-text">${starsHtml(view, rank)}<span>${orBetter ? "ou plus " : ""}garanti dans ${exact ? "" : "au plus "}<b>${units(view, left)}</b></span><span class="pl-gauge-of">${count(value)} sur ${hard}</span></div>
+  return `<div class="pl-gauge" data-rank="${rankKey(view, rank)}">
+      <div class="pl-gauge-text">${starsHtml(view, rank)}<span>${orBetter ? "ou plus " : ""}garanti dans ${exact ? "" : "au plus "}<b>${units(view, left)}</b></span><span class="pl-gauge-of">${count(value)} / ${hard}</span></div>
       <div class="meter"><div class="meter-fill" style="width:${Math.min(100, (value / hard) * 100)}%"></div></div>
     </div>`;
 }
 
-function factHtml(label, value, note) {
-  return `<div class="pl-fact"><dt>${label}</dt><dd>${value}</dd><small title="${esc(note)}">${esc(note) || NB}</small></div>`;
+function factHtml(icon, label, value, note) {
+  return `<div class="pl-fact"><dt>${T.icon(icon, 15)}${label}</dt><dd class="stat-value">${value}</dd><small title="${esc(note)}">${esc(note) || NB}</small></div>`;
 }
 
 function factsHtml(view, pool) {
   const draws = pool.won + pool.lost;
   const second = view.topRank - 1;
   return `<dl class="pl-facts">
-      ${factHtml("Total", count(pool.total), pool.unitCost ? `Équivalent à ${count(pool.total * pool.unitCost)} ${view.currency}` : "Tirage offert")}
-      ${factHtml(`${view.topRank} étoiles`, count(pool.topCount), share(pool.topCount, pool.total))}
-      ${factHtml(`Pity moyenne ${view.topRank} étoiles`, pool.topAverage ? decimal(pool.topAverage) : "–", pool.topAverage ? `sur ${pool.hardTop} au plus` : "Pas assez d’historique")}
-      ${pool.duel ? factHtml(`${pool.duel} gagnés`, draws ? `${pool.won} sur ${draws}` : "–", draws ? share(pool.won, draws) : "Aucun pour l’instant") : ""}
-      ${factHtml(`${second} étoiles`, count(pool.secondCount), pool.secondAverage ? `${share(pool.secondCount, pool.total)}, pity moyenne ${decimal(pool.secondAverage)}` : share(pool.secondCount, pool.total))}
+      ${factHtml("layers", T.capitalize(view.many), count(pool.total), pool.unitCost ? `Équivalent à ${count(pool.total * pool.unitCost)} ${view.currency}` : "Tirage offert")}
+      ${factHtml("star", `${view.topRank} étoiles`, count(pool.topCount), share(pool.topCount, pool.total))}
+      ${factHtml("gauge", `Pity moyenne ${view.topRank} étoiles`, pool.topAverage ? decimal(pool.topAverage) : "–", pool.topAverage ? `sur ${pool.hardTop} au plus` : "Pas assez d’historique")}
+      ${pool.duel ? factHtml("target", `${pool.duel} gagnés`, draws ? `${pool.won} sur ${draws}` : "–", draws ? share(pool.won, draws) : "Aucun pour l’instant") : ""}
+      ${factHtml("star", `${second} étoiles`, count(pool.secondCount), pool.secondAverage ? `${share(pool.secondCount, pool.total)}, pity moyenne ${decimal(pool.secondAverage)}` : share(pool.secondCount, pool.total))}
     </dl>`;
 }
 
-function drawStage(host, view, pool) {
+function drawStage(host, view, pool, game) {
   const last = lastTop(view, pool);
+  const next = nextText(view, pool);
   host.innerHTML = `
-    <div class="pl-art${last?.kind === "weapon" ? " weapon" : ""}" aria-hidden="true"></div>
-    <div class="pl-stage-body">
-      ${pool.finished ? `<div class="pl-now"><h2>Bannière terminée</h2><span>${last ? `<b>${esc(last.name)}</b>, le ${pullDay(last.time)}` : units(view, pool.total)}</span></div>` : `<div class="pl-now"><span class="hero">${count(pool.top)}</span><span>${pool.top > 1 ? view.many : view.one} depuis ${last ? `<b>${esc(last.name)}</b>, le ${pullDay(last.time)}` : "le début de l’historique"}</span></div>
-      <div class="pl-gauges">
-        ${gaugeHtml(view, view.topRank, pool.top, pool.hardTop, pool.topExact)}
-        ${gaugeHtml(view, view.topRank - 1, pool.second, pool.hardSecond, true, pool.secondOrBetter)}
-      </div>`}
-      <p class="pl-next">${nextText(view, pool)}</p>
+    <div class="pl-scene">
+      <div class="pl-scenery" aria-hidden="true">${bannerHtml(game)}</div>
+      <div class="pl-art${last?.kind === "weapon" ? " weapon" : ""}" aria-hidden="true"></div>
+      <div class="pl-stage-body">
+        <div class="pl-now">
+          ${pool.finished ? `<strong>${T.icon("check", 20)}Bannière terminée</strong>` : `<div class="hero">${count(pool.top)}<span class="unit">${pool.top > 1 ? view.many : view.one}</span></div>`}
+          ${last ? `<span>${pool.finished ? "" : "Depuis "}<b>${esc(last.name)}</b><span class="sep"></span>${pullDay(last.time)}</span>` : pool.finished ? units(view, pool.total) : "Depuis le début de l’historique"}
+        </div>
+        ${pool.finished ? "" : `<div class="pl-gauges">
+          ${gaugeHtml(view, view.topRank, pool.top, pool.hardTop, pool.topExact)}
+          ${gaugeHtml(view, view.topRank - 1, pool.second, pool.hardSecond, true, pool.secondOrBetter)}
+        </div>`}
+        ${next ? `<p class="pl-next">${T.icon(pool.promised ? "check" : "target", 17)}${next}</p>` : ""}
+      </div>
     </div>
     ${factsHtml(view, pool)}`;
+  hydrate(host);
   if (!last?.item) return;
   const art = host.querySelector(".pl-art");
   pullImage(view.game, last.item, "splash").then((url) => {
