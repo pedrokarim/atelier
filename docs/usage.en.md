@@ -104,6 +104,10 @@ No measurement and no history is ever sent. What does go out:
   Invocations. Only HoYoverse receives the link. Atelier downloads the catalog
   and images from `gi.yatta.moe` and checks `enka.network` for missing images.
   Neither site receives your account ID;
+- the Wuthering Waves history link parameters when you fetch your pulls.
+  Only `gmserver-api.aki-game2.net` receives them. Atelier downloads the
+  catalog and artwork from `api-v2.encore.moe` without sending your link
+  or player ID;
 - messages to the assistant, if it is turned on: the conversation and what it
   needs to answer (app names, durations, processes) go to the chosen service,
   Claude or Codex. Turned off, it sends nothing.

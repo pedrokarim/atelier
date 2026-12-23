@@ -435,7 +435,7 @@ impl Provider for Genshin {
             .collect()
     }
 
-    fn images(&self, item: &Item, slot: &str) -> Vec<String> {
+    fn images(&self, item: &Item, slot: &str, _net: &Net) -> Vec<String> {
         let file = match slot {
             "splash" => item
                 .icon
@@ -498,6 +498,7 @@ mod tests {
         );
         let net = Net {
             get,
+            post: &|_, _| unreachable!(),
             pause: &|_| {},
         };
         Genshin.fetch(&links, &index, &net, &mut |_, _| true)

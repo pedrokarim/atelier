@@ -1,7 +1,7 @@
 //! Les invocations : l'historique des tirages d'un jeu, gardé pour toujours.
 //!
 //! - **Contrat d'un jeu** (`provider.rs`) et ses implémentations
-//!   (`genshin.rs`) : trouver le lien, lire l'historique, nommer les objets.
+//!   (`genshin.rs`, `wuwa/`) : trouver le lien, lire l’historique, nommer les objets.
 //! - **Commun à tous** : le stockage et la fusion (`store.rs`), le catalogue
 //!   et les images (`catalog.rs`), la pity (`stats.rs`), l'historique des
 //!   demandes (`journal.rs`), l'import et l'export (`transfer.rs`).
@@ -17,6 +17,7 @@ mod provider;
 mod stats;
 mod store;
 mod transfer;
+mod wuwa;
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -59,6 +60,14 @@ fn get_json(url: &str) -> Result<Value> {
 fn net() -> Net<'static> {
     Net {
         get: &get_json,
+        post: &|url, payload| {
+            let reply =
+                crate::http::post_json_direct(url, &serde_json::to_vec(payload)?, JSON_LIMIT)?;
+            if reply.status != 200 {
+                return Err(anyhow!("erreur HTTP {}", reply.status));
+            }
+            Ok(reply.json())
+        },
         pause: &std::thread::sleep,
     }
 }
@@ -136,14 +145,16 @@ fn view(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
     }
 
     let wording = provider.wording();
-    let found = find_links(shared, provider);
+    let progress = shared.pulls.progress.lock().unwrap().clone();
+    let running = progress
+        .as_ref()
+        .is_some_and(|state| state["game"] == provider.id());
     Ok(json!({
         "game": provider.id(),
         "name": provider.name(),
         "one": wording.one,
         "many": wording.many,
         "currency": wording.currency,
-        "cost": wording.cost,
         "how": wording.how,
         "topRank": provider.top_rank(),
         "uid": account.map(|account| &account.uid),
@@ -151,10 +162,9 @@ fn view(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
         "accounts": accounts.iter().map(|account| json!({
             "uid": account.uid, "total": account.total(),
         })).collect::<Vec<_>>(),
-        "linkAt": found.at,
-        "progress": *shared.pulls.progress.lock().unwrap(),
+        "progress": progress,
         "pools": pools,
-        "requests": journal::view(provider.id(), shared.pulls.running.load(Ordering::SeqCst))?,
+        "requests": journal::view(provider.id(), running)?,
     }))
 }
 
@@ -225,7 +235,7 @@ fn start_fetch(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
     }
     // Un lien collé, ou celui d'une ancienne demande qu'on relance.
     let given = match params.get("request").and_then(Value::as_u64) {
-        Some(id) => Some(journal::link(id)?),
+        Some(id) => Some(provider.parse_link(&journal::link(id)?)?),
         None => params
             .get("link")
             .and_then(Value::as_str)

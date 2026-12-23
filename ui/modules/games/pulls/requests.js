@@ -4,6 +4,8 @@ const REQUEST_SOURCES = {
   game: "Lien trouvé dans le jeu",
   link: "Lien donné à la main",
   "paimon.moe": "Import de paimon.moe",
+  wuwatracker: "Import de WuWa Tracker",
+  kuro: "Sauvegarde de Kuro",
   uigf: "Import UIGF",
   atelier: "Import d’Atelier",
 };

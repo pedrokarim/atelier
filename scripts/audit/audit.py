@@ -85,6 +85,7 @@ def routes(scenario: str) -> list[str]:
         "speech/read?section=settings",
         "games/library",
         "games/pulls",
+        "games/pulls?game=wuwa",
         "stream/now",
         "stream/playlists",
         "stream/history",

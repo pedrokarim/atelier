@@ -8,6 +8,11 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Dans Jeux › Invocations, Wuthering Waves rejoint Genshin Impact. Atelier
+  retrouve le lien dans le journal du jeu et interroge Kuro pour chaque
+  bannière. L’import de WuWa Tracker conserve les tirages plus anciens.
+  Le compteur des 4 étoiles repart à zéro après un 4 ou un 5 étoiles.
+
 - Au premier lancement, Atelier demande quel set de modules activer :
   Standard, ou Streamer (Système, Performances, Jeux et Synthèse vocale). Un
   set ne fait que précocher des modules ; chacun s'allume ou s'éteint ensuite

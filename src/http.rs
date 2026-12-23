@@ -194,9 +194,33 @@ pub fn post_json(
     limit: usize,
     timeout_ms: i32,
 ) -> Result<Response> {
+    post_json_request(url, headers, body, limit, timeout_ms, true)
+}
+
+/// Une requête contenant un lien d’accès reste sur le serveur de départ.
+pub fn post_json_direct(url: &str, body: &[u8], limit: usize) -> Result<Response> {
+    post_json_request(url, "", body, limit, TIMEOUT_MS, false)
+}
+
+fn post_json_request(
+    url: &str,
+    headers: &str,
+    body: &[u8],
+    limit: usize,
+    timeout_ms: i32,
+    redirect: bool,
+) -> Result<Response> {
     let headers =
         format!("Content-Type: application/json\r\nAccept: application/json\r\n{headers}");
-    send("POST", url, &headers, Some(body), limit, timeout_ms)
+    send_request(
+        "POST",
+        url,
+        &headers,
+        Some(body),
+        limit,
+        timeout_ms,
+        redirect,
+    )
 }
 
 /// Envoie un formulaire (`application/x-www-form-urlencoded`) et rend la

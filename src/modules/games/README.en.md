@@ -93,29 +93,42 @@ says so, and shows in Screen time › Budgets under the game's name.
 
 ## Wish history
 
-The "Invocations" page appears when Genshin Impact is installed or Atelier
-already has a saved history. You can also open it from the game's details.
+The "Invocations" page appears when Genshin Impact or Wuthering Waves is
+installed or Atelier already has a saved history. Open it from the game's
+details or choose the game at the top of the page.
 
 Open Wish History in Genshin Impact. Once the list appears, click "Récupérer
 les vœux" in Atelier. Atelier reads the link from the game's cache and
 contacts HoYoverse directly. If the link expires, reopen the history in the
 game. You can also paste a link through the page menu.
 
+In the global version of Wuthering Waves, open your Convene history. Once the
+list appears, click "Récupérer les tirages" in Atelier. Atelier reads the link
+from the game log and asks Kuro for all thirteen banner types. The dropdown
+shows the number of pulls for each banner you used.
+
 Each banner shows monthly totals and the items you received. Filter the list
 by name or rarity. Pity counts the wishes since the last item of the same
-rarity. If that item is missing, Atelier marks the count "au moins" (at
+rarity. In Wuthering Waves a 5-star also resets the 4-star counter.
+If that item is missing, Atelier marks the count "au moins" (at
 least) and excludes it from the average. Atelier estimates 50/50 and 75/25
 outcomes using the standard banner's item list. A featured weapon from that
 list can throw off the estimate.
 
-Atelier keeps wishes that the game removes after a year. Before the first
+Atelier keeps pulls that the game no longer returns. Before the first
 change each day, it saves a copy in `backups` (up to thirty per account).
 "Demandes" lists past requests and imports. Windows encrypts the links, which
 you can still view after they expire.
 
-The menu accepts backups of the main paimon.moe account, UIGF files (versions
-2 to 4) and Atelier exports. Both export formats, Atelier and UIGF 4, contain
-the selected account's wishes. The links stay on your PC.
+Choose "Importer un fichier" under "Autres actions". Wuthering Waves accepts
+WuWa Tracker JSON backups with a `pulls` list and Kuro records grouped under
+`banners`. Identical pulls made in the same second retain their positions.
+Genshin Impact accepts main account backups from paimon.moe and UIGF files
+(versions 2 to 4).
+
+Both games support Atelier imports and exports. Genshin Impact also supports
+UIGF 4 exports. Each export contains the selected account's pulls. The links
+stay on your PC.
 
 To add a game, implement the `Provider` trait in `pulls/provider.rs` and
 register the provider in `PROVIDERS`. Games share the page, storage, pity

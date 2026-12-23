@@ -193,15 +193,18 @@ pub fn image(
         return Ok(None);
     }
     let file = gate.pass(|| {
-        provider.images(item, slot).iter().find_map(|url| {
-            let bytes = crate::http::get(url, "image/*", IMAGE_LIMIT).ok()?;
-            let bytes = if slot == "splash" {
-                shrink(bytes)
-            } else {
-                bytes
-            };
-            art::store(&bytes, &name, slot)
-        })
+        provider
+            .images(item, slot, &super::net())
+            .iter()
+            .find_map(|url| {
+                let bytes = crate::http::get(url, "image/*", IMAGE_LIMIT).ok()?;
+                let bytes = if slot == "splash" {
+                    shrink(bytes)
+                } else {
+                    bytes
+                };
+                art::store(&bytes, &name, slot)
+            })
     });
     file.map(|file| art::data_url(&file)).transpose()
 }

@@ -96,8 +96,9 @@ le réglage le veut, et paraît dans Temps d'écran › Budgets sous le nom du j
 
 ## Invocations
 
-La page Invocations apparaît si Genshin Impact est installé ou si Atelier
-garde déjà un historique. On y accède aussi depuis la fiche du jeu.
+La page Invocations apparaît si Genshin Impact ou Wuthering Waves est installé
+ou si Atelier garde déjà un historique. On y accède aussi depuis la fiche du
+jeu. Quand les deux jeux sont présents, choisissez le jeu en haut de la page.
 
 Dans Genshin Impact, ouvrez Vœux puis Historique. Une fois la liste affichée,
 cliquez sur « Récupérer les vœux » dans Atelier. Atelier lit le lien dans le
@@ -105,23 +106,36 @@ cache du jeu et interroge directement HoYoverse. Si le lien a expiré, ouvrez
 à nouveau l’historique dans le jeu. Le menu de la page accepte aussi un lien
 collé.
 
+Dans la version mondiale de Wuthering Waves, ouvrez l’historique des tirages.
+Une fois la liste affichée, cliquez sur « Récupérer les tirages » dans Atelier.
+Atelier retrouve le lien dans le journal du jeu et lit les treize types de
+bannières auprès de Kuro. La liste déroulante indique le nombre de tirages
+sur chaque bannière où vous avez joué.
+
 Chaque bannière affiche les tirages par mois et les objets obtenus. On peut
-filtrer la liste par nom ou par nombre d’étoiles. La pity compte les vœux
-depuis le dernier objet du même rang. Si le précédent manque, Atelier indique
+filtrer la liste par nom ou par nombre d’étoiles. La pity compte les tirages
+depuis le dernier objet du même rang. Dans Wuthering Waves, un 5 étoiles
+remet aussi à zéro le compteur des 4 étoiles. Si le précédent manque, Atelier indique
 « au moins » et exclut ce résultat de la moyenne. Pour estimer les résultats
 des 50/50 et des 75/25, Atelier utilise la liste des objets de la bannière
 permanente. Une arme permanente en vedette peut donc fausser le résultat.
 
-Atelier conserve les vœux que le jeu efface au bout d’un an. Avant la première
+Atelier conserve les tirages que le jeu ne renvoie plus. Avant la première
 modification du jour, il copie l’historique dans `backups` (jusqu’à trente
 copies par compte). La rubrique « Demandes » garde la trace des récupérations
 et des imports. Windows chiffre les liens, qui restent consultables après
 expiration.
 
-Le menu accepte les sauvegardes du compte principal de paimon.moe, les
-fichiers UIGF (versions 2 à 4) et les exports d’Atelier. Les deux formats
-d’export, Atelier et UIGF 4, contiennent les vœux du compte sélectionné.
-Les liens restent sur le PC.
+Dans le menu « Autres actions », choisissez « Importer un fichier ». Pour
+Wuthering Waves, Atelier lit les sauvegardes JSON de WuWa Tracker contenant
+la liste `pulls` et les réponses de Kuro regroupées par bannière dans
+`banners`. Les tirages identiques d’une même seconde gardent leur place.
+Pour Genshin Impact, Atelier accepte les sauvegardes du compte principal
+de paimon.moe et les fichiers UIGF (versions 2 à 4).
+
+Les deux jeux proposent l’import et l’export au format Atelier. Genshin
+Impact propose aussi l’export UIGF 4. Chaque export contient les tirages
+du compte sélectionné. Les liens restent sur le PC.
 
 Pour ajouter un jeu, implémenter le trait `Provider` de `pulls/provider.rs`
 et inscrire le fournisseur dans `PROVIDERS`. La page et le stockage sont

@@ -40,7 +40,7 @@ seul exécutable d'environ 3,6 Mo, et aucune mesure n'est envoyée
 | [Performances](src/modules/performance/README.md) | Ce qui freine un jeu : carte graphique bridée, chaleur, ping, écran mal réglé |
 | [Stockage](src/modules/storage/README.md) | Ce qui remplit le disque, et ce qui se vide sans rien perdre |
 | [Synthèse vocale](src/modules/speech/README.md) | Un raccourci qui fait lire le presse-papiers à voix haute |
-| [Jeux](src/modules/games/README.md) | Les jeux du PC, quel que soit leur launcher, avec leur temps de jeu et leur jaquette, un lanceur plein écran, trois widgets de bureau et l'historique des vœux de Genshin Impact |
+| [Jeux](src/modules/games/README.md) | Les jeux du PC, quel que soit leur launcher, avec leur temps de jeu et leur jaquette, un lanceur plein écran, trois widgets de bureau et l’historique des tirages de Genshin Impact et de Wuthering Waves |
 | [Twitch](src/modules/stream/README.md) | Le song request du chat Twitch, joué dans OBS ; dans le set Streamer, éteint sinon |
 | [Assistant](src/modules/assistant/README.md) | Piloter Atelier en langage courant, par Claude ou Codex ; désactivé tant qu'on ne l'allume pas |
 

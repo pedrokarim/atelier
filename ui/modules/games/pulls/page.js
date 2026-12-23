@@ -20,13 +20,14 @@ async function renderPulls(root, ctx) {
     if (current !== revision) return;
     games = list;
     if (!games.length) {
-      root.innerHTML = `${pageHead("Invocations", "")}<div class="gm-lib"><div class="gm-empty"><b>Aucun jeu à invocations sur ce PC</b>Atelier suit pour l’instant Genshin Impact.</div></div>`;
+      root.innerHTML = `${pageHead("Invocations", "")}<div class="gm-lib"><div class="gm-empty"><b>Aucun jeu à invocations sur ce PC</b>Atelier suit Genshin Impact et Wuthering Waves.</div></div>`;
       return;
     }
     if (!games.some((game) => game.id === ui.game)) ui.game = games[0].id;
     const next = await ctx.request("pulls.view", { game: ui.game, uid: ui.uid });
     if (current !== revision) return;
     view = next;
+    root.dataset.pullsGame = view.game;
     ui.uid = view.uid;
     if (!view.pools.some((pool) => pool.id === ui.pool && pool.total)) {
       // La bannière du dernier tirage : celle qu'on suit en ce moment.
@@ -58,9 +59,20 @@ async function renderPulls(root, ctx) {
     </div>`;
   }
 
+  function bannerPicker() {
+    const active = view.pools.filter((candidate) => candidate.total);
+    if (view.pools.length > 5) {
+      return `<label class="pl-picker">Bannière
+        <select class="input" id="plBanner">${active.map((candidate) =>
+          `<option value="${esc(candidate.id)}"${candidate.id === ui.pool ? " selected" : ""}>${esc(candidate.name)} · ${units(view, candidate.total)}</option>`).join("")}</select>
+      </label>`;
+    }
+    return `<div class="segmented pl-pools" id="plPools" role="group" aria-label="Bannière">${active.map((candidate) => `<button type="button" data-pool="${candidate.id}" aria-pressed="${candidate.id === ui.pool}">${esc(candidate.name)}</button>`).join("")}</div>`;
+  }
+
   function draw() {
     root.innerHTML = `${headHtml()}${switchesHtml()}<div id="plProgress"></div>${total() ? `
-      <div class="segmented pl-pools" id="plPools" role="group" aria-label="Bannière">${view.pools.filter((candidate) => candidate.total).map((candidate) => `<button type="button" data-pool="${candidate.id}" aria-pressed="${candidate.id === ui.pool}">${esc(candidate.name)}</button>`).join("")}</div>
+      ${bannerPicker()}
       <section class="pl-stage" id="plStage"></section>
       <section class="set-section"><div class="set-head"><h2>${view.topRank} étoiles obtenus</h2></div><div class="gm-lib" id="plTops"></div></section>
       <section class="set-section"><div class="set-head"><h2>Depuis un an</h2></div><div class="card" id="plMonths"></div></section>
@@ -78,6 +90,11 @@ async function renderPulls(root, ctx) {
     drawProgress(view.progress);
   }
 
+  function choosePool(id) {
+    Object.assign(ui, { pool: id, shown: ROWS_STEP, allTops: false });
+    drawPool();
+  }
+
   function drawPool() {
     drawStage($("#plStage"), view, pool());
     drawTops($("#plTops"), view, pool(), ui);
@@ -91,12 +108,12 @@ async function renderPulls(root, ctx) {
     const button = $("#plFetch");
     button.disabled = Boolean(progress);
     button.classList.toggle("busy", Boolean(progress));
-    if (!progress) { host.replaceChildren(); return; }
+    if (!progress || (progress.game && progress.game !== ui.game)) { host.replaceChildren(); return; }
     if (!host.firstElementChild) {
       host.innerHTML = `<div class="pl-progress" role="status"><span></span><button class="btn btn-small" type="button" data-cancel>Arrêter</button></div>`;
     }
     host.querySelector("span").textContent = progress.pool
-      ? `Bannière ${progress.pool}${NB}: ${units(view, progress.read)} de plus jusqu’ici.`
+      ? `Bannière ${progress.pool} · ${units(view, progress.read)} dans le jeu`
       : "Recherche du lien dans le jeu…";
   }
 
@@ -152,7 +169,7 @@ async function renderPulls(root, ctx) {
   function openMenu(anchor) {
     const items = [
       { label: "Coller un lien", icon: "link", action: askLink },
-      { label: "Tout relire depuis le jeu", icon: "refresh", action: () => fetchPulls({ full: true }) },
+      ...(ui.game === "genshin" ? [{ label: "Tout relire depuis le jeu", icon: "refresh", action: () => fetchPulls({ full: true }) }] : []),
       "separator",
       { label: "Importer un fichier", icon: "download", action: importFile },
     ];
@@ -173,11 +190,14 @@ async function renderPulls(root, ctx) {
     if (hit("#plMenu")) { openMenu(hit("#plMenu")); return; }
     if (hit("[data-import]")) { importFile(); return; }
     if (hit("[data-cancel]")) { ctx.request("pulls.cancel").catch(fail); return; }
-    if (hit("[data-game]")) { Object.assign(ui, { game: hit("[data-game]").dataset.game, uid: null, pool: null, shown: ROWS_STEP, allTops: false, allRequests: false }); load().catch(fail); return; }
+    if (hit("[data-game]")) {
+      Object.assign(ui, { game: hit("[data-game]").dataset.game, uid: null, pool: null, rank: "all", query: "", shown: ROWS_STEP, allTops: false, allRequests: false });
+      load().catch(fail);
+      return;
+    }
     if (hit("[data-pool]")) {
       press(hit("[data-pool]"));
-      Object.assign(ui, { pool: hit("[data-pool]").dataset.pool, shown: ROWS_STEP, allTops: false });
-      drawPool();
+      choosePool(hit("[data-pool]").dataset.pool);
       return;
     }
     if (hit("#plRank [data-rank]")) {
@@ -204,6 +224,7 @@ async function renderPulls(root, ctx) {
     drawRows($("#plRows"), view, pool(), ui);
   });
   root.addEventListener("change", (event) => {
+    if (event.target.id === "plBanner") choosePool(event.target.value);
     if (event.target.id !== "plAccount") return;
     load(event.target.value).catch(fail);
   });
@@ -211,9 +232,9 @@ async function renderPulls(root, ctx) {
   /* --- Événements --- */
 
   ctx.on("games.pulls", (event) => { if (event.game === ui.game) load(event.uid).catch(fail); });
-  ctx.on("games.pulls.progress", (event) => { if (event.game === ui.game) drawProgress(event); });
+  ctx.on("games.pulls.progress", drawProgress);
   ctx.on("games.pulls.done", async (event) => {
-    if (event.game !== ui.game) return;
+    if (event.game !== ui.game) { drawProgress(null); return; }
     await load(event.uid).catch(fail);
     const reason = event.error ? T.sentence(event.error) : "";
     if (event.status === "failed") T.toast(`${reason} ${view.how}`, "error");

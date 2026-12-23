@@ -66,6 +66,10 @@ pub fn count(pulls: &[Pull], pool: &Pool, provider: &dyn Provider) -> Counters {
             mark.exact = state.top_exact;
             state.top = 0;
             state.top_exact = true;
+            if provider.resets_second() {
+                state.second = 0;
+                second_exact = true;
+            }
             if pool.duel.is_some()
                 && let Some(item) = &pull.item
             {
@@ -124,6 +128,9 @@ pub fn view(pulls: &[Pull], pool: &Pool, provider: &dyn Provider, catalog: &Cata
         "name": pool.name,
         "hardTop": pool.hard_top,
         "hardSecond": pool.hard_second,
+        "secondOrBetter": provider.resets_second(),
+        "finished": provider.finished(pool, pulls),
+        "unitCost": provider.unit_cost(pool),
         "duel": pool.duel,
         "total": pulls.len(),
         "top": state.top,

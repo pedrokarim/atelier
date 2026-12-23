@@ -850,12 +850,14 @@ def _pulls(scenario: str, folder: Path) -> None:
         (item, "weapon", 3) for item in lows]
     now_ms = int(datetime.now().timestamp() * 1000)
     (folder / "accounts").mkdir(parents=True, exist_ok=True)
-    (folder / "catalog-genshin.json").write_text(json.dumps({
+    catalog = json.dumps({
         "fetchedAt": now_ms,
         "items": {key: {"id": key, "name": name, "kind": kind, "rank": rank, "icon": ""}
                   for (key, name), kind, rank in items},
         "names": {},
-    }), encoding="utf-8")
+    })
+    for game in ["genshin", "wuwa"]:
+        (folder / f"catalog-{game}.json").write_text(catalog, encoding="utf-8")
 
     rng = random.Random(21)
     number = 0
@@ -884,6 +886,14 @@ def _pulls(scenario: str, folder: Path) -> None:
         (folder / "accounts" / f"genshin-{uid}.json").write_text(json.dumps({
             "game": "genshin", "uid": uid, "updatedAt": now_ms - index * 3_600_000,
             "pools": {key: pool(size) for key, size in sizes.items()},
+        }), encoding="utf-8")
+
+    # Une bannière terminée, les treize types et deux comptes en mode extrême.
+    for index, uid in enumerate(accounts):
+        counts = [420, 37, 17, 79, 50, 60, 1, 25, 21, 65, 16, 10, 4] if extreme else [120, 10]
+        (folder / "accounts" / f"wuwa-{uid}.json").write_text(json.dumps({
+            "game": "wuwa", "uid": uid, "updatedAt": now_ms - index * 3_600_000,
+            "pools": {str(key): pool(size) for key, size in enumerate(counts, 1)},
         }), encoding="utf-8")
 
     results = [("uigf", "complete", None, 400, 400), ("game", "failed", "aucun lien trouvé dans les fichiers du jeu", 0, 0),

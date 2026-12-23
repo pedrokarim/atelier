@@ -1,8 +1,7 @@
 //! Import et export.
 //!
-//! Trois formats : celui d'Atelier, complet ; UIGF, le format d'échange des
-//! suivis de vœux de Genshin (https://uigf.org) ; la sauvegarde de paimon.moe,
-//! à la lecture seulement.
+//! Atelier et UIGF en lecture et écriture. Les sauvegardes de paimon.moe,
+//! de WuWa Tracker et de Kuro se lisent uniquement.
 
 use anyhow::{Context, Result, anyhow};
 use serde_json::{Value, json};
@@ -31,6 +30,8 @@ pub fn parse(text: &str, game: &str, catalog: &Catalog) -> Result<Vec<Import>> {
         uigf(&json)
     } else if game == "genshin" {
         paimon(&json, catalog)?
+    } else if game == "wuwa" {
+        super::wuwa::imports(&json)?
     } else {
         Vec::new()
     };

@@ -14,10 +14,11 @@ use serde_json::Value;
 use super::catalog::Item;
 use super::genshin::Genshin;
 use super::model::Pull;
+use super::wuwa::Wuwa;
 use crate::modules::games::library::Entry;
 
 /// Les jeux pris en charge, dans l'ordre d'affichage.
-pub static PROVIDERS: &[&dyn Provider] = &[&Genshin];
+pub static PROVIDERS: &[&dyn Provider] = &[&Genshin, &Wuwa];
 
 pub fn find(id: &str) -> Option<&'static dyn Provider> {
     PROVIDERS
@@ -60,6 +61,7 @@ pub struct Found {
 /// Le réseau vu par un fournisseur ; les tests en donnent un faux.
 pub struct Net<'a> {
     pub get: &'a dyn Fn(&str) -> Result<Value>,
+    pub post: &'a dyn Fn(&str, &Value) -> Result<Value>,
     pub pause: &'a dyn Fn(Duration),
 }
 
@@ -93,6 +95,20 @@ pub trait Provider: Sync {
         5
     }
 
+    /// Le rang maximal remet-il aussi à zéro le compteur du rang inférieur ?
+    fn resets_second(&self) -> bool {
+        false
+    }
+
+    fn unit_cost(&self, _pool: &Pool) -> u32 {
+        self.wording().cost
+    }
+
+    /// Certaines bannières de débutant se ferment après un seul lot.
+    fn finished(&self, _pool: &Pool, _pulls: &[Pull]) -> bool {
+        false
+    }
+
     /// La fiche de la bibliothèque est-elle ce jeu ?
     fn matches(&self, entry: &Entry) -> bool;
     /// Cherche les liens d'historique dans le dossier du jeu.
@@ -107,7 +123,7 @@ pub trait Provider: Sync {
     /// suivantes ne servent qu'à reconnaître.
     fn catalog(&self, net: &Net) -> Result<Vec<Vec<Item>>>;
     /// Adresses d'une image, par préférence. `slot` : `icon` ou `splash`.
-    fn images(&self, item: &Item, slot: &str) -> Vec<String>;
+    fn images(&self, item: &Item, slot: &str, net: &Net) -> Vec<String>;
 
     /// Un objet de rang maximal obtenu à la place de la vedette ?
     fn off_banner(&self, item: &str, time: &str) -> bool;
