@@ -6,6 +6,8 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.8.0] - 2026-12-24
+
 ### Ajouté
 
 - Dans Jeux › Invocations, Atelier récupère les tirages d’Arknights: Endfield
@@ -506,7 +508,8 @@ Première version.
   installation depuis le programme lui-même.
 - Intégration continue et publication automatique sur GitHub Actions.
 
-[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.7.2...HEAD
+[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/pedrokarim/atelier/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/pedrokarim/atelier/compare/v0.7.1...v0.7.2
 [0.7.1]: https://github.com/pedrokarim/atelier/compare/v0.7.0...v0.7.1
 [0.7.0]: https://github.com/pedrokarim/atelier/compare/v0.6.0...v0.7.0
