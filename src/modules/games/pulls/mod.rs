@@ -1,7 +1,7 @@
 //! Les invocations : l'historique des tirages d'un jeu, gardé pour toujours.
 //!
 //! - **Contrat d'un jeu** (`provider.rs`) et ses implémentations
-//!   (`genshin.rs`, `wuwa/`) : trouver le lien, lire l’historique, nommer les objets.
+//!   (`genshin.rs`, `wuwa/`, `endfield/`) : trouver le lien, lire l’historique, nommer les objets.
 //! - **Commun à tous** : le stockage et la fusion (`store.rs`), le catalogue
 //!   et les images (`catalog.rs`), la pity (`stats.rs`), l'historique des
 //!   demandes (`journal.rs`), l'import et l'export (`transfer.rs`).
@@ -10,6 +10,7 @@
 //! d'images se téléchargent sans rien dire du compte.
 
 mod catalog;
+mod endfield;
 mod genshin;
 mod journal;
 mod model;
@@ -79,6 +80,9 @@ fn provider(params: &Value) -> Result<&'static dyn Provider> {
 
 /// Les liens d'un jeu, cherchés dans chacune de ses installations.
 fn find_links(shared: &Shared, provider: &dyn Provider) -> Found {
+    if provider.id() == "endfield" {
+        return provider.find_links(Path::new(""));
+    }
     shared
         .library()
         .iter()
@@ -127,7 +131,7 @@ fn view(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
     let pools: Vec<Value> = provider
         .pools()
         .iter()
-        .map(|pool| {
+        .flat_map(|pool| {
             let mut pulls = account
                 .unwrap_or(&empty)
                 .pools
@@ -136,9 +140,16 @@ fn view(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
                 .unwrap_or_default();
             for pull in &mut pulls {
                 catalog.resolve(pull);
-                unknown |= pull.item.is_none();
+                unknown |= pull
+                    .item
+                    .as_deref()
+                    .is_none_or(|id| catalog.item(id).is_none());
             }
-            stats::view(&pulls, pool, provider, &catalog)
+            if provider.id() == "endfield" {
+                endfield::views(pulls, pool, &catalog)
+            } else {
+                vec![stats::view(&pulls, pool, provider, &catalog)]
+            }
         })
         .collect();
     if account.is_some() && catalog.stale(unknown) {
@@ -244,6 +255,7 @@ fn start_fetch(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
             .transpose()?,
     };
     let full = params["full"].as_bool().unwrap_or(false);
+    let skport = provider.id() == "endfield" && given.is_none() && params["source"] == "skport";
     if shared.pulls.running.swap(true, Ordering::SeqCst) {
         return Err(anyhow!("une récupération est déjà en cours"));
     }
@@ -252,7 +264,7 @@ fn start_fetch(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
 
     let shared = shared.clone();
     std::thread::spawn(move || {
-        let outcome = fetch(&shared, provider, given, full);
+        let outcome = fetch(&shared, provider, given, full, skport);
         *shared.pulls.progress.lock().unwrap() = None;
         shared.pulls.running.store(false, Ordering::SeqCst);
         let done = match outcome {
@@ -278,10 +290,18 @@ fn fetch(
     provider: &'static dyn Provider,
     given: Option<String>,
     full: bool,
+    skport: bool,
 ) -> Result<Request> {
-    let source = if given.is_some() { "link" } else { "game" };
+    let source = if skport {
+        "skport"
+    } else if given.is_some() {
+        "link"
+    } else {
+        "game"
+    };
     let links = match given {
         Some(link) => vec![link],
+        None if skport => Vec::new(),
         None => find_links(shared, provider).links,
     };
     let mut request = journal::open(Request {
@@ -291,12 +311,21 @@ fn fetch(
         status: "running".into(),
         link: links
             .first()
+            .filter(|_| provider.id() != "endfield")
             .map(|link| crate::secret::protect(link))
             .transpose()?,
         ..Request::default()
     })?;
 
-    let result = read_and_record(shared, provider, &links, full, &mut request);
+    // Le jeton de compte ne passe jamais dans le journal des liens de jeu.
+    let result = if skport {
+        endfield::login(|| {
+            shared.pulls.cancelled.load(Ordering::SeqCst) || shared.stopping.load(Ordering::Relaxed)
+        })
+        .and_then(|session| read_and_record(shared, provider, &[session], full, &mut request))
+    } else {
+        read_and_record(shared, provider, &links, full, &mut request)
+    };
     if let Err(error) = &result {
         request.error = Some(format!("{error:#}"));
     }
@@ -318,6 +347,9 @@ fn read_and_record(
     request: &mut Request,
 ) -> Result<()> {
     if links.is_empty() {
+        if provider.id() == "endfield" {
+            return Err(anyhow!("aucun lien trouvé dans le cache d’Endfield"));
+        }
         return Err(anyhow!("aucun lien trouvé dans les fichiers du jeu"));
     }
     let mut known = Known::new();
@@ -394,13 +426,19 @@ fn import_text(shared: &Shared, provider: &'static dyn Provider, text: &str) -> 
     let (mut read, mut added) = (0, 0);
     for import in imports {
         // Un fichier sans compte va au seul compte connu.
-        let uid = match (import.uid, accounts.as_slice()) {
-            (Some(uid), _) => uid,
-            (None, [only]) => only.uid.clone(),
-            _ => {
-                return Err(anyhow!(
-                    "ce fichier ne dit pas à quel compte il appartient ; récupérez d’abord l’historique depuis le jeu"
-                ));
+        let uid = if import.source == "gryphline" && import.uid.is_none() {
+            let raw: Value = serde_json::from_str(text.trim_start_matches('\u{feff}'))?;
+            endfield::matching_account(&import, raw["server"].as_str().unwrap_or_default(), &accounts)
+                .ok_or_else(|| anyhow!("cette sauvegarde ne précise pas le joueur. Récupérez d’abord les tirages avec SKPORT pour reconnaître le compte"))?
+        } else {
+            match (import.uid, accounts.as_slice()) {
+                (Some(uid), _) => uid,
+                (None, [only]) => only.uid.clone(),
+                _ => {
+                    return Err(anyhow!(
+                        "ce fichier ne dit pas à quel compte il appartient ; récupérez d’abord l’historique depuis le jeu"
+                    ));
+                }
             }
         };
         let mut request = journal::open(Request {

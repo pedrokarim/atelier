@@ -11,14 +11,15 @@ use std::time::Duration;
 use anyhow::Result;
 use serde_json::Value;
 
-use super::catalog::Item;
+use super::catalog::{Catalog, Item};
+use super::endfield::Endfield;
 use super::genshin::Genshin;
 use super::model::Pull;
 use super::wuwa::Wuwa;
 use crate::modules::games::library::Entry;
 
 /// Les jeux pris en charge, dans l'ordre d'affichage.
-pub static PROVIDERS: &[&dyn Provider] = &[&Genshin, &Wuwa];
+pub static PROVIDERS: &[&dyn Provider] = &[&Genshin, &Wuwa, &Endfield];
 
 pub fn find(id: &str) -> Option<&'static dyn Provider> {
     PROVIDERS
@@ -121,7 +122,7 @@ pub trait Provider: Sync {
 
     /// Télécharge le catalogue des objets : la première langue nomme, les
     /// suivantes ne servent qu'à reconnaître.
-    fn catalog(&self, net: &Net) -> Result<Vec<Vec<Item>>>;
+    fn catalog(&self, net: &Net) -> Result<Catalog>;
     /// Adresses d'une image, par préférence. `slot` : `icon` ou `splash`.
     fn images(&self, item: &Item, slot: &str, net: &Net) -> Vec<String>;
 

@@ -93,8 +93,8 @@ says so, and shows in Screen time › Budgets under the game's name.
 
 ## Wish history
 
-The "Invocations" page appears when Genshin Impact or Wuthering Waves is
-installed or Atelier already has a saved history. Open it from the game's
+The "Invocations" page appears when Atelier detects a supported game
+or already has a saved history. Open it from the game's
 details or choose the game at the top of the page.
 
 Open Wish History in Genshin Impact. Once the list appears, click "Récupérer
@@ -106,8 +106,22 @@ In the global version of Wuthering Waves, open your Convene history. Once the
 list appears, click "Récupérer les tirages" in Atelier. Atelier reads the link
 from the game log and asks Kuro for all thirteen banner types.
 
+In Arknights: Endfield, open your headhunting records. Once the list appears,
+click "Récupérer les tirages" and choose "Depuis le jeu" in Atelier.
+Atelier reads the link from the game cache. If you already have the URL,
+choose "Coller un lien".
+
+To fetch records without launching the game, choose "Avec SKPORT". The sign-in
+window uses a separate WebView2 profile. Atelier contacts Gryphline directly.
+The request log and exports omit both the Endfield URL and the session token.
+
+Free pulls appear in your history without affecting pity. The 6-star counter
+carries over between limited banners. The featured operator counter starts
+over on each banner. Weapon counters track batches of ten per banner.
+Endfield times are in UTC.
+
 Click the banner name next to the game icons to switch banners. Each banner
-shows your most recent 5-star or, if you have none yet, your latest reward.
+shows your most recent top-rarity item or, if you have none yet, your latest reward.
 The pull count and pity appear under its name. Below the large portrait,
 "Historique" opens the full list and "Par mois" shows the monthly chart.
 
@@ -130,7 +144,7 @@ WuWa Tracker JSON backups with a `pulls` list and Kuro records grouped under
 Genshin Impact accepts main account backups from paimon.moe and UIGF files
 (versions 2 to 4).
 
-Both games support Atelier imports and exports. Genshin Impact also supports
+All supported games allow Atelier imports and exports. Genshin Impact also supports
 UIGF 4 exports. Each export contains the selected account's pulls. The links
 stay on your PC.
 

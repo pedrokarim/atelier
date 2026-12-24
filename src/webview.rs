@@ -143,7 +143,7 @@ pub struct WebWindow {
 }
 
 /// Enveloppe la fenêtre hôte pour que la vue web puisse s'y attacher.
-struct Parent(HWND);
+pub(crate) struct Parent(pub(crate) HWND);
 
 impl HasWindowHandle for Parent {
     fn window_handle(&self) -> std::result::Result<WindowHandle<'_>, HandleError> {

@@ -28,6 +28,11 @@ pub struct Pull {
     pub group: Option<String>,
     /// D'où vient l'invocation : `api`, `paimon.moe`, `uigf`.
     pub source: String,
+    /// Tirage offert hors des compteurs.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub free: bool,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub banner: Option<String>,
 }
 
 /// Les invocations d'un compte, de la plus ancienne à la plus récente dans

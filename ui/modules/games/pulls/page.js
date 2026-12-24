@@ -20,7 +20,7 @@ async function renderPulls(root, ctx) {
     if (current !== revision) return;
     games = list;
     if (!games.length) {
-      root.innerHTML = `${pageHead("Invocations", "")}<div class="gm-lib"><div class="gm-empty"><b>Aucun jeu à invocations sur ce PC</b>Atelier suit Genshin Impact et Wuthering Waves.</div></div>`;
+      root.innerHTML = `${pageHead("Invocations", "")}<div class="gm-lib"><div class="gm-empty"><b>Aucun jeu à invocations sur ce PC</b>Atelier suit Genshin Impact, Wuthering Waves et Arknights: Endfield.</div></div>`;
       return;
     }
     if (!games.some((game) => game.id === ui.game)) ui.game = games[0].id;
@@ -46,7 +46,7 @@ async function renderPulls(root, ctx) {
     const updated = view.updatedAt ? `${T.capitalize(units(view, total()))} au total, mise à jour ${dayTime(view.updatedAt)}` : `Historique des ${view.many} sur ce PC`;
     return pageHead("Invocations", updated, `
       <button class="btn-icon" type="button" id="plMenu" title="Autres actions" aria-label="Autres actions" aria-haspopup="menu">${T.icon("more", 18)}</button>
-      <button class="btn btn-primary" type="button" id="plFetch">${T.icon("refresh", 15)}Récupérer les ${esc(view.many)}</button>`);
+      <button class="btn btn-primary" type="button" id="plFetch"${view.game === "endfield" ? ' aria-haspopup="menu"' : ""}>${T.icon("refresh", 15)}Récupérer les ${esc(view.many)}</button>`);
   }
 
   const game = () => games.find((candidate) => candidate.id === ui.game);
@@ -56,7 +56,7 @@ async function renderPulls(root, ctx) {
     const accounts = view.accounts.length > 1;
     const label = (item) => `${smallIconHtml(item)}${esc(item.name)}`;
     return `<div class="gm-tools pl-tools">
-      ${games.length === 1 ? `<strong class="pl-game">${label(game())}</strong>` : `<div class="segmented" id="plGames" role="group" aria-label="Jeu">${games.map((item) => `<button type="button" class="pl-game" title="${esc(item.name)}" data-game="${esc(item.id)}" aria-pressed="${item.id === ui.game}">${label(item)}</button>`).join("")}</div>`}
+      ${games.length === 1 ? `<strong class="pl-game">${label(game())}</strong>` : `<div class="segmented" id="plGames" role="group" aria-label="Jeu">${games.map((item) => `<button type="button" class="pl-game" title="${esc(item.name)}" aria-label="${esc(item.name)}" data-game="${esc(item.id)}" aria-pressed="${item.id === ui.game}">${label(item)}</button>`).join("")}</div>`}
       ${accounts ? `<select class="input pl-accounts" id="plAccount" aria-label="Compte">${view.accounts.map((account) => `<option value="${esc(account.uid)}"${account.uid === ui.uid ? " selected" : ""}>Compte ${esc(account.uid)}</option>`).join("")}</select>` : ""}
       ${total() ? '<div id="plPicker"></div>' : ""}
     </div>`;
@@ -71,7 +71,7 @@ async function renderPulls(root, ctx) {
       build(body, close) {
         body.innerHTML = `<div class="pl-choices">${banners().map((candidate) => {
           const last = lastTop(view, candidate) || candidate.pulls.at(-1);
-          const pity = candidate.finished ? "Terminée" : `Pity ${candidate.topExact ? "" : "d’au moins "}${count(candidate.top)} sur ${candidate.hardTop}`;
+          const pity = candidate.finished ? "Terminée" : `Pity ${candidate.topExact ? "" : "d’au moins "}${count(candidate.top)} sur ${candidate.hardTop}${candidate.batchSize ? " lots" : ""}`;
           return `<button class="pl-choice" type="button" data-pool="${esc(candidate.id)}" aria-pressed="${candidate.id === ui.pool}">
             ${portraitHtml(view, last)}
             <span><b>${esc(candidate.name)}</b><small>${units(view, candidate.total)}<span class="sep"></span>${pity}</small></span>
@@ -100,7 +100,7 @@ async function renderPulls(root, ctx) {
         ${[["tops", "star", `${view.topRank} étoiles`], ["months", "chart", "Par mois"], ["rows", "clock", "Historique"], ["requests", "refresh", "Demandes"]].map(([key, icon, label]) =>
           `<button type="button" data-panel="${key}" aria-pressed="${ui.panel === key}">${T.icon(icon, 16)}${label}</button>`).join("")}
       </div>` : `
-      <div class="gm-lib"><div class="gm-empty pl-start">${T.icon("sparkles", 32)}<b>Pas encore d’historique</b>${esc(view.how)} Atelier y trouve ensuite le lien tout seul.
+      <div class="gm-lib"><div class="gm-empty pl-start">${T.icon("sparkles", 32)}<b>Pas encore d’historique</b>${esc(view.how)}${view.game === "endfield" ? "" : " Atelier y trouve ensuite le lien tout seul."}
         <div><button class="btn" type="button" data-import>${T.icon("download", 15)}Importer un fichier</button></div></div></div>`}
       <section id="plDetail"></section>`;
     hydrate(root);
@@ -110,7 +110,7 @@ async function renderPulls(root, ctx) {
   }
 
   function drawPool() {
-    const label = `${T.icon("layers", 17)}${esc(pool().name)}`;
+    const label = `${T.icon("layers", 17)}<span>${esc(pool().name)}</span>`;
     $("#plPicker").innerHTML = banners().length > 1
       ? `<button class="btn" type="button" id="plBanner" title="Changer de bannière" aria-haspopup="dialog">${label}${T.icon("chevronRight", 15)}</button>`
       : `<strong>${label}</strong>`;
@@ -121,7 +121,7 @@ async function renderPulls(root, ctx) {
   function drawDetail() {
     const host = $("#plDetail");
     if (!total() || ui.panel === "requests") {
-      host.innerHTML = `<div class="set-head">${total() ? "" : "<h2>Demandes</h2>"}<p>${T.icon("lock", 14)} Windows chiffre les liens sur ce PC. Atelier les conserve après leur expiration.</p></div><div class="gm-lib" id="plRequests"></div>`;
+      host.innerHTML = `<div class="set-head">${total() ? "" : "<h2>Demandes</h2>"}<p>${T.icon("lock", 14)} ${view.game === "endfield" ? "Atelier ne garde ni le lien d’Endfield ni le jeton SKPORT dans le journal." : "Windows chiffre les liens sur ce PC. Atelier les conserve après leur expiration."}</p></div><div class="gm-lib" id="plRequests"></div>`;
       drawRequests($("#plRequests"), view, ui);
     } else if (ui.panel === "tops") {
       host.innerHTML = '<div class="gm-lib" id="plTops"></div>';
@@ -150,14 +150,14 @@ async function renderPulls(root, ctx) {
     }
     host.querySelector("span").textContent = progress.pool
       ? `Bannière ${progress.pool} · ${units(view, progress.read)} dans le jeu`
-      : "Recherche du lien dans le jeu…";
+      : progress.source === "skport" ? "Connexion à SKPORT…" : progress.link ? "Lecture de l’historique…" : "Recherche du lien dans le jeu…";
   }
 
   /* --- Actions --- */
 
   async function fetchPulls(params = {}) {
     try {
-      drawProgress({});
+      drawProgress({ source: params.source, link: Boolean(params.link) });
       await ctx.request("pulls.fetch", { game: ui.game, ...params });
     } catch (error) {
       drawProgress(null);
@@ -165,13 +165,26 @@ async function renderPulls(root, ctx) {
     }
   }
 
-  function askLink() {
+  function chooseSource(full = false) {
+    if (ui.game !== "endfield") { fetchPulls({ full }); return; }
+    T.popover($("#plFetch"), [
+      { label: full ? "Relire tout l’historique" : "Récupérer les tirages", heading: true },
+      { label: "Depuis le jeu", icon: "folder", action: () => fetchPulls({ full }) },
+      { label: "Coller un lien", icon: "link", action: () => askLink(full) },
+      { label: "Avec SKPORT", icon: "lock", action: () => fetchPulls({ full, source: "skport" }) },
+    ]);
+  }
+
+  function askLink(full = false) {
+    const endfield = ui.game === "endfield";
     T.dialog({
       title: "Coller un lien d’historique",
-      subtitle: "Le lien n’est envoyé qu’à l’éditeur du jeu.",
+      subtitle: endfield ? "Collez le lien de l’historique des recrutements. Seul Gryphline reçoit le jeton." : "Le lien n’est envoyé qu’à l’éditeur du jeu.",
       build(body) {
-        body.innerHTML = `<textarea class="input pl-link" id="plLink" rows="4" spellcheck="false" aria-label="Lien d’historique" placeholder="https://…"></textarea>`;
-        body.querySelector("textarea").focus();
+        body.innerHTML = endfield
+          ? `<input type="password" class="input pl-link" id="plLink" autocomplete="off" aria-label="Lien d’historique" placeholder="https://ef-webview.gryphline.com/…">`
+          : `<textarea class="input pl-link" id="plLink" rows="4" spellcheck="false" aria-label="Lien d’historique" placeholder="https://…"></textarea>`;
+        body.querySelector("#plLink").focus();
       },
       actions: [
         { label: "Annuler", ghost: true },
@@ -181,7 +194,7 @@ async function renderPulls(root, ctx) {
             const link = document.getElementById("plLink").value.trim();
             if (!link) { T.toast("Le lien est vide.", "error"); return; }
             close();
-            fetchPulls({ link });
+            fetchPulls({ link, full });
           },
         },
       ],
@@ -205,7 +218,7 @@ async function renderPulls(root, ctx) {
   function openMenu(anchor) {
     const items = [
       { label: "Coller un lien", icon: "link", action: askLink },
-      ...(ui.game === "genshin" ? [{ label: "Tout relire depuis le jeu", icon: "refresh", action: () => fetchPulls({ full: true }) }] : []),
+      ...(ui.game !== "wuwa" ? [{ label: "Tout relire depuis le jeu", icon: "refresh", action: () => chooseSource(true) }] : []),
       "separator",
       { label: "Importer un fichier", icon: "download", action: importFile },
     ];
@@ -222,7 +235,7 @@ async function renderPulls(root, ctx) {
     const press = (button) => {
       for (const other of button.parentElement.querySelectorAll("button")) other.setAttribute("aria-pressed", String(other === button));
     };
-    if (hit("#plFetch")) { fetchPulls(); return; }
+    if (hit("#plFetch")) { chooseSource(); return; }
     if (hit("#plMenu")) { openMenu(hit("#plMenu")); return; }
     if (hit("[data-import]")) { importFile(); return; }
     if (hit("[data-cancel]")) { ctx.request("pulls.cancel").catch(fail); return; }

@@ -96,9 +96,9 @@ le réglage le veut, et paraît dans Temps d'écran › Budgets sous le nom du j
 
 ## Invocations
 
-La page Invocations apparaît si Genshin Impact ou Wuthering Waves est installé
-ou si Atelier garde déjà un historique. On y accède aussi depuis la fiche du
-jeu. Quand les deux jeux sont présents, choisissez le jeu en haut de la page.
+La page Invocations apparaît dès qu’Atelier détecte un jeu compatible
+ou conserve déjà un historique. On y accède aussi depuis la fiche du
+jeu. Les icônes en haut de la page servent à changer de jeu.
 
 Dans Genshin Impact, ouvrez Vœux puis Historique. Une fois la liste affichée,
 cliquez sur « Récupérer les vœux » dans Atelier. Atelier lit le lien dans le
@@ -111,8 +111,23 @@ Une fois la liste affichée, cliquez sur « Récupérer les tirages » dans At
 Atelier retrouve le lien dans le journal du jeu et lit les treize types de
 bannières auprès de Kuro.
 
+Dans Arknights: Endfield, ouvrez « Détail du recrutement » puis « Historique
+des recrutements ». Une fois la liste affichée, cliquez dans Atelier sur
+« Récupérer les tirages » puis « Depuis le jeu ». Atelier retrouve le lien
+dans le cache du jeu. Si vous avez déjà l’adresse, choisissez « Coller un lien ».
+
+Pour récupérer les tirages sans lancer Endfield, choisissez « Avec SKPORT ».
+La fenêtre de connexion utilise un profil WebView2 séparé. Dans les deux cas,
+Atelier interroge directement Gryphline. Le journal et les exports ne
+contiennent ni le lien d’Endfield ni le jeton du compte.
+
+Les tirages offerts figurent dans l’historique sans modifier la pity.
+Le compteur des 6 étoiles se reporte entre les bannières limitées. Celui
+de la vedette repart à zéro à chaque nouvelle bannière. Pour les armes,
+Atelier compte les lots de dix par bannière. Les heures sont en UTC.
+
 Cliquez sur le nom de la bannière à droite des icônes de jeu pour en changer.
-Chaque bannière jouée affiche le portrait du dernier 5 étoiles obtenu ou, à
+Chaque bannière jouée affiche le dernier objet de rang maximal ou, à
 défaut, la dernière récompense. Le nombre de tirages et la pity figurent
 sous son nom. Sous le grand portrait, « Historique » ouvre la liste complète
 et « Par mois » affiche le graphique.
@@ -138,7 +153,7 @@ la liste `pulls` et les réponses de Kuro regroupées par bannière dans
 Pour Genshin Impact, Atelier accepte les sauvegardes du compte principal
 de paimon.moe et les fichiers UIGF (versions 2 à 4).
 
-Les deux jeux proposent l’import et l’export au format Atelier. Genshin
+Tous les jeux compatibles proposent l’import et l’export au format Atelier. Genshin
 Impact propose aussi l’export UIGF 4. Chaque export contient les tirages
 du compte sélectionné. Les liens restent sur le PC.
 

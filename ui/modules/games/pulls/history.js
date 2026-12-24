@@ -16,7 +16,7 @@ function drawTops(host, view, pool, ui) {
     return `<li>
         ${portraitHtml(view, pull)}
         <div class="pl-top-text"><b title="${esc(pull.name)}">${esc(pull.name)}</b><small title="${pullTime(pull.time)}">${pullDay(pull.time)}</small></div>
-        <div class="pl-top-pity" title="${pull.exact ? "Pity" : "L’historique commence peut-être après le précédent"}">${pull.exact ? "" : "<small>au moins</small> "}${count(pull.pity)}</div>
+        <div class="pl-top-pity" title="${pull.exact ? "Pity" : "L’historique commence peut-être après le précédent"}">${pull.free ? "<small>Offert</small>" : (pull.exact ? "" : "<small>au moins</small> ") + count(pull.pity)}</div>
         <div class="meter"><div class="meter-fill" style="width:${Math.min(100, (pull.pity / pool.hardTop) * 100)}%"></div></div>
         ${pool.duel ? `<small class="pl-duel" data-duel="${pull.duel}">${duel ? T.icon(pull.duel === "guaranteed" ? "lock" : pull.duel === "lost" ? "x" : "check", 13) + duel : NB}</small>` : ""}
       </li>`;
@@ -62,12 +62,12 @@ function drawRows(host, view, pool, ui) {
     host.innerHTML = '<div class="gm-empty"><b>Aucun résultat</b>Essayez un autre nom ou changez le nombre d’étoiles.</div>';
     return;
   }
-  host.innerHTML = `<div class="pl-row pl-row-head"><span></span><span>Objet</span><span>Type</span><span class="num">Pity</span><span>Date</span><span class="num">N°</span></div>
+  host.innerHTML = `<div class="pl-row pl-row-head"><span></span><span>Objet</span><span>${view.game === "endfield" ? "Bannière" : "Type"}</span><span class="num">Pity${pool.batchSize ? " (lots)" : ""}</span><span>Date${view.game === "endfield" ? " (UTC)" : ""}</span><span class="num">N°</span></div>
     ${shown.map((pull) => `<div class="pl-row">
       ${portraitHtml(view, pull)}
       <span class="pl-row-name"><b title="${esc(pull.name)}">${esc(pull.name)}</b>${starsHtml(view, pull.rank)}</span>
-      <span class="pl-row-kind">${KINDS[pull.kind] || "–"}</span>
-      <span class="num">${pull.pity ? pityText(pull) : ""}</span>
+      <span class="pl-row-kind" title="${esc(pull.banner || KINDS[pull.kind] || "–")}">${esc(pull.banner || KINDS[pull.kind] || "–")}</span>
+      <span class="num">${pull.free ? "Offert" : pull.pity ? pityText(pull) : ""}</span>
       <span class="pl-row-date">${pullTime(pull.time)}</span>
       <span class="num pl-row-number">${count(pull.number)}</span>
     </div>`).join("")}

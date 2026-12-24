@@ -38,6 +38,7 @@ pub struct Catalog {
     items: HashMap<String, Item>,
     /// Nom simplifié, dans chaque langue, vers l'identifiant.
     names: HashMap<String, String>,
+    pub featured: HashMap<String, String>,
 }
 
 /// Un nom sans casse, accent typographique ni ponctuation : « Amos' Bow » et
@@ -59,6 +60,10 @@ fn simple(name: &str) -> String {
 }
 
 impl Catalog {
+    pub fn fresh(languages: Vec<Vec<Item>>) -> Self {
+        Self::new(languages, now_ms())
+    }
+
     pub fn new(languages: Vec<Vec<Item>>, fetched_at: i64) -> Self {
         let mut catalog = Catalog {
             fetched_at,
@@ -96,7 +101,7 @@ impl Catalog {
 
     /// Télécharge le catalogue et l'enregistre.
     pub fn refresh(provider: &dyn Provider, net: &Net) -> Result<Self> {
-        let catalog = Self::new(provider.catalog(net)?, now_ms());
+        let catalog = provider.catalog(net)?;
         if catalog.items.is_empty() {
             return Err(anyhow!("catalogue vide"));
         }

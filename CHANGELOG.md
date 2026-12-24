@@ -8,6 +8,11 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ### Ajouté
 
+- Dans Jeux › Invocations, Atelier récupère les tirages d’Arknights: Endfield
+  depuis le jeu, avec un lien collé ou via SKPORT. Les tirages offerts
+  restent visibles sans modifier la pity.
+  Chaque bannière d’armes a son compteur de lots de dix.
+
 - Dans Jeux › Invocations, Wuthering Waves rejoint Genshin Impact. Atelier
   retrouve le lien dans le journal du jeu et interroge Kuro pour chaque
   bannière. L’import de WuWa Tracker conserve les tirages plus anciens.

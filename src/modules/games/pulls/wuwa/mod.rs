@@ -11,7 +11,7 @@ use std::time::Duration;
 use anyhow::{Result, anyhow};
 use serde_json::json;
 
-use super::catalog::Item;
+use super::catalog::{Catalog, Item};
 use super::model::Pull;
 use super::provider::{Fetched, Found, Known, Net, Pool, Progress, Provider, Wording};
 use crate::modules::games::library::Entry;
@@ -150,7 +150,7 @@ impl Provider for Wuwa {
         result.uid = Some(link.uid);
         result
     }
-    fn catalog(&self, net: &Net) -> Result<Vec<Vec<Item>>> {
+    fn catalog(&self, net: &Net) -> Result<Catalog> {
         ["fr", "en"]
             .into_iter()
             .map(|lang| {
@@ -176,7 +176,8 @@ impl Provider for Wuwa {
                 }
                 Ok(items)
             })
-            .collect()
+            .collect::<Result<_>>()
+            .map(Catalog::fresh)
     }
     fn images(&self, item: &Item, slot: &str, net: &Net) -> Vec<String> {
         let mut urls = Vec::new();

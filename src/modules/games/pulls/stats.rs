@@ -54,6 +54,14 @@ pub fn count(pulls: &[Pull], pool: &Pool, provider: &dyn Provider) -> Counters {
     let mut state = Counters::default();
     let mut second_exact = false;
     for pull in pulls {
+        if pull.free {
+            state.marks.push(Mark {
+                pity: 0,
+                exact: false,
+                duel: None,
+            });
+            continue;
+        }
         state.top += 1;
         state.second += 1;
         let mut mark = Mark {
@@ -108,6 +116,16 @@ fn average(marks: impl Iterator<Item = Mark>) -> Option<f64> {
 /// pity, de la plus ancienne à la plus récente.
 pub fn view(pulls: &[Pull], pool: &Pool, provider: &dyn Provider, catalog: &Catalog) -> Value {
     let state = count(pulls, pool, provider);
+    with_counters(pulls, pool, provider, catalog, &state)
+}
+
+pub(super) fn with_counters(
+    pulls: &[Pull],
+    pool: &Pool,
+    provider: &dyn Provider,
+    catalog: &Catalog,
+    state: &Counters,
+) -> Value {
     let top_rank = provider.top_rank();
     let of_rank = |rank: u8| {
         pulls
@@ -133,6 +151,7 @@ pub fn view(pulls: &[Pull], pool: &Pool, provider: &dyn Provider, catalog: &Cata
         "unitCost": provider.unit_cost(pool),
         "duel": pool.duel,
         "total": pulls.len(),
+        "free": pulls.iter().filter(|pull| pull.free).count(),
         "top": state.top,
         "topExact": state.top_exact,
         "second": state.second,
@@ -147,7 +166,9 @@ pub fn view(pulls: &[Pull], pool: &Pool, provider: &dyn Provider, catalog: &Cata
             let item = pull.item.as_deref().and_then(|id| catalog.item(id));
             json!({
                 "item": pull.item,
-                "name": item.map_or(pull.name.as_str(), |item| item.name.as_str()),
+                "free": pull.free,
+                "banner": pull.banner,
+                "name": item.filter(|item| !item.name.is_empty()).map_or(pull.name.as_str(), |item| item.name.as_str()),
                 "kind": pull.kind,
                 "rank": pull.rank,
                 "time": pull.time,

@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use anyhow::{Result, anyhow};
 use serde_json::Value;
 
-use super::catalog::Item;
+use super::catalog::{Catalog, Item};
 use super::model::Pull;
 use super::provider::{Fetched, Found, Known, Net, Pool, Progress, Provider, Wording};
 use crate::modules::games::library::Entry;
@@ -199,6 +199,7 @@ fn to_pull(row: &Value) -> Pull {
         rank: text("rank_type").parse().unwrap_or(0),
         group: Some(text("gacha_type")).filter(|group| !group.is_empty()),
         source: "api".into(),
+        ..Pull::default()
     }
 }
 
@@ -410,7 +411,7 @@ impl Provider for Genshin {
         result
     }
 
-    fn catalog(&self, net: &Net) -> Result<Vec<Vec<Item>>> {
+    fn catalog(&self, net: &Net) -> Result<Catalog> {
         ["fr", "en"]
             .iter()
             .map(|lang| {
@@ -432,7 +433,8 @@ impl Provider for Genshin {
                 }
                 Ok(items)
             })
-            .collect()
+            .collect::<Result<_>>()
+            .map(Catalog::fresh)
     }
 
     fn images(&self, item: &Item, slot: &str, _net: &Net) -> Vec<String> {

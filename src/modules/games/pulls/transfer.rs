@@ -30,6 +30,8 @@ pub fn parse(text: &str, game: &str, catalog: &Catalog) -> Result<Vec<Import>> {
         uigf(&json)
     } else if game == "genshin" {
         paimon(&json, catalog)?
+    } else if game == "endfield" {
+        vec![super::endfield::backup(&json)?]
     } else if game == "wuwa" {
         super::wuwa::imports(&json)?
     } else {
@@ -167,6 +169,7 @@ fn uigf(json: &Value) -> Vec<Import> {
                     rank: text(&row["rank_type"]).parse().unwrap_or(0),
                     group: Some(group).filter(|group| !group.is_empty()),
                     source: "uigf".into(),
+                    ..Pull::default()
                 });
             }
             // Certains fichiers vont du plus récent au plus ancien.
