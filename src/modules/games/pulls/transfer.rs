@@ -32,6 +32,8 @@ pub fn parse(text: &str, game: &str, catalog: &Catalog) -> Result<Vec<Import>> {
         paimon(&json, catalog)?
     } else if game == "endfield" {
         vec![super::endfield::backup(&json)?]
+    } else if game == "silver" {
+        super::silver::imports(&json)?
     } else if game == "wuwa" {
         super::wuwa::imports(&json)?
     } else {

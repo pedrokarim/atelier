@@ -62,7 +62,7 @@ function drawRows(host, view, pool, ui) {
     host.innerHTML = '<div class="gm-empty"><b>Aucun résultat</b>Essayez un autre nom ou changez le nombre d’étoiles.</div>';
     return;
   }
-  host.innerHTML = `<div class="pl-row pl-row-head"><span></span><span>Objet</span><span>${view.game === "endfield" ? "Bannière" : "Type"}</span><span class="num">Pity${pool.batchSize ? " (lots)" : ""}</span><span>Date${view.game === "endfield" ? " (UTC)" : ""}</span><span class="num">N°</span></div>
+  host.innerHTML = `<div class="pl-row pl-row-head"><span></span><span>Objet</span><span>${view.game === "endfield" ? "Bannière" : "Type"}</span><span class="num">Pity${pool.batchSize ? " (lots)" : ""}</span><span>Date${["silver", "endfield"].includes(view.game) ? " (UTC)" : ""}</span><span class="num">N°</span></div>
     ${shown.map((pull) => `<div class="pl-row">
       ${portraitHtml(view, pull)}
       <span class="pl-row-name"><b title="${esc(pull.name)}">${esc(pull.name)}</b>${starsHtml(view, pull.rank)}</span>

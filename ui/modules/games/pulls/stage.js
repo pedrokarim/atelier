@@ -1,6 +1,6 @@
 /* --- Invocations : la bannière choisie ----------------------------------- */
 
-const lastTop = (view, pool) => [...pool.pulls].reverse().find((pull) => !pull.free && pull.rank === view.topRank);
+const lastTop = (view, pool) => [...pool.pulls].reverse().find((pull) => !pull.free && pull.resetsTop !== false && pull.rank === view.topRank);
 
 /* Ce que dit l'historique du prochain objet de rang maximal. */
 function nextText(view, pool) {

@@ -72,8 +72,10 @@ pub fn count(pulls: &[Pull], pool: &Pool, provider: &dyn Provider) -> Counters {
         if pull.rank == top_rank {
             mark.pity = state.top;
             mark.exact = state.top_exact;
-            state.top = 0;
-            state.top_exact = true;
+            if provider.resets_top(pool, pull) {
+                state.top = 0;
+                state.top_exact = true;
+            }
             if provider.resets_second() {
                 state.second = 0;
                 second_exact = true;
@@ -127,11 +129,13 @@ pub(super) fn with_counters(
     state: &Counters,
 ) -> Value {
     let top_rank = provider.top_rank();
-    let of_rank = |rank: u8| {
+    let of_rank = |rank: u8, resets_only: bool| {
         pulls
             .iter()
             .zip(&state.marks)
-            .filter(move |(pull, _)| pull.rank == rank)
+            .filter(move |(pull, _)| {
+                pull.rank == rank && (!resets_only || provider.resets_top(pool, pull))
+            })
             .map(|(_, mark)| *mark)
     };
     let duels = |wanted: Duel| {
@@ -156,10 +160,10 @@ pub(super) fn with_counters(
         "topExact": state.top_exact,
         "second": state.second,
         "promised": state.promised,
-        "topCount": of_rank(top_rank).count(),
-        "secondCount": of_rank(top_rank - 1).count(),
-        "topAverage": average(of_rank(top_rank)),
-        "secondAverage": average(of_rank(top_rank - 1)),
+        "topCount": of_rank(top_rank, false).count(),
+        "secondCount": of_rank(top_rank - 1, false).count(),
+        "topAverage": average(of_rank(top_rank, true)),
+        "secondAverage": average(of_rank(top_rank - 1, false)),
         "won": duels(Duel::Won),
         "lost": duels(Duel::Lost),
         "pulls": pulls.iter().zip(&state.marks).map(|(pull, mark)| {
@@ -167,6 +171,7 @@ pub(super) fn with_counters(
             json!({
                 "item": pull.item,
                 "free": pull.free,
+                "resetsTop": provider.resets_top(pool, pull),
                 "banner": pull.banner,
                 "name": item.filter(|item| !item.name.is_empty()).map_or(pull.name.as_str(), |item| item.name.as_str()),
                 "kind": pull.kind,

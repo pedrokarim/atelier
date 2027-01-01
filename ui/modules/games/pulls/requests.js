@@ -1,6 +1,9 @@
 /* --- Invocations : l'historique des demandes ----------------------------- */
 
 const REQUEST_SOURCES = {
+  spt: "Ancienne demande Silver Palace",
+  silver_file: "Fichier local de Silver Palace",
+  silvertracker: "Sauvegarde de Silver Palace",
   skport: "Connexion à SKPORT",
   gryphline: "Sauvegarde d’Endfield",
   game: "Lien trouvé dans le jeu",

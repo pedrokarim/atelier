@@ -15,11 +15,12 @@ use super::catalog::{Catalog, Item};
 use super::endfield::Endfield;
 use super::genshin::Genshin;
 use super::model::Pull;
+use super::silver::Silver;
 use super::wuwa::Wuwa;
 use crate::modules::games::library::Entry;
 
 /// Les jeux pris en charge, dans l'ordre d'affichage.
-pub static PROVIDERS: &[&dyn Provider] = &[&Genshin, &Wuwa, &Endfield];
+pub static PROVIDERS: &[&dyn Provider] = &[&Genshin, &Wuwa, &Endfield, &Silver];
 
 pub fn find(id: &str) -> Option<&'static dyn Provider> {
     PROVIDERS
@@ -99,6 +100,10 @@ pub trait Provider: Sync {
     /// Le rang maximal remet-il aussi à zéro le compteur du rang inférieur ?
     fn resets_second(&self) -> bool {
         false
+    }
+
+    fn resets_top(&self, _pool: &Pool, _pull: &Pull) -> bool {
+        true
     }
 
     fn unit_cost(&self, _pool: &Pool) -> u32 {

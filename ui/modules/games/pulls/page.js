@@ -20,7 +20,7 @@ async function renderPulls(root, ctx) {
     if (current !== revision) return;
     games = list;
     if (!games.length) {
-      root.innerHTML = `${pageHead("Invocations", "")}<div class="gm-lib"><div class="gm-empty"><b>Aucun jeu à invocations sur ce PC</b>Atelier suit Genshin Impact, Wuthering Waves et Arknights: Endfield.</div></div>`;
+      root.innerHTML = `${pageHead("Invocations", "")}<div class="gm-lib"><div class="gm-empty"><b>Aucun jeu à invocations sur ce PC</b>Atelier suit Genshin Impact, Wuthering Waves, Arknights: Endfield et Silver Palace.</div></div>`;
       return;
     }
     if (!games.some((game) => game.id === ui.game)) ui.game = games[0].id;
@@ -43,10 +43,14 @@ async function renderPulls(root, ctx) {
   /* --- Dessin --- */
 
   function headHtml() {
+    const pick = view.script ? "Changer de script PowerShell" : "Choisir un script PowerShell (.ps1)";
+    const run = view.script ? `Lancer le script PowerShell : ${view.script}` : pick;
     const updated = view.updatedAt ? `${T.capitalize(units(view, total()))} au total, mise à jour ${dayTime(view.updatedAt)}` : `Historique des ${view.many} sur ce PC`;
     return pageHead("Invocations", updated, `
       <button class="btn-icon" type="button" id="plMenu" title="Autres actions" aria-label="Autres actions" aria-haspopup="menu">${T.icon("more", 18)}</button>
-      <button class="btn btn-primary" type="button" id="plFetch"${view.game === "endfield" ? ' aria-haspopup="menu"' : ""}>${T.icon("refresh", 15)}Récupérer les ${esc(view.many)}</button>`);
+      <button class="btn-icon" type="button" id="plPickScript" title="${pick}" aria-label="${pick}">${T.icon("folder", 17)}</button>
+      <button class="btn" type="button" id="plRunScript" title="${esc(run)}"${view.script ? "" : " disabled"}>${T.icon("play", 15)}Lancer le script</button>
+      <button class="btn btn-primary" type="button" id="plFetch"${view.game === "endfield" ? ' aria-haspopup="menu"' : ""}>${view.game === "silver" ? T.icon("download", 15) + "Importer un fichier" : T.icon("refresh", 15) + "Récupérer les " + esc(view.many)}</button>`);
   }
 
   const game = () => games.find((candidate) => candidate.id === ui.game);
@@ -100,8 +104,8 @@ async function renderPulls(root, ctx) {
         ${[["tops", "star", `${view.topRank} étoiles`], ["months", "chart", "Par mois"], ["rows", "clock", "Historique"], ["requests", "refresh", "Demandes"]].map(([key, icon, label]) =>
           `<button type="button" data-panel="${key}" aria-pressed="${ui.panel === key}">${T.icon(icon, 16)}${label}</button>`).join("")}
       </div>` : `
-      <div class="gm-lib"><div class="gm-empty pl-start">${T.icon("sparkles", 32)}<b>Pas encore d’historique</b>${esc(view.how)}${view.game === "endfield" ? "" : " Atelier y trouve ensuite le lien tout seul."}
-        <div><button class="btn" type="button" data-import>${T.icon("download", 15)}Importer un fichier</button></div></div></div>`}
+      <div class="gm-lib"><div class="gm-empty pl-start">${T.icon("sparkles", 32)}<b>Pas encore d’historique</b>${esc(view.how)}${["endfield", "silver"].includes(view.game) ? "" : " Atelier y trouve ensuite le lien tout seul."}
+        ${view.game === "silver" ? "" : `<div><button class="btn" type="button" data-import>${T.icon("download", 15)}Importer un fichier</button></div>`}</div></div>`}
       <section id="plDetail"></section>`;
     hydrate(root);
     if (total()) drawPool();
@@ -121,7 +125,7 @@ async function renderPulls(root, ctx) {
   function drawDetail() {
     const host = $("#plDetail");
     if (!total() || ui.panel === "requests") {
-      host.innerHTML = `<div class="set-head">${total() ? "" : "<h2>Demandes</h2>"}<p>${T.icon("lock", 14)} ${view.game === "endfield" ? "Atelier ne garde ni le lien d’Endfield ni le jeton SKPORT dans le journal." : "Windows chiffre les liens sur ce PC. Atelier les conserve après leur expiration."}</p></div><div class="gm-lib" id="plRequests"></div>`;
+      host.innerHTML = `<div class="set-head">${total() ? "" : "<h2>Demandes</h2>"}<p>${T.icon("lock", 14)} ${view.game === "silver" ? "Atelier lit les fichiers sur ce PC." : view.game === "endfield" ? "Atelier ne garde ni le lien d’Endfield ni le jeton SKPORT dans le journal." : "Windows chiffre les liens sur ce PC. Atelier les conserve après leur expiration."}</p></div><div class="gm-lib" id="plRequests"></div>`;
       drawRequests($("#plRequests"), view, ui);
     } else if (ui.panel === "tops") {
       host.innerHTML = '<div class="gm-lib" id="plTops"></div>';
@@ -166,6 +170,7 @@ async function renderPulls(root, ctx) {
   }
 
   function chooseSource(full = false) {
+    if (ui.game === "silver") { importFile(); return; }
     if (ui.game !== "endfield") { fetchPulls({ full }); return; }
     T.popover($("#plFetch"), [
       { label: full ? "Relire tout l’historique" : "Récupérer les tirages", heading: true },
@@ -217,9 +222,11 @@ async function renderPulls(root, ctx) {
 
   function openMenu(anchor) {
     const items = [
-      { label: "Coller un lien", icon: "link", action: askLink },
-      ...(ui.game !== "wuwa" ? [{ label: "Tout relire depuis le jeu", icon: "refresh", action: () => chooseSource(true) }] : []),
-      "separator",
+      ...(ui.game === "silver" ? [] : [
+        { label: "Coller un lien", icon: "link", action: askLink },
+        ...(ui.game === "wuwa" ? [] : [{ label: "Tout relire depuis le jeu", icon: "refresh", action: () => chooseSource(true) }]),
+        "separator",
+      ]),
       { label: "Importer un fichier", icon: "download", action: importFile },
     ];
     if (total()) {
@@ -235,6 +242,22 @@ async function renderPulls(root, ctx) {
     const press = (button) => {
       for (const other of button.parentElement.querySelectorAll("button")) other.setAttribute("aria-pressed", String(other === button));
     };
+    const scriptButton = hit("#plPickScript, #plRunScript");
+    if (scriptButton) {
+      const game = view.game;
+      scriptButton.disabled = true;
+      try {
+        if (scriptButton.id === "plPickScript") {
+          const path = await ctx.request("pulls.pickScript", { game });
+          if (path && ui.game === game) await load();
+        } else {
+          await ctx.request("pulls.runScript", { game });
+          T.toast("PowerShell lancé.", "success");
+        }
+      } catch (error) { fail(error); }
+      finally { scriptButton.disabled = false; }
+      return;
+    }
     if (hit("#plFetch")) { chooseSource(); return; }
     if (hit("#plMenu")) { openMenu(hit("#plMenu")); return; }
     if (hit("[data-import]")) { importFile(); return; }

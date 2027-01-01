@@ -15,6 +15,8 @@ mod genshin;
 mod journal;
 mod model;
 mod provider;
+mod script;
+mod silver;
 mod stats;
 mod store;
 mod transfer;
@@ -152,7 +154,7 @@ fn view(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
             }
         })
         .collect();
-    if account.is_some() && catalog.stale(unknown) {
+    if provider.id() != "silver" && account.is_some() && catalog.stale(unknown) {
         refresh_catalog(shared, provider);
     }
 
@@ -163,6 +165,7 @@ fn view(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
         .is_some_and(|state| state["game"] == provider.id());
     Ok(json!({
         "game": provider.id(),
+        "script": if shared.demo.is_none() { script::saved(provider.id()) } else { None },
         "name": provider.name(),
         "one": wording.one,
         "many": wording.many,
@@ -200,7 +203,7 @@ fn refresh_catalog(shared: &Arc<Shared>, provider: &'static dyn Provider) {
 /// objets inconnus gardent ce que le jeu en a dit.
 fn fresh_catalog(shared: &Shared, provider: &dyn Provider, unknown: bool) -> Catalog {
     let catalog = Catalog::load(provider.id());
-    if shared.demo.is_some() || !catalog.stale(unknown) {
+    if provider.id() == "silver" || shared.demo.is_some() || !catalog.stale(unknown) {
         return catalog;
     }
     Catalog::refresh(provider, &net()).unwrap_or_else(|error| {
@@ -244,6 +247,9 @@ fn start_fetch(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
     let provider = provider(params)?;
     if shared.demo.is_some() {
         return Err(anyhow!("la récupération est coupée en démonstration"));
+    }
+    if provider.id() == "silver" {
+        return Err(anyhow!("{}", provider.wording().how));
     }
     // Un lien collé, ou celui d'une ancienne demande qu'on relance.
     let given = match params.get("request").and_then(Value::as_u64) {
@@ -311,7 +317,7 @@ fn fetch(
         status: "running".into(),
         link: links
             .first()
-            .filter(|_| provider.id() != "endfield")
+            .filter(|_| !matches!(provider.id(), "endfield" | "silver"))
             .map(|link| crate::secret::protect(link))
             .transpose()?,
         ..Request::default()
@@ -517,6 +523,11 @@ pub fn dispatch(shared: &Arc<Shared>, method: &str, params: &Value) -> Result<Va
             Ok(json!(journal::link(id)?))
         }
         "pulls.import" => import(shared, params),
+        "pulls.pickScript" | "pulls.runScript" if shared.demo.is_some() => {
+            Err(anyhow!("scripts indisponibles en démonstration"))
+        }
+        "pulls.pickScript" => script::pick(provider(params)?.id()),
+        "pulls.runScript" => script::run(provider(params)?.id()),
         "pulls.export" => export(params),
         "pulls.image" => {
             let provider = provider(params)?;
