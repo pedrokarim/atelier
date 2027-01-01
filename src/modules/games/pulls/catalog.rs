@@ -86,6 +86,9 @@ impl Catalog {
     /// Le catalogue du disque ; vide s'il n'y en a pas. Il se retélécharge :
     /// un fichier illisible n'est pas une perte.
     pub fn load(game: &str) -> Self {
+        if game == "silver" {
+            return super::silver::local_catalog().unwrap_or_default();
+        }
         Self::path(game)
             .ok()
             .and_then(|path| std::fs::read_to_string(path).ok())
@@ -190,6 +193,9 @@ pub fn image(
     let Some(item) = catalog.item(id) else {
         return Ok(None);
     };
+    if provider.id() == "silver" {
+        return super::silver::local_image(&item.id, slot);
+    }
     let name = format!("pull-{}-{}", provider.id(), item.id);
     if let Some(file) = art::cached(&name, slot) {
         return art::data_url(&file).map(Some);

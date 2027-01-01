@@ -41,7 +41,9 @@ pub fn parse(text: &str, game: &str, catalog: &Catalog) -> Result<Vec<Import>> {
     };
     let provider = provider::find(game).ok_or_else(|| anyhow!("jeu inconnu"))?;
     for (pool, pulls) in imports.iter_mut().flat_map(|import| &mut import.pools) {
-        if !provider.pools().iter().any(|known| known.id == pool) {
+        if !(provider.pools().iter().any(|known| known.id == pool)
+            || (game == "silver" && super::silver::numeric_id(pool)))
+        {
             return Err(anyhow!("bannière inconnue dans le fichier"));
         }
         for pull in pulls.iter_mut() {
@@ -56,7 +58,11 @@ pub fn parse(text: &str, game: &str, catalog: &Catalog) -> Result<Vec<Import>> {
             return Err(anyhow!("le fichier contient une date illisible"));
         }
     }
-    imports.retain(|import| import.pools.iter().any(|(_, pulls)| !pulls.is_empty()));
+    imports.retain(|import| {
+        import.pools.iter().any(|(id, pulls)| {
+            !pulls.is_empty() || (game == "silver" && super::silver::numeric_id(id))
+        })
+    });
     if imports.is_empty() {
         return Err(anyhow!("aucune invocation reconnue dans ce fichier"));
     }

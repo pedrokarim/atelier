@@ -1,7 +1,7 @@
 /* --- Invocations : l'historique des demandes ----------------------------- */
 
 const REQUEST_SOURCES = {
-  spt: "Ancienne demande Silver Palace",
+  spt: "Code SPT1 de Silver Palace",
   silver_file: "Fichier local de Silver Palace",
   silvertracker: "Sauvegarde de Silver Palace",
   skport: "Connexion à SKPORT",

@@ -1,5 +1,7 @@
 /* --- Page Invocations ----------------------------------------------------- */
 
+const runningScripts = new Map();
+
 async function renderPulls(root, ctx) {
   root.classList.add("gm-page", "pl-page");
   const ui = { game: ctx.params.game, panel: "tops", uid: null, pool: null, rank: "all", query: "", shown: ROWS_STEP, allTops: false, allRequests: false };
@@ -29,10 +31,10 @@ async function renderPulls(root, ctx) {
     view = next;
     root.dataset.pullsGame = view.game;
     ui.uid = view.uid;
-    if (!view.pools.some((pool) => pool.id === ui.pool && pool.total)) {
+    if (!banners().some((pool) => pool.id === ui.pool)) {
       // La bannière du dernier tirage : celle qu'on suit en ce moment.
       const latest = (pool) => pool.pulls.at(-1)?.time || "";
-      ui.pool = [...view.pools].sort((a, b) => latest(b).localeCompare(latest(a)))[0].id;
+      ui.pool = banners().sort((a, b) => latest(b).localeCompare(latest(a)))[0]?.id ?? null;
     }
     draw();
   }
@@ -49,12 +51,13 @@ async function renderPulls(root, ctx) {
     return pageHead("Invocations", updated, `
       <button class="btn-icon" type="button" id="plMenu" title="Autres actions" aria-label="Autres actions" aria-haspopup="menu">${T.icon("more", 18)}</button>
       <button class="btn-icon" type="button" id="plPickScript" title="${pick}" aria-label="${pick}">${T.icon("folder", 17)}</button>
-      <button class="btn" type="button" id="plRunScript" title="${esc(run)}"${view.script ? "" : " disabled"}>${T.icon("play", 15)}Lancer le script</button>
-      <button class="btn btn-primary" type="button" id="plFetch"${view.game === "endfield" ? ' aria-haspopup="menu"' : ""}>${view.game === "silver" ? T.icon("download", 15) + "Importer un fichier" : T.icon("refresh", 15) + "Récupérer les " + esc(view.many)}</button>`);
+      <button class="btn" type="button" id="plRunScript" title="${esc(run)}" aria-live="polite"></button>
+      <button class="btn btn-primary" type="button" id="plFetch"${view.game === "endfield" ? ' aria-haspopup="menu"' : ""}>${T.icon("refresh", 15) + "Récupérer les " + esc(view.many)}</button>`);
   }
 
   const game = () => games.find((candidate) => candidate.id === ui.game);
-  const banners = () => view.pools.filter((candidate) => candidate.total);
+  const banners = () => view.pools.filter((candidate) => candidate.total || candidate.received);
+  const hasBanners = () => banners().length > 0;
 
   function switchesHtml() {
     const accounts = view.accounts.length > 1;
@@ -62,7 +65,7 @@ async function renderPulls(root, ctx) {
     return `<div class="gm-tools pl-tools">
       ${games.length === 1 ? `<strong class="pl-game">${label(game())}</strong>` : `<div class="segmented" id="plGames" role="group" aria-label="Jeu">${games.map((item) => `<button type="button" class="pl-game" title="${esc(item.name)}" aria-label="${esc(item.name)}" data-game="${esc(item.id)}" aria-pressed="${item.id === ui.game}">${label(item)}</button>`).join("")}</div>`}
       ${accounts ? `<select class="input pl-accounts" id="plAccount" aria-label="Compte">${view.accounts.map((account) => `<option value="${esc(account.uid)}"${account.uid === ui.uid ? " selected" : ""}>Compte ${esc(account.uid)}</option>`).join("")}</select>` : ""}
-      ${total() ? '<div id="plPicker"></div>' : ""}
+      ${hasBanners() ? '<div id="plPicker"></div>' : ""}
     </div>`;
   }
 
@@ -75,10 +78,10 @@ async function renderPulls(root, ctx) {
       build(body, close) {
         body.innerHTML = `<div class="pl-choices">${banners().map((candidate) => {
           const last = lastTop(view, candidate) || candidate.pulls.at(-1);
-          const pity = candidate.finished ? "Terminée" : `Pity ${candidate.topExact ? "" : "d’au moins "}${count(candidate.top)} sur ${candidate.hardTop}${candidate.batchSize ? " lots" : ""}`;
+          const pity = !candidate.total || !candidate.hardTop ? "" : candidate.finished ? "Terminée" : `Pity ${candidate.topExact ? "" : "d’au moins "}${count(candidate.top)} sur ${candidate.hardTop}${candidate.batchSize ? " lots" : ""}`;
           return `<button class="pl-choice" type="button" data-pool="${esc(candidate.id)}" aria-pressed="${candidate.id === ui.pool}">
-            ${portraitHtml(view, last)}
-            <span><b>${esc(candidate.name)}</b><small>${units(view, candidate.total)}<span class="sep"></span>${pity}</small></span>
+            ${last ? portraitHtml(view, last) : `<span class="pl-portrait">${T.icon("layers", 21)}</span>`}
+            <span><b>${esc(candidate.name)}</b><small>${candidate.total ? units(view, candidate.total) : "Aucune révélation"}${pity ? `<span class="pl-choice-pity">${pity}</span>` : ""}</small></span>
             ${candidate.id === ui.pool ? T.icon("check", 17) : ""}
           </button>`;
         }).join("")}</div>`;
@@ -98,17 +101,18 @@ async function renderPulls(root, ctx) {
   }
 
   function draw() {
-    root.innerHTML = `${headHtml()}${switchesHtml()}<div id="plProgress"></div>${total() ? `
+    root.innerHTML = `${headHtml()}${switchesHtml()}<div id="plProgress"></div>${hasBanners() ? `
       <section class="pl-stage gm-lib" id="plStage"></section>
       <div class="segmented pl-panels" role="group" aria-label="Détail des invocations">
         ${[["tops", "star", `${view.topRank} étoiles`], ["months", "chart", "Par mois"], ["rows", "clock", "Historique"], ["requests", "refresh", "Demandes"]].map(([key, icon, label]) =>
           `<button type="button" data-panel="${key}" aria-pressed="${ui.panel === key}">${T.icon(icon, 16)}${label}</button>`).join("")}
       </div>` : `
       <div class="gm-lib"><div class="gm-empty pl-start">${T.icon("sparkles", 32)}<b>Pas encore d’historique</b>${esc(view.how)}${["endfield", "silver"].includes(view.game) ? "" : " Atelier y trouve ensuite le lien tout seul."}
-        ${view.game === "silver" ? "" : `<div><button class="btn" type="button" data-import>${T.icon("download", 15)}Importer un fichier</button></div>`}</div></div>`}
+        <div><button class="btn" type="button" data-import>${T.icon("download", 15)}Importer un fichier</button></div></div></div>`}
       <section id="plDetail"></section>`;
+    drawScript();
     hydrate(root);
-    if (total()) drawPool();
+    if (hasBanners()) drawPool();
     else drawDetail();
     drawProgress(view.progress);
   }
@@ -118,14 +122,21 @@ async function renderPulls(root, ctx) {
     $("#plPicker").innerHTML = banners().length > 1
       ? `<button class="btn" type="button" id="plBanner" title="Changer de bannière" aria-haspopup="dialog">${label}${T.icon("chevronRight", 15)}</button>`
       : `<strong>${label}</strong>`;
-    drawStage($("#plStage"), view, pool(), game());
+    const selected = pool();
+    const stage = $("#plStage");
+    if (!selected.total) {
+      stage.innerHTML = '<div class="gm-empty"><b>Aucune révélation sur cette bannière</b></div>';
+    } else {
+      drawStage(stage, view, selected, game());
+    }
+    $(".pl-panels").hidden = !selected.total;
     drawDetail();
   }
 
   function drawDetail() {
     const host = $("#plDetail");
-    if (!total() || ui.panel === "requests") {
-      host.innerHTML = `<div class="set-head">${total() ? "" : "<h2>Demandes</h2>"}<p>${T.icon("lock", 14)} ${view.game === "silver" ? "Atelier lit les fichiers sur ce PC." : view.game === "endfield" ? "Atelier ne garde ni le lien d’Endfield ni le jeton SKPORT dans le journal." : "Windows chiffre les liens sur ce PC. Atelier les conserve après leur expiration."}</p></div><div class="gm-lib" id="plRequests"></div>`;
+    if (!pool()?.total || ui.panel === "requests") {
+      host.innerHTML = `<div class="set-head">${pool()?.total ? "" : "<h2>Demandes</h2>"}<p>${T.icon("lock", 14)} ${view.game === "silver" ? "Atelier ne conserve ni le code SPT1 ni les clés des bannières." : view.game === "endfield" ? "Atelier ne garde ni le lien d’Endfield ni le jeton SKPORT dans le journal." : "Windows chiffre les liens sur ce PC. Atelier les conserve après leur expiration."}</p></div><div class="gm-lib" id="plRequests"></div>`;
       drawRequests($("#plRequests"), view, ui);
     } else if (ui.panel === "tops") {
       host.innerHTML = '<div class="gm-lib" id="plTops"></div>';
@@ -170,7 +181,7 @@ async function renderPulls(root, ctx) {
   }
 
   function chooseSource(full = false) {
-    if (ui.game === "silver") { importFile(); return; }
+    if (ui.game === "silver") { askLink(full); return; }
     if (ui.game !== "endfield") { fetchPulls({ full }); return; }
     T.popover($("#plFetch"), [
       { label: full ? "Relire tout l’historique" : "Récupérer les tirages", heading: true },
@@ -181,29 +192,65 @@ async function renderPulls(root, ctx) {
   }
 
   function askLink(full = false) {
+    const silver = ui.game === "silver";
     const endfield = ui.game === "endfield";
+    const label = silver ? "Code SPT1" : "Lien d’historique";
+    const placeholder = silver ? "SPT1.…" : "https://ef-webview.gryphline.com/…";
     T.dialog({
-      title: "Coller un lien d’historique",
-      subtitle: endfield ? "Collez le lien de l’historique des recrutements. Seul Gryphline reçoit le jeton." : "Le lien n’est envoyé qu’à l’éditeur du jeu.",
+      title: silver ? "Importer avec un code SPT1" : "Coller un lien d’historique",
+      subtitle: silver
+        ? "Collez le code complet. Atelier utilise chaque clé pour lire les révélations sur le serveur de Silver Palace, puis l’oublie."
+        : endfield ? "Collez le lien de l’historique des recrutements. Seul Gryphline reçoit le jeton." : "Le lien n’est envoyé qu’à l’éditeur du jeu.",
       build(body) {
-        body.innerHTML = endfield
-          ? `<input type="password" class="input pl-link" id="plLink" autocomplete="off" aria-label="Lien d’historique" placeholder="https://ef-webview.gryphline.com/…">`
+        body.innerHTML = silver || endfield
+          ? `<input type="password" class="input pl-link" id="plLink" autocomplete="off" aria-label="${label}" placeholder="${placeholder}">`
           : `<textarea class="input pl-link" id="plLink" rows="4" spellcheck="false" aria-label="Lien d’historique" placeholder="https://…"></textarea>`;
         body.querySelector("#plLink").focus();
       },
       actions: [
         { label: "Annuler", ghost: true },
         {
-          label: `Récupérer les ${view.many}`, primary: true,
+          label: silver ? "Importer" : `Récupérer les ${view.many}`, primary: true,
           run(close) {
-            const link = document.getElementById("plLink").value.trim();
+            const field = document.getElementById("plLink");
+            const link = field.value.trim();
+            if (silver && !/^SPT1\.[A-Za-z0-9_-]+={0,2}$/.test(link)) {
+              T.toast("Collez le code complet qui commence par SPT1.", "error");
+              field.focus();
+              return;
+            }
             if (!link) { T.toast("Le lien est vide.", "error"); return; }
+            field.value = "";
             close();
             fetchPulls({ link, full });
           },
         },
       ],
     });
+  }
+
+  function drawScript() {
+    const pending = runningScripts.get(view.game);
+    const button = $("#plRunScript");
+    $("#plPickScript").disabled = Boolean(pending);
+    button.disabled = !view.script || Boolean(pending);
+    button.innerHTML = pending ? "En cours…" : T.icon("play", 15) + "Lancer le script";
+    if (pending) pending.then(() => {
+      if (button.isConnected && button === $("#plRunScript")) drawScript();
+    });
+  }
+
+  async function runScript() {
+    const id = view.game;
+    if (runningScripts.has(id)) return;
+    const title = game().name;
+    const pending = ctx.request("pulls.runScript", { game: id })
+      .then(() => T.toast("Script terminé avec succès.", "success", { title }),
+        (error) => T.toast(T.sentence(error.message || error), "error", { title }))
+      .finally(() => runningScripts.delete(id));
+    runningScripts.set(id, pending);
+    drawScript();
+    await pending;
   }
 
   async function importFile() {
@@ -229,7 +276,7 @@ async function renderPulls(root, ctx) {
       ]),
       { label: "Importer un fichier", icon: "download", action: importFile },
     ];
-    if (total()) {
+    if (hasBanners()) {
       items.push({ label: "Exporter pour Atelier", icon: "file", action: () => exportFile("atelier") });
       if (ui.game === "genshin") items.push({ label: "Exporter en UIGF", icon: "file", action: () => exportFile("uigf") });
     }
@@ -242,18 +289,14 @@ async function renderPulls(root, ctx) {
     const press = (button) => {
       for (const other of button.parentElement.querySelectorAll("button")) other.setAttribute("aria-pressed", String(other === button));
     };
-    const scriptButton = hit("#plPickScript, #plRunScript");
+    if (hit("#plRunScript")) { runScript(); return; }
+    const scriptButton = hit("#plPickScript");
     if (scriptButton) {
       const game = view.game;
       scriptButton.disabled = true;
       try {
-        if (scriptButton.id === "plPickScript") {
-          const path = await ctx.request("pulls.pickScript", { game });
-          if (path && ui.game === game) await load();
-        } else {
-          await ctx.request("pulls.runScript", { game });
-          T.toast("PowerShell lancé.", "success");
-        }
+        const path = await ctx.request("pulls.pickScript", { game });
+        if (path && ui.game === game) await load();
       } catch (error) { fail(error); }
       finally { scriptButton.disabled = false; }
       return;

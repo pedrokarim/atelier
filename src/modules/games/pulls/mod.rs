@@ -101,11 +101,9 @@ fn games(shared: &Shared) -> Result<Value> {
     let mut list = Vec::new();
     for provider in PROVIDERS {
         let entry = library.iter().find(|entry| provider.matches(entry));
-        let total: usize = store::accounts(provider.id())?
-            .iter()
-            .map(Account::total)
-            .sum();
-        if entry.is_some() || total > 0 {
+        let accounts = store::accounts(provider.id())?;
+        let total: usize = accounts.iter().map(Account::total).sum();
+        if entry.is_some() || total > 0 || (provider.id() == "silver" && !accounts.is_empty()) {
             list.push(json!({
                 "id": provider.id(),
                 "name": provider.name(),
@@ -130,7 +128,7 @@ fn view(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
 
     let mut unknown = false;
     let empty = Account::default();
-    let pools: Vec<Value> = provider
+    let mut pools: Vec<Value> = provider
         .pools()
         .iter()
         .flat_map(|pool| {
@@ -154,6 +152,11 @@ fn view(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
             }
         })
         .collect();
+    if provider.id() == "silver"
+        && let Some(account) = account
+    {
+        pools.extend(silver::numbered_views(account, &catalog));
+    }
     if provider.id() != "silver" && account.is_some() && catalog.stale(unknown) {
         refresh_catalog(shared, provider);
     }
@@ -217,7 +220,7 @@ fn record(
     shared: &Shared,
     game: &str,
     uid: &str,
-    pools: Vec<(String, Vec<Pull>)>,
+    mut pools: Vec<(String, Vec<Pull>)>,
     request: &mut Request,
 ) -> Result<()> {
     let _writing = shared.pulls.writing.lock().unwrap();
@@ -226,6 +229,9 @@ fn record(
         uid: uid.into(),
         ..Account::default()
     });
+    if game == "silver" {
+        silver::reconcile(&mut account, &mut pools);
+    }
     let mut counts = std::collections::BTreeMap::<String, Count>::new();
     for (pool, pulls) in pools {
         let read = pulls.len();
@@ -248,7 +254,7 @@ fn start_fetch(shared: &Arc<Shared>, params: &Value) -> Result<Value> {
     if shared.demo.is_some() {
         return Err(anyhow!("la récupération est coupée en démonstration"));
     }
-    if provider.id() == "silver" {
+    if provider.id() == "silver" && params["link"].as_str().is_none() {
         return Err(anyhow!("{}", provider.wording().how));
     }
     // Un lien collé, ou celui d'une ancienne demande qu'on relance.
@@ -298,7 +304,9 @@ fn fetch(
     full: bool,
     skport: bool,
 ) -> Result<Request> {
-    let source = if skport {
+    let source = if provider.id() == "silver" {
+        "spt"
+    } else if skport {
         "skport"
     } else if given.is_some() {
         "link"
@@ -359,7 +367,7 @@ fn read_and_record(
         return Err(anyhow!("aucun lien trouvé dans les fichiers du jeu"));
     }
     let mut known = Known::new();
-    if !full {
+    if !full && provider.id() != "silver" {
         for account in store::accounts(provider.id())? {
             let pools = known.entry(account.uid).or_default();
             for (pool, pulls) in account.pools {
@@ -380,7 +388,7 @@ fn read_and_record(
             .pools()
             .iter()
             .find(|known| known.id == pool)
-            .map_or("", |known| known.name);
+            .map_or(pool, |known| known.name);
         let progress = json!({ "game": provider.id(), "pool": name, "read": before + read });
         *shared.pulls.progress.lock().unwrap() = Some(progress.clone());
         shared.broadcast("games.pulls.progress", progress);

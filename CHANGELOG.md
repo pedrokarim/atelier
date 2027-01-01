@@ -6,6 +6,17 @@ respectent le [versionnage sémantique](https://semver.org/lang/fr/).
 
 ## [Non publié]
 
+## [0.10.0] - 2027-01-02
+
+### Ajouté
+
+- Dans Jeux › Invocations, collez un code SPT1 pour récupérer les révélations de Silver Palace. Atelier lit chaque bannière du code et conserve les bannières vides. Si une bannière échoue, les autres restent disponibles.
+- Un [catalogue local facultatif](scripts/silver/README.md) permet d’afficher les portraits des personnages et les images des mobiles dans l’historique de Silver Palace.
+
+### Corrigé
+
+- Atelier reconnaît PowerShell 7 installé depuis le Microsoft Store. Le bouton de lancement indique quand le script est en cours et Atelier signale les erreurs à la fin de son exécution.
+
 ## [0.9.0] - 2027-01-01
 
 ### Ajouté
@@ -515,7 +526,8 @@ Première version.
   installation depuis le programme lui-même.
 - Intégration continue et publication automatique sur GitHub Actions.
 
-[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.9.0...HEAD
+[Non publié]: https://github.com/pedrokarim/atelier/compare/v0.10.0...HEAD
+[0.10.0]: https://github.com/pedrokarim/atelier/compare/v0.9.0...v0.10.0
 [0.9.0]: https://github.com/pedrokarim/atelier/compare/v0.8.0...v0.9.0
 [0.8.0]: https://github.com/pedrokarim/atelier/compare/v0.7.2...v0.8.0
 [0.7.2]: https://github.com/pedrokarim/atelier/compare/v0.7.1...v0.7.2

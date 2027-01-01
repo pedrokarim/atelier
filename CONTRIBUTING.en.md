@@ -123,24 +123,23 @@ first.
 
 ## Version numbers
 
-A version is written `MAJOR.MINOR.PATCH`, following
-[semantic versioning](https://semver.org/). The strongest change decides the
-number, not how many changes there are: ten fixes make a patch, a single new
-module makes a minor version.
+Use `MAJOR.MINOR.PATCH`. At release time, compare the changes with the last
+published version. Use the highest level any individual change warrants,
+regardless of how many changes the release includes.
 
 | What the version contains | Before 1.0 | Example |
 | --- | --- | --- |
-| Fixes, text, translations, dependencies, code reorganized with no visible effect | patch | 0.5.0 to 0.5.1 |
-| Something new or changed for the user: module, page, widget, setting, behavior | minor | 0.5.1 to 0.6.0 |
-| Data or settings that can no longer be read without the user doing something, a removed feature | minor, flagged at the top of the changelog | 0.6.0 to 0.7.0 |
+| Fix, refinement to an existing feature, interface adjustment, translation or internal maintenance | patch | 0.9.0 to 0.9.1 |
+| New feature or module | minor | 0.9.1 to 0.10.0 |
+| Removed feature or data and settings that require manual intervention to remain readable | minor, flagged at the top of the changelog | 0.10.0 to 0.11.0 |
 
-From 1.0 on, the last row raises the major number, and the other two keep
-their rank. A version never skips a number: after 0.5.0 come 0.5.1 or 0.6.0.
+From 1.0 onward, breaking changes require a major release under
+[semantic versioning](https://semver.org/).
 
-Each changelog entry goes under `[Non publié]` when it is committed, in its
-section (Ajouté, Modifié, Corrigé, Retiré). At release time, the strongest
-section gives the number: an Added or Changed entry that reaches the user
-makes a minor version, Fixed alone makes a patch.
+Record changes under `[Non publié]` in the changelog at commit time.
+The Ajouté and Modifié headings do not automatically trigger a minor release.
+For example, adding a message to explain an import failure warrants a patch.
+Adding support for a new game warrants a minor release.
 
 ## Releasing a version
 

@@ -48,21 +48,37 @@ fn powershell() -> Result<PathBuf> {
             return Ok(pwsh);
         }
     }
+    if let Some(local) = dirs::data_local_dir() {
+        let store =
+            local.join(r"Microsoft\WindowsApps\Microsoft.PowerShell_8wekyb3d8bbwe\pwsh.exe");
+        if store.is_file() {
+            return Ok(store);
+        }
+    }
     let windows = std::env::var_os("SystemRoot").context("dossier Windows introuvable")?;
     Ok(PathBuf::from(windows).join(r"System32\WindowsPowerShell\v1.0\powershell.exe"))
 }
 
 pub(super) fn run(game: &str) -> Result<Value> {
     let path = saved(game).context("choisissez d’abord un script PowerShell")?;
-    let path = Path::new(&path);
+    execute(Path::new(&path))?;
+    Ok(Value::Null)
+}
+
+fn execute(path: &Path) -> Result<()> {
     validate(path)?;
-    Command::new(powershell()?)
+    // Chaque demande du module Jeux a son propre fil, l’interface reste disponible.
+    let status = Command::new(powershell()?)
         .args(["-NoProfile", "-File"])
         .arg(path)
         .current_dir(path.parent().context("dossier du script introuvable")?)
-        .spawn()
-        .context("impossible de lancer PowerShell")?;
-    Ok(Value::Null)
+        .status()
+        .context("impossible d’exécuter le script PowerShell")?;
+    match status.code() {
+        Some(0) => Ok(()),
+        Some(code) => Err(anyhow!("échec du script PowerShell (code {code})")),
+        None => Err(anyhow!("script PowerShell interrompu")),
+    }
 }
 
 #[cfg(test)]
@@ -75,9 +91,13 @@ mod tests {
         assert!(validate(&std::env::current_exe().unwrap()).is_err());
         let path = std::env::temp_dir().join(format!("Atelier & test {}.PS1", std::process::id()));
         std::fs::File::create_new(&path).unwrap();
-        let result = validate(&path);
+        std::fs::write(&path, "exit 0").unwrap();
+        let success = execute(&path);
+        std::fs::write(&path, "exit 17").unwrap();
+        let failure = execute(&path);
         std::fs::remove_file(&path).unwrap();
-        result.unwrap();
+        success.unwrap();
+        assert!(failure.unwrap_err().to_string().contains("code 17"));
         assert!(validate(&path).is_err());
     }
 }

@@ -17,7 +17,7 @@ function drawTops(host, view, pool, ui) {
         ${portraitHtml(view, pull)}
         <div class="pl-top-text"><b title="${esc(pull.name)}">${esc(pull.name)}</b><small title="${pullTime(pull.time)}">${pullDay(pull.time)}</small></div>
         <div class="pl-top-pity" title="${pull.exact ? "Pity" : "L’historique commence peut-être après le précédent"}">${pull.free ? "<small>Offert</small>" : (pull.exact ? "" : "<small>au moins</small> ") + count(pull.pity)}</div>
-        <div class="meter"><div class="meter-fill" style="width:${Math.min(100, (pull.pity / pool.hardTop) * 100)}%"></div></div>
+        ${pool.hardTop ? `<div class="meter"><div class="meter-fill" style="width:${Math.min(100, (pull.pity / pool.hardTop) * 100)}%"></div></div>` : ""}
         ${pool.duel ? `<small class="pl-duel" data-duel="${pull.duel}">${duel ? T.icon(pull.duel === "guaranteed" ? "lock" : pull.duel === "lost" ? "x" : "check", 13) + duel : NB}</small>` : ""}
       </li>`;
   }).join("")}</ul>${tops.length > shown.length ? `<div class="pl-more"><button class="btn btn-small" type="button" data-all-tops>Afficher les ${count(tops.length)}</button></div>` : ""}`;
@@ -49,9 +49,10 @@ function monthBars(view, pool) {
   });
 }
 
-const KINDS = { character: "Personnage", weapon: "Arme" };
+const KINDS = { character: "Personnage", weapon: "Arme", motive: "Mobile" };
 
 function drawRows(host, view, pool, ui) {
+  const rowKind = (pull) => esc((view.game !== "silver" && pull.banner) || KINDS[pull.kind] || "–");
   const query = ui.query.trim().toLowerCase();
   const list = pool.pulls
     .map((pull, index) => ({ ...pull, number: index + 1 }))
@@ -66,7 +67,7 @@ function drawRows(host, view, pool, ui) {
     ${shown.map((pull) => `<div class="pl-row">
       ${portraitHtml(view, pull)}
       <span class="pl-row-name"><b title="${esc(pull.name)}">${esc(pull.name)}</b>${starsHtml(view, pull.rank)}</span>
-      <span class="pl-row-kind" title="${esc(pull.banner || KINDS[pull.kind] || "–")}">${esc(pull.banner || KINDS[pull.kind] || "–")}</span>
+      <span class="pl-row-kind" title="${rowKind(pull)}">${rowKind(pull)}</span>
       <span class="num">${pull.free ? "Offert" : pull.pity ? pityText(pull) : ""}</span>
       <span class="pl-row-date">${pullTime(pull.time)}</span>
       <span class="num pl-row-number">${count(pull.number)}</span>

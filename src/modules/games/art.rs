@@ -643,7 +643,12 @@ pub fn data_url(file: &str) -> Result<String> {
     if file.contains(['/', '\\']) || file.contains("..") {
         return Err(anyhow!("nom d’image invalide"));
     }
-    let bytes = fs::read(images_dir()?.join(file)).context("image absente du cache")?;
+    local_data_url(&images_dir()?.join(file))
+}
+
+pub(super) fn local_data_url(path: &std::path::Path) -> Result<String> {
+    let file = path.to_str().context("chemin d’image invalide")?;
+    let bytes = fs::read(path).context("image absente du cache")?;
     Ok(format!(
         "data:{};base64,{}",
         mime(file),

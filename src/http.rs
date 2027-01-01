@@ -148,6 +148,11 @@ pub fn get_direct(url: &str, accept: &str, limit: usize) -> Result<Vec<u8>> {
     download(url, "", accept, limit, false)
 }
 
+/// Envoie les en-têtes uniquement au serveur demandé.
+pub fn get_direct_with(url: &str, headers: &str, limit: usize) -> Result<Response> {
+    send_request("GET", url, headers, None, limit, TIMEOUT_MS, false)
+}
+
 fn download(
     url: &str,
     headers: &str,

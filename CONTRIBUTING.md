@@ -121,25 +121,23 @@ contrat doit évoluer, et cela mérite une discussion dans une issue d'abord.
 
 ## Numéros de version
 
-Une version s'écrit `MAJEUR.MINEUR.CORRECTIF`, selon le
-[versionnage sémantique](https://semver.org/lang/fr/). C'est la nature du
-changement le plus fort qui décide du numéro, pas le nombre de changements :
-dix corrections font un correctif, un seul module nouveau fait une mineure.
+Une version s’écrit `MAJEUR.MINEUR.CORRECTIF`. Au moment de publier, comparez
+les changements à la dernière version publiée. Retenez le niveau le plus
+élevé que justifie un changement, quel que soit le nombre de modifications.
 
 | Ce que la version contient | Avant 1.0 | Exemple |
 | --- | --- | --- |
-| Corrections, textes, traductions, dépendances, code réorganisé sans effet visible | correctif | 0.5.0 vers 0.5.1 |
-| Quelque chose de nouveau ou de changé pour l'utilisateur : module, page, widget, réglage, comportement | mineure | 0.5.1 vers 0.6.0 |
-| Données ou réglages qui ne se relisent plus sans geste de l'utilisateur, fonction retirée | mineure, signalée en tête du journal | 0.6.0 vers 0.7.0 |
+| Correction, finition d’une fonction existante, ajustement d’interface, traduction ou maintenance interne | correctif | 0.9.0 vers 0.9.1 |
+| Nouvelle fonctionnalité ou nouveau module | mineure | 0.9.1 vers 0.10.0 |
+| Fonction retirée ou données et réglages qui nécessitent une intervention pour rester lisibles | mineure, signalée en tête du journal | 0.10.0 vers 0.11.0 |
 
-À partir de 1.0, la dernière ligne fait monter le numéro majeur, et les deux
-autres gardent leur rang. Une version ne saute jamais de numéro : après
-0.5.0 viennent 0.5.1 ou 0.6.0.
+À partir de 1.0, une rupture de compatibilité impose une version majeure,
+conformément au [versionnage sémantique](https://semver.org/lang/fr/).
 
-Chaque entrée du journal va sous `[Non publié]` au moment du commit, dans sa
-rubrique (Ajouté, Modifié, Corrigé, Retiré). Au moment de publier, la rubrique
-la plus forte donne le numéro : une rubrique Ajouté ou Modifié qui touche
-l'utilisateur fait une mineure, Corrigé seul fait un correctif.
+À chaque commit, classez les changements sous `[Non publié]` dans le journal.
+Les rubriques Ajouté et Modifié ne déclenchent pas automatiquement une mineure.
+Par exemple, ajouter un message pour expliquer un échec d’import relève du
+correctif. Ajouter la prise en charge d’un nouveau jeu justifie une mineure.
 
 ## Publier une version
 
